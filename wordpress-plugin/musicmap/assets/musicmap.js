@@ -2129,7 +2129,7 @@ function renderPacksList(){
     const card=document.createElement('div');
     const isActive=pack.id===activeId;
     card.className='pack-card'+(isActive?' active':'');
-    card.onclick=(e)=>{ if(!e.target.closest('button')) activatePack(pack.id); };
+    card.onclick=(e)=>{ if(!e.target.closest('button')) activatePack(pack.id,{play:tourAt<0}); }; // tapping a pack plays it (not during the tour)
     const allTracks=getAllPackTracks(pack);
     const packSubtitle=pack.subtitle||pack.source||'';
     const avg=packAvg[rateCode(pack)];
@@ -2165,17 +2165,52 @@ function packNeedsSpotify(pack){
   const src=packSources(pack);
   return src.length===1 && src[0]==='spotify';
 }
-function activatePack(id){
+// opts.play (tapping a pack): start playing straight away. With live location on, the biome around you is
+// worked out first; otherwise the last biome you picked in this pack, or All tracks.
+function activatePack(id,opts){
   if(packSetupId&&packSetupId!==id) finishSetup(true); // left the pack being set up: keep what was placed
   const target=getAllPacks().find(p=>p.id===id);
   if(target && packNeedsSpotify(target) && !isSpotifyConnected()) setTimeout(openSpotifyNeeded,0);
+  if(opts?.play) spotifyUnlockAudio(); // while the tap still counts as a tap
   setActivePackId(id);
   tourEvent('pack');
   renderPacksList();
   renderLocGrid();
+  if(opts?.play){ switchTab('player'); renderSetupBanner(); playPackNow(id); return; }
   loadLocation('beach',false,false);
   switchTab('player');
   renderSetupBanner();
+}
+// the place to start a pack in when it's tapped (no live location): the biome you last picked in it, else All tracks
+function packStartLoc(packId){
+  const last=gs(packKey(packId,'lastLoc'),null), pack=getAllPacks().find(p=>p.id===packId);
+  const ok=last===ALL_TRACKS_ID||!!pack?.biomes?.some(b=>b.id===last)||getAllCustomLocs().some(l=>l.id===last);
+  return ok?last:ALL_TRACKS_ID;
+}
+async function playPackNow(packId){
+  if(appMode!=='packs') return;
+  let loc=null;
+  if(trackingActive){
+    setPlayerBusy(true);
+    setTrackingUI(true,'Finding your biome…','world');
+    try{ loc=await biomeHereNow(); }catch(e){}
+    if(getActivePackId()!==packId) return; // switched again meanwhile
+  }
+  isPlaying=false; // a fresh start in this pack
+  loadLocation(loc||packStartLoc(packId),true,!!loc);
+  if(loc&&biomeDisplayName(loc)) setTrackingUI(true,'Now in '+biomeDisplayName(loc),'world');
+}
+// The biome (or saved place with tracks) at your location right now, or null
+async function biomeHereNow(){
+  await freshFix();
+  if(lastLat===null||lastLon===null) return null;
+  const nearby=customLocsWithTracks().find(l=>{
+    if(l.pins&&l.pins.length>0) return l.pins.some(p=>dist(lastLat,lastLon,p.lat,p.lon)<=(p.radius||200));
+    return l.lat&&l.lon&&dist(lastLat,lastLon,l.lat,l.lon)<=(l.radius||200);
+  });
+  if(nearby) return nearby.id;
+  const locName=await revGeo(lastLat,lastLon);
+  return await classifyBiome(lastLat,lastLon,locName);
 }
 
 // From the Packs tab straight to a pack's biomes (switching to that pack first if needed)
@@ -2474,7 +2509,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.23.12';
+const MM_VERSION = '1.23.13';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -2973,6 +3008,7 @@ function renderLocGrid(){
 // ═══════════════════════════════════════════
 function loadLocation(id,manual,showToast){
   const wasPlaying=isPlaying;
+  if(manual) ss(packKey(getPackId(),'lastLoc'),id); // remembered: tapping this pack again starts here
   if(favPlaying!=null){ favPlaying=null; favQueue=[]; setTimeout(renderFavList,0); }
   const prevLocId=currentLocId;
   currentLocId=id;

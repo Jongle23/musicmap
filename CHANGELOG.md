@@ -1,6 +1,15 @@
 # MusicMap Changelog
 
-## v1.23.12 — Current
+## v1.23.13 — Current
+**Release date:** 2026-10-13
+
+### Changes
+- **Tapping a pack starts playing it,** and takes you to the player.
+  - **Live location off:** it starts in the biome you last picked in that pack, or **All tracks** if you've never picked one there.
+  - **Live location on:** it first works out the biome (or saved place) around you, showing "Finding your biome…", then plays there.
+  - It doesn't start music during the first-visit tour.
+
+## v1.23.12
 **Release date:** 2026-10-13
 
 ### New
