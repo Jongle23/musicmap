@@ -2094,10 +2094,14 @@ function isLocalMode(){ try{ return appMode==='local'; }catch(e){ return false; 
 // PACKS
 // ═══════════════════════════════════════════
 let packsFilterQ='';
+// experiment: packs shown as game cartridges
+function togglePackCarts(){ ss('packCarts',!gs('packCarts',false)); renderPacksList(); }
 function renderPacksList(){
   const el=document.getElementById('packsList');
   if(!el)return;
   el.innerHTML='';
+  const carts=gs('packCarts',false)===true; el.classList.toggle('carts',carts);
+  const vb=document.getElementById('packsViewBtn'); if(vb){ vb.setAttribute('aria-pressed',carts); vb.textContent=carts?'☰ List':'🎮 Cartridges'; }
   const activeId=getActivePackId();
   // with lots of packs, a search box filters the list (by name or subtitle)
   const box=document.getElementById('packsFilter'), total=getAllPacks().length;

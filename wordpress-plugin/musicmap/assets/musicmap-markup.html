@@ -189,6 +189,7 @@
           <span>Public Packs</span>
         </button>
       </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="pill-btn packs-view-btn" id="packsViewBtn" type="button" aria-pressed="false" onclick="togglePackCarts()" title="Show packs as game cartridges">🎮 Cartridges</button></div>
       <input id="packsFilter" class="packs-filter" type="search" placeholder="Search your packs…" maxlength="60" aria-label="Search your packs" hidden oninput="packsFilterQ=this.value;renderPacksList()">
       <div id="packsList" style="margin-top:4px"></div>
     </div>

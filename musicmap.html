@@ -291,6 +291,36 @@ body{background:var(--bg)}
 .packs-filter{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:8px 11px;color:var(--text);font-size:14px;outline:none;margin-bottom:8px}
 .packs-filter[hidden]{display:none}
 .dislike-menu button.danger{color:#fca5a5}
+/* ── EXPERIMENT: packs as game cartridges (toggle: 🎮 on the Packs tab) ── */
+#packsList.carts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px 10px}
+#packsList.carts .packs-group-label,#packsList.carts .pub-note{grid-column:1/-1;margin:6px 0 0}
+#packsList.carts .pack-card{position:relative;margin:0;padding:22px 10px 20px;border:none;border-radius:6px 6px 10px 10px;
+  background:linear-gradient(160deg,#4b4f60 0%,#363948 55%,#2b2d39 100%);
+  clip-path:polygon(0 0,84% 0,100% 8%,100% 100%,0 100%); /* the corner notch */
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.12),inset -2px -3px 0 rgba(0,0,0,.35);transition:transform .15s,filter .15s}
+#packsList.carts .pack-card:hover{transform:translateY(-3px);filter:brightness(1.08)}
+#packsList.carts .pack-card.active{background:linear-gradient(160deg,#7c5cd6 0%,#5b3fb0 55%,#432f86 100%)}
+/* grip ridges along the top */
+#packsList.carts .pack-card::before{content:'';position:absolute;left:12px;right:22%;top:6px;height:10px;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,rgba(255,255,255,.1) 2px 4px,transparent 4px 7px);border-radius:2px}
+/* gold contacts along the bottom */
+#packsList.carts .pack-card::after{content:'';position:absolute;left:18%;right:18%;bottom:5px;height:8px;
+  background:repeating-linear-gradient(90deg,#d4a843 0 4px,#8a6a1f 4px 5px,transparent 5px 8px);border-radius:1px;opacity:.85}
+#packsList.carts .pack-card-top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 2px}
+/* the label sticker, with the pack's icon as its art */
+#packsList.carts .pack-icon{grid-column:1/-1;width:auto;font-size:40px;line-height:1;padding:16px 0 14px;border-radius:5px;
+  background:linear-gradient(180deg,#f3efe4 0%,#ddd6c4 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.15);
+  text-align:center;position:relative}
+#packsList.carts .pack-icon::after{content:'';position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,#e04b4b,#f2b33d,#3fb36b,#4b8de0)}
+#packsList.carts .pack-info{min-width:0}
+#packsList.carts .pack-name-row{flex-wrap:wrap;gap:4px;margin-bottom:2px}
+#packsList.carts .pack-name{font-size:8px;white-space:normal;line-height:1.5;width:100%;color:#fff}
+#packsList.carts .pack-meta{font-size:10px;color:rgba(255,255,255,.65);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#packsList.carts .pack-star,#packsList.carts .pack-more{color:rgba(255,255,255,.7);padding:4px;align-self:end}
+#packsList.carts .pack-badge{font-size:8px;padding:1px 4px}
+.packs-view-btn{font-size:12px;padding:6px 10px}
+.packs-view-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:rgba(124,58,237,.15)}
 .mi-add-note{font-size:12px;color:var(--muted);line-height:1.5;padding:10px 12px;border:1px solid var(--border2);border-radius:10px;margin:4px 0 14px}
 .mi-add-note b{color:var(--text)}
 .pack-badge{flex-shrink:0;font-size:9px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:6px;border:1px solid var(--border2);color:var(--muted);line-height:1.3}
@@ -1006,6 +1036,7 @@ button[aria-busy="true"] svg{animation:mmSpin .9s linear infinite}
           <span>Public Packs</span>
         </button>
       </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="pill-btn packs-view-btn" id="packsViewBtn" type="button" aria-pressed="false" onclick="togglePackCarts()" title="Show packs as game cartridges">🎮 Cartridges</button></div>
       <input id="packsFilter" class="packs-filter" type="search" placeholder="Search your packs…" maxlength="60" aria-label="Search your packs" hidden oninput="packsFilterQ=this.value;renderPacksList()">
       <div id="packsList" style="margin-top:4px"></div>
     </div>
@@ -3302,10 +3333,14 @@ function isLocalMode(){ try{ return appMode==='local'; }catch(e){ return false; 
 // PACKS
 // ═══════════════════════════════════════════
 let packsFilterQ='';
+// experiment: packs shown as game cartridges
+function togglePackCarts(){ ss('packCarts',!gs('packCarts',false)); renderPacksList(); }
 function renderPacksList(){
   const el=document.getElementById('packsList');
   if(!el)return;
   el.innerHTML='';
+  const carts=gs('packCarts',false)===true; el.classList.toggle('carts',carts);
+  const vb=document.getElementById('packsViewBtn'); if(vb){ vb.setAttribute('aria-pressed',carts); vb.textContent=carts?'☰ List':'🎮 Cartridges'; }
   const activeId=getActivePackId();
   // with lots of packs, a search box filters the list (by name or subtitle)
   const box=document.getElementById('packsFilter'), total=getAllPacks().length;
