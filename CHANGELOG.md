@@ -1,6 +1,22 @@
 # MusicMap Changelog
 
-## v1.23.11 — Current
+## v1.23.12 — Current
+**Release date:** 2026-10-13
+
+### New
+- **Add songs to a pack any time,** from the pack's ⋯ menu (**Add songs**) or the Edit pack window.
+  - It uses the same link flow as making a pack: YouTube playlists, single songs or videos, Spotify playlists, albums and tracks, and SoundCloud tracks and sets. Links must be from the pack's service.
+  - New songs go on the end of the pack, so the biomes you've sorted keep their tracks. Songs already in the pack are skipped.
+  - Adding to a default pack makes your own copy first, and the default stays as it is.
+- **Sort just the new songs:** after adding, the sort step offers:
+  - **AI sort:** the prompt lists only the new songs and says the pack is already sorted. Its answer is added on top of each biome's list instead of replacing it.
+  - **Sort them myself:** opens your biomes, with the new songs at the bottom of Add tracks.
+  - **Not now:** new songs play in All tracks, and in biomes with no tracks of their own, until you sort them.
+
+### Fixes
+- A YouTube link with no timestamps pasted now becomes one track (the whole video) under its full title. It used to add no tracks at all.
+
+## v1.23.11
 **Release date:** 2026-10-13
 
 ### Fixes

@@ -2215,6 +2215,7 @@ function openPackMenu(pack,anchor){
     if(sub){ const sm=document.createElement('small'); sm.textContent=sub; b.append(sm); }
     b.onclick=()=>{ closePackMenu(); fn(); }; menu.append(b); };
   opt('Edit biomes','Choose which tracks play in each biome',()=>editPackBiomes(pack.id));
+  opt('Add songs','Playlists, albums or single songs',()=>openAddToPack(pack.id));
   opt('Edit pack','Name, icon, videos and tracks',()=>openPackEdit(pack.id));
   opt('Share','A code or a public listing',()=>sharePackById(pack.id));
   if(rateCode(pack)&&MM_CONFIG.restBase){ const mine=myRating(rateCode(pack)); opt(mine?'Your rating: '+'★'.repeat(mine)+'☆'.repeat(5-mine):'Rate this pack',mine?'Tap to change it':'1 to 5 stars',()=>openRatePack(pack)); }
@@ -2473,7 +2474,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.23.11';
+const MM_VERSION = '1.23.12';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4415,6 +4416,7 @@ function openPackEdit(packId){
     peVideos = [];
     document.getElementById('packEditTitle').textContent = 'ADD PACK';
     document.getElementById('peCopyNote').hidden = true;
+    document.getElementById('peAddSongsBtn').hidden = true;
     document.getElementById('peNameInput').value = '';
     document.getElementById('peSubtitleInput').value = '';
     if(guide) guide.style.display = 'block';
@@ -4428,6 +4430,7 @@ function openPackEdit(packId){
       : [{id: pack.videoId, tracks: JSON.parse(JSON.stringify(pack.tracks||[]))}];
     document.getElementById('packEditTitle').textContent = pack.builtin ? 'CUSTOMISE PACK' : 'EDIT PACK';
     document.getElementById('peCopyNote').hidden = !packCode(pack);
+    document.getElementById('peAddSongsBtn').hidden = false;
     document.getElementById('peNameInput').value = pack.name;
     document.getElementById('peSubtitleInput').value = pack.subtitle||pack.source||'';
     if(guide) guide.style.display = 'none';
@@ -4864,9 +4867,31 @@ function openMakeImportModal(){
   miAiTab('yt');
   renderMiEmojiPicker();
   renderMiVideoList();
-  document.getElementById('miTabs').hidden=false; miSortPackId=null; miRenderSourceNote();
+  document.getElementById('miTabs').hidden=false; miSortPackId=null; miSortRange=null; miAddTarget=null;
+  document.getElementById('miModalTitle').textContent='MAKE OR IMPORT PACK';
+  document.getElementById('miGuide').hidden=false; document.getElementById('miPackFields').hidden=false; document.getElementById('miAddNote').hidden=true;
+  document.getElementById('miSaveBtn').textContent='Save Pack →';
+  miRenderSourceNote();
   miSwitchTab('make');
   document.getElementById('makeImportOverlay').classList.add('open');
+}
+// ── Adding songs to a pack you already have ── the same link flow as making a pack (playlists, songs, albums);
+// new songs go on the end, so the biomes you've already sorted keep their tracks
+let miAddTarget=null;
+function openAddToPack(packId){
+  const pack=getAllPacks().find(p=>p.id===packId); if(!pack) return;
+  openMakeImportModal();
+  miAddTarget=packId;
+  document.getElementById('miModalTitle').textContent='ADD SONGS TO '+String(pack.name).toUpperCase();
+  document.getElementById('miTabs').hidden=true;
+  document.getElementById('miGuide').hidden=true; document.getElementById('miPackFields').hidden=true;
+  const src=miPackSource(), note=document.getElementById('miAddNote');
+  note.hidden=false; note.innerHTML='';
+  const b=document.createElement('b'); b.textContent=pack.name;
+  note.append('Paste playlists, albums or single songs'+(src?' from '+SOURCE_LABELS[src]:'')+'. They’re added to the end of ',b,
+    ', so your biomes keep what they have. Next you can sort just the new songs.'+(pack.builtin?' (A default pack gets its own copy first.)':''));
+  document.getElementById('miSaveBtn').textContent='Add to pack →';
+  miRenderSourceNote();
 }
 
 function closeMakeImport(e){
@@ -4911,6 +4936,9 @@ function renderMiEmojiPicker(){
 function miExtractVideoId(url){
   const m=url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
   return m?m[1]:null;
+}
+async function ytOembedTitle(id){
+  try{ const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)+'&format=json'); return r.ok?String((await r.json()).title||'').slice(0,160):''; }catch(e){ return ''; }
 }
 // Playlist titles often repeat the same artist and album ("Artist - Song | Game OST (2020)"), sometimes a few
 // different ones. A run of words that opens at least 3 titles and ends at a separator ("Artist -"), or closes
@@ -4973,7 +5001,7 @@ async function readYouTubePlaylist(pid){
   });
   const list=ids.filter(id=>YT_ID.test(id)).slice(0,200);
   // full titles from YouTube's public oEmbed, a few at a time
-  const oembedTitle=async id=>{ try{ const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)+'&format=json'); return r.ok?String((await r.json()).title||''):''; }catch(e){ return ''; } };
+  const oembedTitle=ytOembedTitle;
   const items=list.map((id,i)=>({id,title:'Video '+(i+1),dur:0}));
   for(let i=0;i<items.length;i+=8){
     const titles=await Promise.all(items.slice(i,i+8).map(v=>oembedTitle(v.id)));
@@ -5035,7 +5063,11 @@ function miSourceOfLink(raw){
   if(miExtractVideoId(raw)||miExtractPlaylistId(raw)) return 'youtube';
   return '';
 }
-function miPackSource(){ return miVideos.length?miSourceOfEntry(miVideos[0]):''; }
+function miPackSource(){
+  if(miVideos.length) return miSourceOfEntry(miVideos[0]);
+  if(miAddTarget){ const s=packSources(getAllPacks().find(p=>p.id===miAddTarget)); return s.length===1?s[0]:''; } // adding: the pack's own service
+  return '';
+}
 // Refuse a second service, with the reason (returns true when the link is fine)
 function miCheckSameSource(raw,status){
   const have=miPackSource(), got=miSourceOfLink(raw);
@@ -5099,11 +5131,8 @@ async function miAddUrl(){
     renderMiVideoList();
     document.getElementById('miUrlInput').value='';
     status.textContent='';status.className='url-status';
-    // Fetch video title
-    try{
-      const title=await fetchVideoTitle(vid);
-      entry.title=title;
-    }catch(e){}
+    // its full title (a video with no timestamps pasted becomes one track with this name)
+    entry.title=(await ytOembedTitle(vid))||vid;
     renderMiVideoList();
   }
 }
@@ -5218,6 +5247,7 @@ function defaultPackBiomes(){
 }
 
 function miSavePack(){
+  if(miAddTarget) return miAddToPack();
   const firstSp=miVideos.find(v=>v.type==='spotify'||v.type==='soundcloud');
   const name=document.getElementById('miPackName').value.trim()||(firstSp?String(firstSp.title).slice(0,32):'');
   const subtitle=document.getElementById('miSubtitle').value.trim()||(firstSp?String(firstSp.owner||'').slice(0,60):'');
@@ -5232,11 +5262,7 @@ function miSavePack(){
   }
 
   // Build flat tracks array across all videos
-  const videos=miVideos.map(v=>v.type==='spotify'
-    ? {id:null, spotify:{kind:v.kind,id:v.spotifyId}, tracks:v.tracks||[]}
-    : v.type==='soundcloud'
-    ? {id:null, soundcloud:{kind:v.kind,url:v.url}, tracks:v.tracks||[]}
-    : {id:v.videoId||null, ...(v.playlistId?{playlist:v.playlistId}:{}), tracks:v.tracks||[]});
+  const videos=miBuildVideos();
   const allTracks=videos.flatMap(v=>v.tracks);
 
   const newPack={
@@ -5262,16 +5288,54 @@ function miSavePack(){
   activatePack(newPack.id);
   miShowSortStep(newPack.id);
 }
+// The added links as pack "videos" (YouTube video or playlist, Spotify, SoundCloud). A YouTube video with no
+// timestamps pasted is one track: the whole video.
+function miBuildVideos(){
+  return miVideos.map(v=>v.type==='spotify'
+    ? {id:null, spotify:{kind:v.kind,id:v.spotifyId}, tracks:v.tracks||[]}
+    : v.type==='soundcloud'
+    ? {id:null, soundcloud:{kind:v.kind,url:v.url}, tracks:v.tracks||[]}
+    : {id:v.videoId||null, ...(v.playlistId?{playlist:v.playlistId}:{}),
+       tracks:(v.tracks&&v.tracks.length)?v.tracks:(v.type==='video'&&v.videoId?[{title:v.title&&v.title!=='Loading…'?v.title:'Video '+v.videoId,start:0,dur:0,whole:true}]:[])});
+}
+function miAddToPack(){
+  const status=document.getElementById('miUrlStatus');
+  if(!miVideos.length){ status.textContent='Paste a link first, then tap Add.'; status.className='url-status err'; return; }
+  if(miVideos.some(v=>v.title==='Loading…')){ status.textContent='Still reading a link: one moment.'; status.className='url-status'; return; }
+  const id=ensurePackEditable(miAddTarget); // a default pack gets its own copy first
+  const ups=getUserPacks(), pi=ups.findIndex(p=>p.id===id); if(pi<0) return;
+  const pack=ups[pi];
+  if(!pack.videos) pack.videos=[{id:pack.videoId||null, tracks:pack.tracks||[]}]; // older single-video packs: same order, same numbers
+  // skip what's already in the pack (the same video, Spotify track or SoundCloud track)
+  const have=new Set(getAllPackTracks(pack).map(t=>t.spotifyUri||t.soundcloudUrl||((t.videoId||'')+'@'+(Number(t.start)||0))));
+  const keyOf=(t,v)=>t.spotifyUri||t.soundcloudUrl||(((t.videoId||v.id)||'')+'@'+(Number(t.start)||0));
+  const add=miBuildVideos().map(v=>({...v,tracks:v.tracks.filter(t=>{ const k=keyOf(t,v); if(have.has(k)) return false; have.add(k); return true; })})).filter(v=>v.tracks.length);
+  const before=getAllPackTracks(pack).length;
+  if(!add.length){ status.textContent='All of those are already in this pack.'; status.className='url-status warn'; return; }
+  pack.videos=[...pack.videos,...add];
+  pack.tracks=pack.videos.flatMap(v=>v.tracks||[]);
+  if(!pack.videoId) pack.videoId=(pack.videos.find(v=>v.id)||{}).id||null;
+  ups[pi]=pack; saveUserPacks(ups);
+  const after=getAllPackTracks(pack).length;
+  activatePack(id);
+  miShowSortStep(id,{from:before,to:after});
+}
 // ── After saving: sort the new pack's tracks into biomes (by hand, by AI, or later) ──
-let miSortPackId=null;
-function miShowSortStep(packId){
-  miSortPackId=packId;
+// range: when songs were added to a pack, only those (from…to-1) are sorted, on top of what the biomes have
+let miSortPackId=null, miSortRange=null;
+function miShowSortStep(packId,range){
+  miSortPackId=packId; miSortRange=range||null;
   const pack=getAllPacks().find(p=>p.id===packId); if(!pack) return;
-  const n=getAllPackTracks(pack).length;
+  const n=getAllPackTracks(pack).length, added=range?range.to-range.from:0;
   document.getElementById('miTabs').hidden=true;
   document.querySelectorAll('.mi-pane').forEach(p=>p.classList.remove('active'));
   document.getElementById('mi-sort').classList.add('active');
-  document.getElementById('miSortDone').textContent='✓ '+pack.name+' is saved with '+n+' track'+(n!==1?'s':'')+'.';
+  document.getElementById('miSortDone').textContent=range
+    ?'✓ Added '+added+' song'+(added!==1?'s':'')+' to '+pack.name+' ('+n+' in all).'
+    :'✓ '+pack.name+' is saved with '+n+' track'+(n!==1?'s':'')+'.';
+  document.querySelector('#mi-sort .mi-sort-lead').textContent=range
+    ?'Sort the new songs into biomes. Songs already in your biomes stay where they are.'
+    :'Now sort the tracks into biomes, so the right music plays in the right places.';
   showSortChoices();
   document.getElementById('mi-sort').scrollIntoView({block:'start'});
 }
@@ -5283,7 +5347,7 @@ function showAiSortStep(){
   const pack=getAllPacks().find(p=>p.id===miSortPackId); if(!pack) return;
   document.getElementById('miSortChoices').hidden=true;
   document.getElementById('miSortAi').hidden=false;
-  document.getElementById('miSortPrompt').textContent=buildSortPrompt(pack);
+  document.getElementById('miSortPrompt').textContent=buildSortPrompt(pack,miSortRange);
   document.getElementById('miSortAnswer').value='';
   document.getElementById('miSortPreview').textContent='';
 }
@@ -5291,7 +5355,7 @@ function previewAiSortAnswer(){
   const el=document.getElementById('miSortPreview'), raw=document.getElementById('miSortAnswer').value.trim();
   if(!raw){ el.textContent=''; return null; }
   let j; try{ j=JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g,'')); }catch(e){ el.textContent='That isn’t complete JSON yet. Paste the whole answer.'; el.className='url-status err'; return null; }
-  const sort=parseAiSort(j);
+  const sort=parseAiSort(j,miSortRange);
   if(!sort){ el.textContent='That doesn’t look like a sort answer. Paste the JSON the AI returned for the prompt above.'; el.className='url-status err'; return null; }
   if(sort.error||sort.pack.id!==miSortPackId){ el.textContent=sort.error||'That answer is for a different pack.'; el.className='url-status err'; return null; }
   el.textContent='✓ '+sort.placed+' of '+sort.total+' tracks placed across '+sort.used+' places'+(sort.total-sort.placed?' ('+(sort.total-sort.placed)+' left out; those still play in biomes that end up with no tracks).':'.');
@@ -5300,20 +5364,22 @@ function previewAiSortAnswer(){
 }
 function applyAiSortAnswer(){
   const sort=previewAiSortAnswer(); if(!sort) return;
-  applyAiSort(sort);
+  applyAiSort(sort,!!miSortRange);
   document.getElementById('makeImportOverlay').classList.remove('open');
   editPackBiomes(sort.pack.id);
   spotifyShowSnack('Sorted '+sort.placed+' tracks into biomes. Tap a biome to check its list.');
 }
 function skipSortStep(){
   document.getElementById('makeImportOverlay').classList.remove('open');
-  spotifyShowSnack('Saved. The whole pack plays everywhere until you sort it (Packs → Edit biomes).');
+  spotifyShowSnack(miSortRange?'Added. New songs play in All tracks, and in biomes with no tracks of their own, until you sort them.'
+    :'Saved. The whole pack plays everywhere until you sort it (Packs → Edit biomes).');
 }
 // Sorting by hand: the Biomes view with a banner; what you place now is the pack's starting layout
 let packSetupId=gs('packSetupId',null);
 function startManualSetup(){
   const id=miSortPackId; if(!id) return;
   document.getElementById('makeImportOverlay').classList.remove('open');
+  if(miSortRange){ editPackBiomes(id); setTimeout(()=>spotifyShowSnack('Tap a biome, then Add tracks: your new songs are at the bottom of the list.'),300); return; } // biomes already have their layout
   packSetupId=id; ss('packSetupId',id);
   editPackBiomes(id); renderSetupBanner();
 }
@@ -5538,9 +5604,11 @@ function miBuildSpotifyPrompt(){
   box.textContent=buildSortPrompt(pack);
 }
 // The "sort these tracks into places" prompt for any pack (its answer is read by parseAiSort)
-function buildSortPrompt(pack){
-  const tracks=getAllPackTracks(pack);
-  const minPer=Math.max(1,Math.min(10,Math.floor(tracks.length/AI_PLACES.length)));
+function buildSortPrompt(pack,range){
+  const all=getAllPackTracks(pack);
+  const idx=range?all.map((_,i)=>i).filter(i=>i>=range.from&&i<range.to):all.map((_,i)=>i);
+  const tracks=all;
+  const minPer=range?0:Math.max(1,Math.min(10,Math.floor(tracks.length/AI_PLACES.length)));
   const example='{\n  "musicmapSort": 1,\n  "packId": '+JSON.stringify(pack.id)+',\n  "places": {\n'
     +AI_PLACES.map(([id],i)=>'    "'+id+'": ['+(i*3)+','+(i*3+1)+','+(i*3+2)+']').join(',\n')+'\n  }\n}';
   return [
@@ -5550,13 +5618,14 @@ function buildSortPrompt(pack){
     AI_PLACES.map(([id,mood])=>'- '+id+': '+mood).join('\n'),
     '',
     'Pack: '+pack.name,
+    ...(range?['These are new songs being added to a pack that is already sorted. Only place these songs.']:[]),
     'Songs (index. title — artist):',
-    tracks.map((t,i)=>i+'. '+String(t.title).replace(/\s+/g,' ')).join('\n'),
+    idx.map(i=>i+'. '+String(tracks[i].title).replace(/\s+/g,' ')).join('\n'),
     '',
     'Rules:',
     '- Put each song in exactly one place. If a song doesn\'t clearly fit anywhere, leave it out.',
-    '- Aim for at least '+minPer+' songs in every place.',
-    '- Use only the index numbers listed above (0 to '+(tracks.length-1)+').',
+    ...(minPer?['- Aim for at least '+minPer+' songs in every place.']:[]),
+    '- Use only the index numbers listed above'+(range?'':' (0 to '+(tracks.length-1)+')')+'.',
     '- Keep "packId" exactly as shown.',
     '',
     'Return ONLY valid JSON, no explanation:',
@@ -5566,23 +5635,28 @@ function buildSortPrompt(pack){
 
 // ── Applying an AI sort answer ({"musicmapSort":1,"packId":…,"places":{…}}) ──
 // The answer is untrusted text: only known places and in-range integer indices are kept.
-function parseAiSort(j){
+function parseAiSort(j,range){
   if(!j || j.musicmapSort===undefined || typeof j.places!=='object' || !j.places) return null;
   const pack=getAllPacks().find(p=>p.id===j.packId);
   if(!pack) return {error:'That answer is for a pack that isn\'t on this device.'};
   const n=getAllPackTracks(pack).length;
+  const lo=range?range.from:0, hi=range?Math.min(range.to,n):n; // adding songs: only the new ones count
   const places={}; const seen=new Set();
   for(const [id] of AI_PLACES){
     const arr=Array.isArray(j.places[id])?j.places[id]:[];
-    places[id]=[...new Set(arr.filter(i=>Number.isInteger(i)&&i>=0&&i<n))];
+    places[id]=[...new Set(arr.filter(i=>Number.isInteger(i)&&i>=lo&&i<hi))];
     places[id].forEach(i=>seen.add(i));
   }
-  return {pack, places, placed:seen.size, total:n, used:Object.values(places).filter(a=>a.length).length};
+  return {pack, places, placed:seen.size, total:hi-lo, used:Object.values(places).filter(a=>a.length).length};
 }
-function applyAiSort(sort){
+// addOn: put these on top of what each place already has (songs added to a pack); otherwise replace the layout
+function applyAiSort(sort,addOn){
   const key=packKey(sort.pack.id,'locTracks');
   const ov=gs(key,{});
-  for(const [id] of AI_PLACES) ov[id]=sort.places[id];
+  for(const [id] of AI_PLACES){
+    if(addOn){ if(sort.places[id].length) ov[id]=[...new Set([...getLocTracks(sort.pack.id,id),...sort.places[id]])]; }
+    else ov[id]=sort.places[id];
+  }
   ss(key,ov);
   if(!sort.pack.builtin) commitPackSetup(sort.pack.id); // your own pack: this is its layout, not a list of removals
   activatePack(sort.pack.id);
