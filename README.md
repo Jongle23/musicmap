@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.23.13
+# 🎵 MusicMap v1.23.14
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -67,7 +67,7 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **Public Packs** — tick *Make public* when sharing to list a pack for everyone; browse and add them from the Packs tab. Personal pins (Home, Work, School, Gym) are never included. Admins can unlist packs under MusicMap → Data
 - **Shuffle queue** — Fisher-Yates shuffle ensures every track plays before repeating
 - **Track picker** — see which biomes already use each track while building playlists
-- **Favourite tracks (♡)** — heart a Biome Beats track; favourites are listed in the Packs tab and can be shuffle-played per pack
+- **Favorite tracks (♡)** — heart a Biome Beats track; favorites are listed in the Packs tab and can be shuffle-played per pack
 - **Don't play this again (👎)** — remove a track from a biome or a whole pack, or hide a song, artist or station in Local Listening; restore anything from Settings > Removed & disliked
 - **Tour** — a short, skippable first-visit guide (reopen it with the ? or Settings > Help)
 - **Report a problem** — visitors can send a report with optional technical details and a screenshot; read them in WordPress under MusicMap > Reports (needs the plugin)
@@ -83,7 +83,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.23.13"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.23.14"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
@@ -165,7 +165,7 @@ Pick a channel from the sub-menu at the top of the **Channels** tab:
 - **Homegrown** — well-known artists born or formed near the pin, most famous first
 - **Radio** — live stations broadcasting near the pin; keeps playing with the screen off
 
-Songs and artists play through YouTube by default (the video shows while it plays, as YouTube requires), or on Spotify or Apple Music for visitors who connected one: **Settings → Connections → Preferred player** picks which, and the small buttons on each row play it on the others. Each channel has a **Shuffle** button (Homegrown starts shuffled), and while a Homegrown artist plays, the player shows the song. Every row has a **share** button: the link opens MusicMap at the same spot, on the same channel, with that item ready to play. Favourite stations and spots go in the **Saved** tab.
+Songs and artists play through YouTube by default (the video shows while it plays, as YouTube requires), or on Spotify or Apple Music for visitors who connected one: **Settings → Connections → Preferred player** picks which, and the small buttons on each row play it on the others. Each channel has a **Shuffle** button (Homegrown starts shuffled), and while a Homegrown artist plays, the player shows the song. Every row has a **share** button: the link opens MusicMap at the same spot, on the same channel, with that item ready to play. Favorite stations and spots go in the **Saved** tab.
 
 Data comes from free sources only — Apple Music charts, Wikidata, Radio Browser and your free YouTube Data API key — fetched by the WordPress plugin and cached in its database for every visitor. Each new song costs 101 of YouTube's 10,000 free daily units (about 99 new songs a day; the extra unit checks video lengths so Shorts are skipped); songs played before are free. Set the daily budget and see today's usage under **MusicMap → Settings**. Charts are country-level (no free source has city charts); Homegrown and Radio are local. An early prototype of this mode lives in `alpha/`.
 

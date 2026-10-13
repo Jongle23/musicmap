@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.23.13 — Current
+## v1.23.14 — Current
+**Release date:** 2026-10-13
+
+### Changes
+- **US spelling:** "favourite(s)" is now "favorite(s)" everywhere in the app and README: buttons, messages, the Favorites headings in the Packs tab, and the ♥ Favorites tag in the player. Also "Customize pack", "customizations" and "license" in the credits. Saved favorites are untouched (their stored names never used the word).
+
+## v1.23.13
 **Release date:** 2026-10-13
 
 ### Changes

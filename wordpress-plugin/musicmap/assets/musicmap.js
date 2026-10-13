@@ -1061,7 +1061,7 @@ const REMOVED_DEFAULTS_KEY='removedDefaultPacks';
 function getRemovedDefaults(){ const ids=gs(REMOVED_DEFAULTS_KEY,[]); return Array.isArray(ids)?ids.filter(id=>BUILTIN_PACKS.some(p=>p.id===id)):[]; }
 function getAllPacks(){ const gone=new Set(getRemovedDefaults()); return [...BUILTIN_PACKS.filter(p=>!gone.has(p.id)),...getUserPacks()]; }
 function getActivePack(){const all=getAllPacks(); return all.find(p=>p.id===getActivePackId())||all[0]||BUILTIN_PACKS[0]}
-// Favourite packs (the bookmark on a pack): listed first in the Packs tab
+// Favorite packs (the bookmark on a pack): listed first in the Packs tab
 const STARRED_PACKS_KEY='starredPacks';
 function getStarredPacks(){ const ids=gs(STARRED_PACKS_KEY,[]); return Array.isArray(ids)?ids.filter(x=>typeof x==='string'):[]; }
 function togglePackStar(id){
@@ -1225,8 +1225,8 @@ const POLL_SLOW=180000;     // 3min when stationary
 let editingLocId=null, editingLocIsCustom=false, editingPins=[];
 // Shuffle queue — ensures every track plays before any repeats
 let shuffleQueue=[];
-// Biome Beats favourites playing right now (track numbers in the active pack); empty = the biome's own list
-let favPlaying=null, favQueue=[], favTag='♥ Favourites · ';
+// Biome Beats favorites playing right now (track numbers in the active pack); empty = the biome's own list
+let favPlaying=null, favQueue=[], favTag='♥ Favorites · ';
 function currentPackTIdx(){ if(favPlaying!=null) return favPlaying; const idxs=playIdxs(); return idxs[currentTrackPlayIdx]??idxs[0]; }
 let pendingBiomeId=null; // biome queued to switch at next track end
 let noticedBiomeId=null; // last pending biome we pinged about (so each new place chimes once)
@@ -2110,12 +2110,12 @@ function renderPacksList(){
   const otherPacks=all.filter(p=>p.id!==activeId);
 
 
-  // ★ favourites come first, then the rest, each under its own label
+  // ★ favorites come first, then the rest, each under its own label
   const starred=getStarredPacks();
   const favPacks=otherPacks.filter(p=>starred.includes(p.id)).sort((a,b)=>starred.indexOf(a.id)-starred.indexOf(b.id));
   const restPacks=otherPacks.filter(p=>!starred.includes(p.id));
   const groupStart=new Map();
-  if(favPacks.length) groupStart.set(favPacks[0].id,'FAVOURITES');
+  if(favPacks.length) groupStart.set(favPacks[0].id,'FAVORITES');
   if(restPacks.length&&(activePack||favPacks.length)) groupStart.set(restPacks[0].id,'ALL PACKS');
   const packsToRender=[...(activePack?[activePack]:[]),...favPacks,...restPacks];
 
@@ -2143,8 +2143,8 @@ function renderPacksList(){
     const star=document.createElement('button'); // a bookmark, so it isn't mistaken for the star rating
     star.type='button'; star.className='pack-star'+(starOn?' on':'');
     star.innerHTML='<svg class="ic ic-md" viewBox="0 0 24 24" fill="'+(starOn?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
-    star.setAttribute('aria-pressed',starOn); star.setAttribute('aria-label',(starOn?'Remove ':'Bookmark ')+pack.name+(starOn?' from favourites':' as a favourite'));
-    star.title=starOn?'Favourite: listed first':'Bookmark as a favourite';
+    star.setAttribute('aria-pressed',starOn); star.setAttribute('aria-label',(starOn?'Remove ':'Bookmark ')+pack.name+(starOn?' from favorites':' as a favorite'));
+    star.title=starOn?'Favorite: listed first':'Bookmark as a favorite';
     star.onclick=(e)=>{ e.stopPropagation(); togglePackStar(pack.id); };
     const more=document.createElement('button');
     more.type='button'; more.className='pack-more'; more.innerHTML=ic('more','ic-md');
@@ -2509,7 +2509,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.23.13';
+const MM_VERSION = '1.23.14';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -3311,7 +3311,7 @@ function nextTrack(){
       if(isPlaying) playCurrentTrack(true);
       return;
     }
-    favPlaying=null; favQueue=[]; renderFavList(); // favourites done: back to the biome's own list
+    favPlaying=null; favQueue=[]; renderFavList(); // favorites done: back to the biome's own list
   }
   // Apply pending biome change at track boundary
   if(pendingBiomeId && pendingBiomeId !== currentLocId){
@@ -3335,7 +3335,7 @@ function nextTrack(){
 }
 function prevTrack(){
   if(appMode==='local') return localStep(-1);
-  if(favPlaying!=null){ if(isPlaying) playCurrentTrack(true); return; } // favourites: back to the start of this one
+  if(favPlaying!=null){ if(isPlaying) playCurrentTrack(true); return; } // favorites: back to the start of this one
   const t=currentTracks();
   currentTrackPlayIdx=(currentTrackPlayIdx-1+t.length)%t.length;
   renderTrackList();updateNowPlaying();if(isPlaying)playCurrentTrack(true);
@@ -3729,7 +3729,7 @@ function deleteCustomLoc(){
 // ═══════════════════════════════════════════
 // SETTINGS
 // ═══════════════════════════════════════════
-// ── FAVOURITE TRACKS (Biome Beats) ── the ♡ next to the track name; listed in the Packs tab
+// ── FAVORITE TRACKS (Biome Beats) ── the ♡ next to the track name; listed in the Packs tab
 const FAV_KEY='packFavs';
 function getFavs(){
   const a=gs(FAV_KEY,[]);
@@ -3741,7 +3741,7 @@ function toggleFav(packId,tIdx,title,packName){
   const all=getFavs(), had=all.some(f=>f.packId===packId&&f.tIdx===tIdx);
   putFavs(had?all.filter(f=>!(f.packId===packId&&f.tIdx===tIdx))
     :[...all,{packId,tIdx,title:String(title||'').slice(0,160),pack:String(packName||'').slice(0,80),at:Date.now()}]);
-  spotifyShowSnack(had?'Removed from favourites':'Added to favourites (Packs tab)');
+  spotifyShowSnack(had?'Removed from favorites':'Added to favorites (Packs tab)');
   updateFavBtn(); renderFavList();
 }
 function toggleFavCurrent(){
@@ -3753,13 +3753,13 @@ function updateFavBtn(){
   const pack=getActivePack(), tIdx=currentPackTIdx(), t=getAllPackTracks(pack)[tIdx];
   const on=!!t&&isFav(pack.id,tIdx);
   b.disabled=!t; b.classList.toggle('saved',on); b.setAttribute('aria-pressed',on);
-  const label=on?'Remove from favourites':'Add to favourites'; b.setAttribute('aria-label',label); b.title=label;
+  const label=on?'Remove from favorites':'Add to favorites'; b.setAttribute('aria-label',label); b.title=label;
 }
 function renderFavList(){
   const el=document.getElementById('favTracks'); if(!el) return;
   el.innerHTML='';
   const favs=getFavs();
-  if(!favs.length){ const n=document.createElement('div'); n.className='local-note'; n.textContent='No favourites yet. While a track plays, tap the ♡ next to its name.'; el.append(n); return; }
+  if(!favs.length){ const n=document.createElement('div'); n.className='local-note'; n.textContent='No favorites yet. While a track plays, tap the ♡ next to its name.'; el.append(n); return; }
   const packs=getAllPacks(), activeId=getActivePackId();
   const groups=new Map(); // newest first, grouped by pack
   favs.slice().reverse().forEach(f=>{ if(!groups.has(f.packId)) groups.set(f.packId,[]); groups.get(f.packId).push(f); });
@@ -3772,8 +3772,8 @@ function renderFavList(){
     const hm=document.createElement('span'); hm.className='local-item-main';
     const hn=document.createElement('span'); hn.className='local-item-name'; hn.style.display='block'; hn.textContent=packName;
     const hs=document.createElement('span'); hs.className='local-item-sub'; hs.style.display='block';
-    hs.textContent=pack?'Shuffle-play '+list.length+' favourite'+(list.length===1?'':'s')+', then back to your biome':'This pack is no longer installed';
-    hm.append(hn,hs); hb.append(hi,hm); hb.onclick=()=>playFavourites(packId);
+    hs.textContent=pack?'Shuffle-play '+list.length+' favorite'+(list.length===1?'':'s')+', then back to your biome':'This pack is no longer installed';
+    hm.append(hn,hs); hb.append(hi,hm); hb.onclick=()=>playFavorites(packId);
     head.append(hb); el.append(head);
     list.forEach(f=>{
       const title=all[f.tIdx]?.title||f.title||'Track';
@@ -3785,15 +3785,15 @@ function renderFavList(){
       const name=document.createElement('span'); name.className='local-item-name'; name.style.display='block'; name.textContent=title;
       const sub=document.createElement('span'); sub.className='local-item-sub'; sub.style.display='block'; sub.textContent=packName;
       main.append(name,sub); b.append(icon,main);
-      b.onclick=()=>playFavourites(packId,f.tIdx);
+      b.onclick=()=>playFavorites(packId,f.tIdx);
       const del=document.createElement('button'); del.type='button'; del.className='heart-btn on';
-      del.setAttribute('aria-pressed','true'); del.setAttribute('aria-label','Remove '+title+' from favourites'); del.innerHTML=SAVE_BTN_HTML;
+      del.setAttribute('aria-pressed','true'); del.setAttribute('aria-label','Remove '+title+' from favorites'); del.innerHTML=SAVE_BTN_HTML;
       del.onclick=()=>toggleFav(packId,f.tIdx,title,packName);
       row.append(b,del); el.append(row);
     });
   });
 }
-// Plays a pack's favourites, shuffled (the tapped one first), then the biome carries on
+// Plays a pack's favorites, shuffled (the tapped one first), then the biome carries on
 // Preview a track while choosing tracks for a biome: plays it once, then the biome's own list carries on.
 // Tapping it again pauses.
 let previewTIdx=null;
@@ -3804,7 +3804,7 @@ function previewPackTrack(tIdx){
   favPlaying=tIdx; favQueue=[]; favTag='Preview · '; shuffleQueue=[];
   isPlaying=true; renderTrackList(); updateNowPlaying(); playCurrentTrack(false);
 }
-function playFavourites(packId,startTIdx){
+function playFavorites(packId,startTIdx){
   const pack=getAllPacks().find(p=>p.id===packId);
   if(!pack){ spotifyShowSnack('That pack isn’t installed any more.'); return; }
   const all=getAllPackTracks(pack);
@@ -3814,7 +3814,7 @@ function playFavourites(packId,startTIdx){
   if(getActivePackId()!==packId){ isPlaying=false; pauseTrack(); activatePack(packId); } else switchTab('player');
   list=shuffledIdx(list.length).map(i=>list[i]);
   if(startTIdx!=null&&list.includes(startTIdx)) list=[startTIdx,...list.filter(x=>x!==startTIdx)];
-  favPlaying=list[0]; favQueue=list.slice(1); favTag='♥ Favourites · '; shuffleQueue=[];
+  favPlaying=list[0]; favQueue=list.slice(1); favTag='♥ Favorites · '; shuffleQueue=[];
   isPlaying=true; renderTrackList(); updateNowPlaying(); renderFavList(); playCurrentTrack(false);
 }
 
@@ -4464,7 +4464,7 @@ function openPackEdit(packId){
     peVideos = pack.videos
       ? JSON.parse(JSON.stringify(pack.videos))
       : [{id: pack.videoId, tracks: JSON.parse(JSON.stringify(pack.tracks||[]))}];
-    document.getElementById('packEditTitle').textContent = pack.builtin ? 'CUSTOMISE PACK' : 'EDIT PACK';
+    document.getElementById('packEditTitle').textContent = pack.builtin ? 'CUSTOMIZE PACK' : 'EDIT PACK';
     document.getElementById('peCopyNote').hidden = !packCode(pack);
     document.getElementById('peAddSongsBtn').hidden = false;
     document.getElementById('peNameInput').value = pack.name;
@@ -6730,7 +6730,7 @@ function applyModeUI(){
   syncVideoBtnForMode();
   renderCustomPins(); renderSavedMarkers(); renderMapLegend();
 }
-// The heart in the player: Saved (Local Listening) or favourites (Biome Beats)
+// The heart in the player: Saved (Local Listening) or favorites (Biome Beats)
 const SAVE_BTN_HTML='<svg class="ic ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
 function syncVideoBtnForMode(){ if(appMode==='local') updateSaveStationBtn(); else updateFavBtn(); renderShuffleBtn(); }
 // Biome Beats: the heart saves the track (biomes can be switched any time, so no spot to save).
@@ -7137,7 +7137,7 @@ function updateLocalSub(msg){
 }
 
 
-// ── Saved (Local Listening favourites) ──
+// ── Saved (Local Listening favorites) ──
 // Stored with gs/ss so it carries over to the native app. Re-validated on every read,
 // since localStorage can be edited by hand or by an old version.
 const SAVED_KEY='localSaved';
@@ -7470,7 +7470,7 @@ const CREDITS=[
   {name:'YouTube', role:'Plays game soundtracks and channel songs (IFrame Player API, oEmbed, Data API search)', url:'https://www.youtube.com', icon:'https://www.youtube.com/favicon.ico'},
   {name:'Apple Music charts', role:'Most-played songs per country for Popular (top songs and genre mixes)', url:'https://rss.marketingtools.apple.com', icon:'https://www.apple.com/favicon.ico'},
   {name:'Wikidata', role:'Artists born or formed near the pin, for Homegrown', lic:'CC0', url:'https://www.wikidata.org', icon:'https://www.wikidata.org/static/favicon/wikidata.ico'},
-  {name:'Wikimedia Commons', role:'Artist photos in Homegrown (each photo has its own free licence and author on Commons)', lic:'CC BY-SA & more', url:'https://commons.wikimedia.org', icon:'https://commons.wikimedia.org/static/favicon/commons.ico'},
+  {name:'Wikimedia Commons', role:'Artist photos in Homegrown (each photo has its own free license and author on Commons)', lic:'CC BY-SA & more', url:'https://commons.wikimedia.org', icon:'https://commons.wikimedia.org/static/favicon/commons.ico'},
   {name:'Spotify', role:'Spotify playback, search and playlist import (Web Playback SDK, Web API)', url:'https://developer.spotify.com', icon:'https://open.spotify.com/favicon.ico'},
   {name:'SoundCloud', role:'SoundCloud tracks in custom packs (embedded player / Widget API)', url:'https://developers.soundcloud.com/docs/api/html5-widget', icon:'https://soundcloud.com/favicon.ico'},
   {name:'Radio Browser', role:'Community directory of radio stations near the pin', lic:'Public domain', url:'https://www.radio-browser.info', icon:'https://www.radio-browser.info/favicon.ico'},
@@ -7659,7 +7659,7 @@ function followPacksSpotify(uris){
   if(at<=0) return false; // same song (or not ours): the end-of-list check in onSpotifyState decides
   if(pendingBiomeId&&pendingBiomeId!==currentLocId){ packsSpQueue=null; nextTrack(); return true; } // biome change waits for a track boundary
   const step=packsSpQueue[at];
-  if(favPlaying!=null){ favPlaying=step.k; favQueue=favQueue.slice(at); renderFavList(); } // [favourite, ...favQueue], the same way
+  if(favPlaying!=null){ favPlaying=step.k; favQueue=favQueue.slice(at); renderFavList(); } // [favorite, ...favQueue], the same way
   else {
     shuffleQueue=shuffleQueue.slice(at); // the queue was [current, ...shuffleQueue]: drop everything up to and including this track
     currentTrackPlayIdx=step.k;
