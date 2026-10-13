@@ -2473,7 +2473,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.23.10';
+const MM_VERSION = '1.23.11';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4912,6 +4912,76 @@ function miExtractVideoId(url){
   const m=url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
   return m?m[1]:null;
 }
+// Playlist titles often repeat the same artist and album ("Artist - Song | Game OST (2020)"), sometimes a few
+// different ones. A run of words that opens at least 3 titles and ends at a separator ("Artist -"), or closes
+// them and starts at one ("| Album (2020)"), is trimmed from those titles, so the list shows the song names.
+// Only separator-bounded runs, so ordinary titles ("The Night", "The Wall") are left alone.
+function tidyPlaylistTitles(titles){
+  if(titles.length<3) return titles;
+  const words=titles.map(t=>t.split(/\s+/).filter(Boolean));
+  const need=3, SEP=/^[-–—|:·]$/;
+  const bounded=(w,k,end)=>end?SEP.test(w[w.length-k]):(SEP.test(w[k-1])||/:$/.test(w[k-1]));
+  const trim=(end)=>{
+    const done=new Set();
+    for(let round=0;round<4;round++){
+      // the longest run of opening/closing words shared by enough of the titles not trimmed yet
+      let best=null;
+      for(let k=1;k<=10;k++){
+        const counts=new Map();
+        words.forEach((w,i)=>{ if(!done.has(i)&&w.length>k&&bounded(w,k,end)){ const key=(end?w.slice(-k):w.slice(0,k)).join(' '); counts.set(key,(counts.get(key)||0)+1); } });
+        const top=[...counts.entries()].sort((x,y)=>y[1]-x[1])[0];
+        if(top&&top[1]>=need) best={k,key:top[0]}; // the longest that's shared enough
+      }
+      if(!best) break;
+      words.forEach((w,i)=>{
+        if(done.has(i)||w.length<=best.k) return;
+        if((end?w.slice(-best.k):w.slice(0,best.k)).join(' ')!==best.key) return;
+        words[i]=end?w.slice(0,-best.k):w.slice(best.k); done.add(i);
+      });
+    }
+  };
+  trim(false); trim(true);
+  return words.map((w,i)=>{
+    const t=w.join(' ').replace(/^[\s\-–—|:·]+|[\s\-–—|:·]+$/g,'').trim();
+    return t||titles[i];
+  });
+}
+// A YouTube playlist's videos: from the MusicMap server (titles and lengths), or else by loading it in a
+// hidden player (video ids, then titles one by one; lengths come from the player when each one plays)
+async function readYouTubePlaylist(pid){
+  if(/^RD/.test(pid)) throw new Error('That’s a YouTube Mix, which YouTube makes up for each listener, so it can’t be imported. Save the songs to a playlist of your own and use that.');
+  if(MM_CONFIG.restBase){
+    let d=null;
+    try{ d=await mmApi('ytplaylist?list='+encodeURIComponent(pid)); }
+    catch(e){ if(['mix','not_found'].includes(e.code)) throw e; } // otherwise try the player instead
+    if(d){
+      const items=(Array.isArray(d.items)?d.items:[]).filter(v=>YT_ID.test(v?.id||'')).map(v=>({id:v.id,title:String(v.title||'').slice(0,160),dur:Number(v.dur)||0}));
+      if(!items.length) throw new Error('That playlist has no videos that can play here.');
+      return {title:String(d.title||'').slice(0,120), items};
+    }
+  }
+  await ytReady();
+  const ids=await new Promise((resolve,reject)=>{
+    const host=document.createElement('div'); host.style.cssText='position:fixed;left:-9999px;top:0;width:200px;height:120px';
+    const el=document.createElement('div'); host.append(el); document.body.append(host);
+    let done=false;
+    const finish=(v,err)=>{ if(done) return; done=true; try{ p.destroy(); }catch(e){} host.remove(); err?reject(err):resolve(v); };
+    const p=new YT.Player(el,{host:'https://www.youtube-nocookie.com',playerVars:{listType:'playlist',list:pid,autoplay:0,mute:1,origin:location.origin},
+      events:{ onReady:()=>{ let n=0; const poll=setInterval(()=>{ const l=p.getPlaylist?.()||[]; if(l.length||++n>20){ clearInterval(poll); l.length?finish(l):finish(null,new Error('Couldn’t read that playlist. Is it public or unlisted?')); } },300); },
+        onError:()=>finish(null,new Error('Couldn’t read that playlist. Is it public or unlisted?')) }});
+    setTimeout(()=>finish(null,new Error('YouTube took too long to answer. Please try again.')),15000);
+  });
+  const list=ids.filter(id=>YT_ID.test(id)).slice(0,200);
+  // full titles from YouTube's public oEmbed, a few at a time
+  const oembedTitle=async id=>{ try{ const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id)+'&format=json'); return r.ok?String((await r.json()).title||''):''; }catch(e){ return ''; } };
+  const items=list.map((id,i)=>({id,title:'Video '+(i+1),dur:0}));
+  for(let i=0;i<items.length;i+=8){
+    const titles=await Promise.all(items.slice(i,i+8).map(v=>oembedTitle(v.id)));
+    titles.forEach((t,k)=>{ if(t) items[i+k].title=t.slice(0,160); });
+  }
+  let title=''; try{ const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/playlist?list='+pid)+'&format=json'); if(r.ok) title=(await r.json()).title||''; }catch(e){}
+  return {title:String(title).slice(0,120), items, capped:ids.length>200};
+}
 function miExtractPlaylistId(url){
   const m=url.match(/[?&]list=([A-Za-z0-9_-]+)/);
   return m?m[1]:null;
@@ -5001,21 +5071,26 @@ async function miAddUrl(){
   if(!pid&&!vid){status.textContent='✗ Not a YouTube, Spotify or SoundCloud link';status.className='url-status err';return;}
 
   if(pid){
-    // Playlist — resolve via oEmbed per video (no API key needed)
-    // We can't enumerate playlist videos without the YouTube Data API key
-    // Instead: add as a single playlist entry with a note, let user import timestamps
+    // Playlist: every video in it becomes a track (the whole video), read from YouTube
     if(miVideos.find(v=>v.playlistId===pid)){status.textContent='Already added';return;}
     const entry={type:'playlist',rawUrl:raw,playlistId:pid,videoId:null,title:'Loading…',trackCount:0,tracks:[]};
     miVideos.push(entry);
     renderMiVideoList();
     document.getElementById('miUrlInput').value='';
-    status.textContent='';status.className='url-status';
-    // Try to get playlist title via oEmbed
+    busyText(status,'Reading the playlist…'); status.className='url-status';
     try{
-      const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/playlist?list='+pid)+'&format=json');
-      if(r.ok){const d=await r.json();entry.title=d.title||'Playlist '+pid;}
-      else entry.title='Playlist '+pid;
-    }catch(e){entry.title='Playlist '+pid;}
+      const pl=await readYouTubePlaylist(pid);
+      entry.title=pl.title||'YouTube playlist';
+      entry.videoId=pl.items[0].id;
+      const names=tidyPlaylistTitles(pl.items.map(v=>v.title||'Untitled'));
+      entry.tracks=pl.items.map((v,i)=>({title:names[i], start:0, dur:Math.max(0,Math.min(36000,Number(v.dur)||0)), videoId:v.id, whole:true}));
+      status.textContent='✓ '+entry.tracks.length+' video'+(entry.tracks.length!==1?'s':'')+' added as tracks'+(pl.capped?' (the first 200)':'')+'.';
+      status.className='url-status ok';
+    }catch(e){
+      miVideos.splice(miVideos.indexOf(entry),1);
+      status.textContent='✗ '+(e.message||'Couldn’t read that playlist.');
+      status.className='url-status err';
+    }
     renderMiVideoList();
   } else {
     if(miVideos.find(v=>v.videoId===vid)){status.textContent='Already added';return;}
@@ -5055,12 +5130,13 @@ function renderMiVideoList(){
         +(v.previews?' · '+v.previews+' preview-only':'')+'</div>';
     } else
     info.innerHTML='<div class="pe-video-id">'+(v.title==='Loading…'?'<span class="mm-spinner" aria-hidden="true"></span> ':'')+(v.type==='playlist'?'Playlist: ':'')+esc(v.title)+'</div>'
-      +'<div class="pe-video-track-count">'+(v.type==='playlist'?'Playlist · '+(v.tracks.length||0)+' tracks imported':v.videoId+' · '+(v.tracks.length||0)+' tracks')+'</div>';
+      +'<div class="pe-video-track-count">'+(v.type==='playlist'?(v.title==='Loading…'?'Reading the playlist…':'YouTube playlist · '+(v.tracks.length||0)+' videos, one track each'):v.videoId+' · '+(v.tracks.length||0)+' tracks')+'</div>';
     const del=document.createElement('button');
     del.className='pill-btn'; del.style.color='var(--red)'; del.innerHTML=ic('trash','ic-sm')+' Remove';
     del.onclick=()=>{miVideos.splice(vi,1);renderMiVideoList();};
     hdr.appendChild(info); hdr.appendChild(del); sec.appendChild(hdr);
     if(v.type==='spotify'||v.type==='soundcloud'){ list.appendChild(sec); return; } // songs come complete from Spotify / SoundCloud
+    if(v.type==='playlist'&&v.tracks.some(t=>t.whole)){ list.appendChild(sec); return; } // each video is already a track
 
     // For playlists: each video = one track, but user can also paste timestamps
     // For regular videos: timestamp importer
@@ -5160,7 +5236,7 @@ function miSavePack(){
     ? {id:null, spotify:{kind:v.kind,id:v.spotifyId}, tracks:v.tracks||[]}
     : v.type==='soundcloud'
     ? {id:null, soundcloud:{kind:v.kind,url:v.url}, tracks:v.tracks||[]}
-    : {id:v.videoId||v.playlistId, tracks:v.tracks||[]});
+    : {id:v.videoId||null, ...(v.playlistId?{playlist:v.playlistId}:{}), tracks:v.tracks||[]});
   const allTracks=videos.flatMap(v=>v.tracks);
 
   const newPack={

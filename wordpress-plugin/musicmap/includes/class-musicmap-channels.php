@@ -4,6 +4,7 @@
  *
  *   GET /wp-json/musicmap/v1/chart?cc=us                → country's most-played songs (Apple Music charts, no key)
  *   GET /wp-json/musicmap/v1/made?lat=..&lon=..         → well-known artists from around a point (Wikidata, no key)
+ *   GET /wp-json/musicmap/v1/ytplaylist?list=PL…        → a YouTube playlist's videos (title, length), for making packs
  *   GET /wp-json/musicmap/v1/resolve?artist=..&title=.. → a playable YouTube video for a song or artist (YouTube key)
  *   GET /wp-json/musicmap/v1/musickit                   → Apple Music developer token (when the site has a MusicKit key)
  *
@@ -71,6 +72,23 @@ class MusicMap_Channels {
 						'required'          => false,
 						'validate_callback' => function ( $v ) {
 							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/', $v );
+						},
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/ytplaylist',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $public,
+				'callback'            => array( __CLASS__, 'yt_playlist' ),
+				'args'                => array(
+					'list' => array(
+						'required'          => true,
+						'validate_callback' => function ( $v ) {
+							return is_string( $v ) && preg_match( '/^[A-Za-z0-9_-]{10,64}$/', $v );
 						},
 					),
 				),
@@ -559,6 +577,105 @@ class MusicMap_Channels {
 	}
 
 	// ── YouTube lookup, cached for everyone, with a daily quota guard ────
+
+	// ── YouTube playlists, for making packs ─────────────────────────────
+
+	/**
+	 * A playlist's videos: up to 200, with titles and lengths, skipping private, deleted and non-embeddable ones.
+	 * Costs about 1 quota unit per 50 videos (plus 1 for the title and 1 per 50 for lengths). Cached for a day.
+	 */
+	public static function yt_playlist( WP_REST_Request $req ) {
+		$list = (string) $req['list'];
+		if ( 0 === strpos( $list, 'RD' ) ) {
+			return self::fail( 'mix', 'That’s a YouTube Mix, which YouTube makes up for each listener, so it can’t be imported. Save the songs to a playlist of your own and use that instead.', 400 );
+		}
+		$key = 'ytpl1:' . $list;
+		$hit = MusicMap_Store::cache_get( $key );
+		if ( is_array( $hit ) ) {
+			return self::reply( $hit, 200, 3600 );
+		}
+		$api_key = (string) MusicMap_Settings::get( 'youtube_key' );
+		if ( '' === $api_key ) {
+			return self::fail( 'no_youtube_key', 'Reading playlists needs a YouTube API key in MusicMap > Settings.', 503 );
+		}
+		if ( ! self::allowed( 'ytplaylist', 20 ) ) {
+			return self::fail( 'rate_limited', 'Too many playlists — try again later', 429 );
+		}
+		if ( ! self::quota_take( 10 ) ) {
+			return self::fail( 'quota', 'Today\'s YouTube lookups are used up. Try again tomorrow.', 503 );
+		}
+		// the playlist's name
+		list( $code, $data ) = self::get_json( add_query_arg( array( 'part' => 'snippet', 'id' => $list, 'key' => $api_key ), 'https://www.googleapis.com/youtube/v3/playlists' ) );
+		if ( 200 !== $code ) {
+			return self::fail( 'upstream', 'YouTube didn’t answer. Please try again.', 502 );
+		}
+		if ( empty( $data['items'][0] ) ) {
+			return self::fail( 'not_found', 'That playlist is private or doesn’t exist. Make it public or unlisted on YouTube, then try again.', 404 );
+		}
+		$title = self::str( html_entity_decode( (string) ( $data['items'][0]['snippet']['title'] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 120 );
+		$owner = self::str( (string) ( $data['items'][0]['snippet']['channelTitle'] ?? '' ), 80 );
+		// its videos, 50 at a time
+		$items = array();
+		$page  = '';
+		for ( $p = 0; $p < 4 && count( $items ) < 200; $p++ ) {
+			$args = array( 'part' => 'snippet', 'playlistId' => $list, 'maxResults' => 50, 'key' => $api_key );
+			if ( '' !== $page ) {
+				$args['pageToken'] = $page;
+			}
+			list( $code, $data ) = self::get_json( add_query_arg( $args, 'https://www.googleapis.com/youtube/v3/playlistItems' ) );
+			if ( 200 !== $code ) {
+				break;
+			}
+			foreach ( (array) ( $data['items'] ?? array() ) as $it ) {
+				$vid = (string) ( $it['snippet']['resourceId']['videoId'] ?? '' );
+				$vt  = html_entity_decode( (string) ( $it['snippet']['title'] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				if ( preg_match( '/^[A-Za-z0-9_-]{11}$/', $vid ) && ! in_array( $vt, array( 'Private video', 'Deleted video' ), true ) ) {
+					$items[ $vid ] = array(
+						'id'    => $vid,
+						'title' => self::str( $vt, 160 ),
+						'dur'   => 0,
+					);
+				}
+			}
+			$page = (string) ( $data['nextPageToken'] ?? '' );
+			if ( '' === $page ) {
+				break;
+			}
+		}
+		// lengths, and drop the ones that can't play on other sites
+		foreach ( array_chunk( array_keys( $items ), 50 ) as $chunk ) {
+			list( $code, $data ) = self::get_json( add_query_arg( array( 'part' => 'contentDetails,status', 'id' => implode( ',', $chunk ), 'key' => $api_key ), 'https://www.googleapis.com/youtube/v3/videos' ) );
+			if ( 200 !== $code ) {
+				continue;
+			}
+			$seen = array();
+			foreach ( (array) ( $data['items'] ?? array() ) as $v ) {
+				$id = (string) ( $v['id'] ?? '' );
+				if ( ! isset( $items[ $id ] ) ) {
+					continue;
+				}
+				$seen[ $id ] = true;
+				if ( isset( $v['status']['embeddable'] ) && ! $v['status']['embeddable'] ) {
+					unset( $items[ $id ] );
+					continue;
+				}
+				$items[ $id ]['dur'] = self::iso_seconds( (string) ( $v['contentDetails']['duration'] ?? '' ) );
+			}
+			foreach ( $chunk as $id ) {
+				if ( empty( $seen[ $id ] ) ) {
+					unset( $items[ $id ] ); // gone or blocked
+				}
+			}
+		}
+		$out = array(
+			'ok'    => true,
+			'title' => $title,
+			'owner' => $owner,
+			'items' => array_values( $items ),
+		);
+		MusicMap_Store::cache_set( $key, 'yt', $out, DAY_IN_SECONDS );
+		return self::reply( $out, 200, 3600 );
+	}
 
 	/** The cache key for a song's (or, with no title, an artist's) YouTube video. */
 	private static function yt_key( $artist, $title ) {

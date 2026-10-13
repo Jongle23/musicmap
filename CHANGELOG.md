@@ -1,6 +1,20 @@
 # MusicMap Changelog
 
-## v1.23.10 — Current
+## v1.23.11 — Current
+**Release date:** 2026-10-13
+
+### Fixes
+- **YouTube playlists import their videos.**
+  - **What was wrong:** Make or Import Pack only read a playlist's title, then asked you to paste track names. Those tracks pointed at the playlist rather than a video, so they couldn't play.
+  - **Now:** each video in the playlist (up to 200) becomes a track that plays the whole video. Links like `watch?v=…&list=…` work too.
+  - **How it reads them:** on the MusicMap server it uses the site's YouTube key (about 1 unit per 50 videos, cached for a day). It also gets each video's length, and skips private, deleted and non-embeddable videos. Without the server, the app reads the playlist in a hidden player.
+  - **Tidier titles:** wording repeated across the titles, like "Artist - " or "| Game OST (2020)", is trimmed so the track list shows song names. Only wording that ends or starts at a separator is trimmed, so titles like "The Night" are left alone.
+  - **Clear messages:** YouTube Mixes (`list=RD…`) and private playlists say why they can't be imported.
+
+### Plugin
+- New `GET /wp-json/musicmap/v1/ytplaylist?list=…`, limited to 20 playlists per visitor per hour.
+
+## v1.23.10
 **Release date:** 2026-10-10
 
 ### New
