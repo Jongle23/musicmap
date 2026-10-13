@@ -245,7 +245,7 @@
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,rgba(255,255,255,.1) 2px 4px,transparent 4px 7px);border-radius:2px}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-card::after{content:'';position:absolute;left:18%;right:18%;bottom:5px;height:8px;
   background:repeating-linear-gradient(90deg,#d4a843 0 4px,#8a6a1f 4px 5px,transparent 5px 8px);border-radius:1px;opacity:.85}
-.musicmap-root:not(#mm-scope) #packsList.carts .pack-card-top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 2px}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-card-top{display:grid;grid-template-columns:1fr;gap:6px}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-icon{grid-column:1/-1;width:auto;font-size:40px;line-height:1;padding:16px 0 14px;border-radius:5px;
   background:linear-gradient(180deg,#f3efe4 0%,#ddd6c4 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.15);
   text-align:center;position:relative}
@@ -255,11 +255,17 @@
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-icon.has-art{background:linear-gradient(180deg,#f3efe4 0%,#ddd6c4 100%)}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-icon::after{content:'';position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;
   background:linear-gradient(90deg,#e04b4b,#f2b33d,#3fb36b,#4b8de0)}
-.musicmap-root:not(#mm-scope) #packsList.carts .pack-info{min-width:0}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-info{min-width:0;grid-column:1/-1}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-name-row{flex-wrap:wrap;gap:4px;margin-bottom:2px}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-name{font-size:8px;white-space:normal;line-height:1.5;width:100%;color:#fff}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-meta{font-size:10px;color:rgba(255,255,255,.65);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.musicmap-root:not(#mm-scope) #packsList.carts .pack-star,.musicmap-root:not(#mm-scope) #packsList.carts .pack-more{color:rgba(255,255,255,.7);padding:4px;align-self:end}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-star,.musicmap-root:not(#mm-scope) #packsList.carts .pack-more{position:absolute;top:27px;width:26px;height:26px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:rgba(10,10,18,.62);color:#fff;z-index:1;backdrop-filter:blur(2px)}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-star .ic,.musicmap-root:not(#mm-scope) #packsList.carts .pack-more .ic{width:15px;height:15px}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-more{right:15px}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-star{right:45px}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-star.on{color:var(--accent2)}
+.musicmap-root:not(#mm-scope) #packsList.carts .pack-star:hover,.musicmap-root:not(#mm-scope) #packsList.carts .pack-more:hover{background:rgba(10,10,18,.85)}
 .musicmap-root:not(#mm-scope) #packsList.carts .pack-badge{font-size:8px;padding:1px 4px}
 .musicmap-root:not(#mm-scope) .packs-view-btn{font-size:12px;padding:6px 10px}
 .musicmap-root:not(#mm-scope) .packs-view-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:rgba(124,58,237,.15)}
