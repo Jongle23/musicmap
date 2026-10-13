@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.24 — Current
+## v1.24.1 — Current
+**Release date:** 2026-10-13
+
+### New
+- **Pack click:** choosing a pack makes a short plasticky "click-clack", like a cartridge snapping in. It's synthesized in the browser (no sound files) and works in both the list and cartridge views. Turn it off under Settings → **Click when choosing a pack**.
+
+## v1.24
 **Release date:** 2026-10-13
 
 ### New

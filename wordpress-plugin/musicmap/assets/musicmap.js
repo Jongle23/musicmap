@@ -1718,6 +1718,32 @@ function chime(kind){ // 'notice' | 'switch'
   }catch(e){}
 }
 function setLocationChimes(on){ ss('locationChimes',!!on); if(on){ unlockChimes(); chime('switch'); } }
+// ── Pack click ── a short plasticky "click-clack" when you choose a pack, like a cartridge snapping in.
+// Two tiny bursts of filtered noise with a low knock under each (Web Audio, no sound files).
+function packClickOn(){ return gs('packClick',true)!==false; }
+let clickNoise=null;
+function packClick(){
+  if(!packClickOn()) return;
+  unlockChimes(); if(!chimeCtx) return;
+  try{
+    const ctx=chimeCtx, t0=ctx.currentTime+0.005;
+    if(!clickNoise){ clickNoise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate); const d=clickNoise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+    [[0,2600,0.22,170],[0.075,3400,0.14,210]].forEach(([dt,freq,vol,knock])=>{
+      const t=t0+dt;
+      // the plastic tick
+      const n=ctx.createBufferSource(); n.buffer=clickNoise;
+      const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=freq; bp.Q.value=1.6;
+      const g=ctx.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.035);
+      n.connect(bp); bp.connect(g); g.connect(ctx.destination); n.start(t); n.stop(t+0.05);
+      // the hollow knock of the shell
+      const o=ctx.createOscillator(), og=ctx.createGain(); o.type='triangle';
+      o.frequency.setValueAtTime(knock,t); o.frequency.exponentialRampToValueAtTime(knock*0.6,t+0.04);
+      og.gain.setValueAtTime(vol*0.5,t); og.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+      o.connect(og); og.connect(ctx.destination); o.start(t); o.stop(t+0.06);
+    });
+  }catch(e){}
+}
+function setPackClick(on){ ss('packClick',!!on); if(on) packClick(); }
 
 // ── TOAST ──
 let toastTimeout=null;
@@ -1945,6 +1971,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2162,7 +2189,7 @@ function renderPacksList(){
     const card=document.createElement('div');
     const isActive=pack.id===activeId;
     card.className='pack-card'+(isActive?' active':'');
-    card.onclick=(e)=>{ if(!e.target.closest('button')) activatePack(pack.id,{play:tourAt<0}); }; // tapping a pack plays it (not during the tour)
+    card.onclick=(e)=>{ if(!e.target.closest('button')){ packClick(); activatePack(pack.id,{play:tourAt<0}); } }; // tapping a pack plays it (not during the tour)
     const allTracks=getAllPackTracks(pack);
     const packSubtitle=pack.subtitle||pack.source||'';
     const avg=packAvg[rateCode(pack)];
@@ -2543,7 +2570,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.24';
+const MM_VERSION = '1.24.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
