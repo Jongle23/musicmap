@@ -2096,6 +2096,35 @@ function isLocalMode(){ try{ return appMode==='local'; }catch(e){ return false; 
 let packsFilterQ='';
 // experiment: packs shown as game cartridges
 function togglePackCarts(){ ss('packCarts',!gs('packCarts',false)); renderPacksList(); }
+// ── Cartridge label art ── a YouTube pack shows its first video's thumbnail (no lookup); Spotify and SoundCloud
+// packs ask the service's public oEmbed for the cover once, and it's remembered. Only images from those
+// services' own image hosts are used.
+const PACK_ART_OK=/^https:\/\/(i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/|image-cdn-[a-z]{2}\.spotifycdn\.com\/image\/|i\.scdn\.co\/image\/|mosaic\.scdn\.co\/|i[0-9]\.sndcdn\.com\/)[^\s"'<>]+$/;
+const packArtAsked=new Set(); let packArtRedraw=null;
+function packArt(pack){
+  const cache=gs('packArt',{})||{};
+  if(PACK_ART_OK.test(cache[pack.id]||'')) return cache[pack.id];
+  const tracks=getAllPackTracks(pack);
+  const yt=tracks.find(t=>YT_ID.test(t.videoId||''))?.videoId||(YT_ID.test(pack.videoId||'')?pack.videoId:'');
+  if(yt) return 'https://i.ytimg.com/vi/'+yt+'/mqdefault.jpg';
+  // Spotify / SoundCloud: the playlist or album link it came from, else its first song
+  const sp=(pack.videos||[]).find(v=>v?.spotify&&/^[A-Za-z0-9]{22}$/.test(v.spotify.id||'')&&/^(playlist|album|track)$/.test(v.spotify.kind||''))?.spotify;
+  const spTrack=tracks.find(t=>/^spotify:track:[A-Za-z0-9]{22}$/.test(t.spotifyUri||''))?.spotifyUri;
+  const scUrl=(pack.videos||[]).find(v=>parseSoundCloudLink(v?.soundcloud?.url||''))?.soundcloud?.url||tracks.find(t=>scTrackUrl(t.soundcloudUrl))?.soundcloudUrl;
+  const page=sp?'https://open.spotify.com/'+sp.kind+'/'+sp.id:spTrack?'https://open.spotify.com/track/'+spTrack.split(':')[2]:'';
+  const oembed=page?'https://open.spotify.com/oembed?url='+encodeURIComponent(page)
+    :/^https:\/\/soundcloud\.com\//.test(scUrl||'')?'https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(scUrl):'';
+  if(oembed&&!packArtAsked.has(pack.id)){
+    packArtAsked.add(pack.id);
+    fetch(oembed,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null).then(d=>{
+      const url=String(d?.thumbnail_url||'');
+      if(!PACK_ART_OK.test(url)) return;
+      const c=gs('packArt',{})||{}; c[pack.id]=url; ss('packArt',c);
+      clearTimeout(packArtRedraw); packArtRedraw=setTimeout(renderPacksList,200);
+    }).catch(()=>{});
+  }
+  return '';
+}
 function renderPacksList(){
   const el=document.getElementById('packsList');
   if(!el)return;
@@ -2141,7 +2170,8 @@ function renderPacksList(){
     const ratingHtml=typeof avg==='number'?' · <span class="pack-rating" aria-label="Rated '+avg.toFixed(1)+' out of 5">★ '+avg.toFixed(1)+'</span>':'';
     const topRow=document.createElement('div');
     topRow.className='pack-card-top';
-    topRow.innerHTML='<div class="pack-icon">'+esc(pack.icon||'🎵')+'</div>'
+    const art=carts?packArt(pack):'';
+    topRow.innerHTML='<div class="pack-icon'+(art?' has-art':'')+'">'+(art?'<img class="pack-art" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(art)+'"><span class="pack-art-emoji">'+esc(pack.icon||'🎵')+'</span>':esc(pack.icon||'🎵'))+'</div>'
       +'<div class="pack-info"><div class="pack-name-row"><div class="pack-name">'+esc(pack.name)+'</div>'+packBadgeHtml(pack)+sourceIconsHtml(packSources(pack))+'</div><div class="pack-meta">'+(isActive?'<span class="pack-active">▶ Playing</span> · ':'')+esc(metaText)+ratingHtml+'</div></div>';
     const starOn=starred.includes(pack.id);
     const star=document.createElement('button'); // a bookmark, so it isn't mistaken for the star rating
