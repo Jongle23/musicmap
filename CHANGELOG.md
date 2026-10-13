@@ -1,6 +1,17 @@
 # MusicMap Changelog
 
-## v1.23.14 — Current
+## v1.24 — Current
+**Release date:** 2026-10-13
+
+### New
+- **Cartridge view for packs:** the **🎮 Cartridges** button on the Packs tab shows your packs as handheld game cartridges (**☰ List** switches back, and your choice is remembered).
+  - The carts are grey plastic with the corner notch, a molded band across the top, a recessed white label and an embossed ▼ arrow. There's no console branding.
+  - The pack that's playing is a yellow cart.
+  - **Label art:** a YouTube pack shows its first video's thumbnail. Spotify and SoundCloud packs show the cover of the playlist, album or song they came from, looked up once through the service's public oEmbed and remembered. Only images from YouTube, Spotify and SoundCloud's own image hosts are used, loaded without a referrer. A pack with no art shows its emoji.
+  - The pack's name, badges, subtitle and track count are printed under the art. The bookmark and ⋯ buttons sit on the label's corner.
+  - Two carts per row on a phone, three in the wider panel.
+
+## v1.23.14
 **Release date:** 2026-10-13
 
 ### Changes

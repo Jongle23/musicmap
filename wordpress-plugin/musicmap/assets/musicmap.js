@@ -2094,7 +2094,7 @@ function isLocalMode(){ try{ return appMode==='local'; }catch(e){ return false; 
 // PACKS
 // ═══════════════════════════════════════════
 let packsFilterQ='';
-// experiment: packs shown as game cartridges
+// packs shown as game cartridges (or the plain list)
 function togglePackCarts(){ ss('packCarts',!gs('packCarts',false)); renderPacksList(); }
 // ── Cartridge label art ── a YouTube pack shows its first video's thumbnail (no lookup); Spotify and SoundCloud
 // packs ask the service's public oEmbed for the cover once, and it's remembered. Only images from those
@@ -2543,7 +2543,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.23.14';
+const MM_VERSION = '1.24';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
