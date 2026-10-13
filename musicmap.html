@@ -291,6 +291,47 @@ body{background:var(--bg)}
 .packs-filter{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:8px 11px;color:var(--text);font-size:14px;outline:none;margin-bottom:8px}
 .packs-filter[hidden]{display:none}
 .dislike-menu button.danger{color:#fca5a5}
+/* ── EXPERIMENT: packs as game cartridges (toggle: 🎮 on the Packs tab) ── */
+#packsList.carts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px 10px}
+#packsList.carts .packs-group-label,#packsList.carts .pub-note{grid-column:1/-1;margin:6px 0 0}
+#packsList.carts .pack-card{position:relative;margin:0;padding:22px 10px 20px;border:none;border-radius:6px 6px 10px 10px;
+  background:linear-gradient(160deg,#4b4f60 0%,#363948 55%,#2b2d39 100%);
+  clip-path:polygon(0 0,84% 0,100% 8%,100% 100%,0 100%); /* the corner notch */
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.12),inset -2px -3px 0 rgba(0,0,0,.35);transition:transform .15s,filter .15s}
+#packsList.carts .pack-card:hover{transform:translateY(-3px);filter:brightness(1.08)}
+#packsList.carts .pack-card.active{background:linear-gradient(160deg,#7c5cd6 0%,#5b3fb0 55%,#432f86 100%)}
+/* grip ridges along the top */
+#packsList.carts .pack-card::before{content:'';position:absolute;left:12px;right:22%;top:6px;height:10px;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,rgba(255,255,255,.1) 2px 4px,transparent 4px 7px);border-radius:2px}
+/* gold contacts along the bottom */
+#packsList.carts .pack-card::after{content:'';position:absolute;left:18%;right:18%;bottom:5px;height:8px;
+  background:repeating-linear-gradient(90deg,#d4a843 0 4px,#8a6a1f 4px 5px,transparent 5px 8px);border-radius:1px;opacity:.85}
+#packsList.carts .pack-card-top{display:grid;grid-template-columns:1fr;gap:6px}
+/* the label sticker, with the pack's icon as its art */
+#packsList.carts .pack-icon{grid-column:1/-1;width:auto;font-size:40px;line-height:1;padding:16px 0 14px;border-radius:5px;
+  background:linear-gradient(180deg,#f3efe4 0%,#ddd6c4 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.15);
+  text-align:center;position:relative}
+#packsList.carts .pack-icon.has-art{padding:0;aspect-ratio:16/9;overflow:hidden;background:#1a1a22}
+#packsList.carts .pack-art{position:absolute;inset:4px 4px 9px;width:calc(100% - 8px);height:calc(100% - 13px);object-fit:cover;border-radius:3px;display:block}
+#packsList.carts .pack-art-emoji{position:absolute;left:6px;top:5px;font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#packsList.carts .pack-icon.has-art{background:linear-gradient(180deg,#f3efe4 0%,#ddd6c4 100%)}
+#packsList.carts .pack-icon::after{content:'';position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,#e04b4b,#f2b33d,#3fb36b,#4b8de0)}
+#packsList.carts .pack-info{min-width:0;grid-column:1/-1}
+#packsList.carts .pack-name-row{flex-wrap:wrap;gap:4px;margin-bottom:2px}
+#packsList.carts .pack-name{font-size:8px;white-space:normal;line-height:1.5;width:100%;color:#fff}
+#packsList.carts .pack-meta{font-size:10px;color:rgba(255,255,255,.65);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* bookmark and ⋯ sit on the label's top-right corner, so the title and details get the cart's full width */
+#packsList.carts .pack-star,#packsList.carts .pack-more{position:absolute;top:27px;width:26px;height:26px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;background:rgba(10,10,18,.62);color:#fff;z-index:1;backdrop-filter:blur(2px)}
+#packsList.carts .pack-star .ic,#packsList.carts .pack-more .ic{width:15px;height:15px}
+#packsList.carts .pack-more{right:15px}
+#packsList.carts .pack-star{right:45px}
+#packsList.carts .pack-star.on{color:var(--accent2)}
+#packsList.carts .pack-star:hover,#packsList.carts .pack-more:hover{background:rgba(10,10,18,.85)}
+#packsList.carts .pack-badge{font-size:8px;padding:1px 4px}
+.packs-view-btn{font-size:12px;padding:6px 10px}
+.packs-view-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:rgba(124,58,237,.15)}
 .mi-add-note{font-size:12px;color:var(--muted);line-height:1.5;padding:10px 12px;border:1px solid var(--border2);border-radius:10px;margin:4px 0 14px}
 .mi-add-note b{color:var(--text)}
 .pack-badge{flex-shrink:0;font-size:9px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:6px;border:1px solid var(--border2);color:var(--muted);line-height:1.3}
@@ -1006,6 +1047,7 @@ button[aria-busy="true"] svg{animation:mmSpin .9s linear infinite}
           <span>Public Packs</span>
         </button>
       </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="pill-btn packs-view-btn" id="packsViewBtn" type="button" aria-pressed="false" onclick="togglePackCarts()" title="Show packs as game cartridges">🎮 Cartridges</button></div>
       <input id="packsFilter" class="packs-filter" type="search" placeholder="Search your packs…" maxlength="60" aria-label="Search your packs" hidden oninput="packsFilterQ=this.value;renderPacksList()">
       <div id="packsList" style="margin-top:4px"></div>
     </div>
@@ -3302,10 +3344,43 @@ function isLocalMode(){ try{ return appMode==='local'; }catch(e){ return false; 
 // PACKS
 // ═══════════════════════════════════════════
 let packsFilterQ='';
+// experiment: packs shown as game cartridges
+function togglePackCarts(){ ss('packCarts',!gs('packCarts',false)); renderPacksList(); }
+// ── Cartridge label art ── a YouTube pack shows its first video's thumbnail (no lookup); Spotify and SoundCloud
+// packs ask the service's public oEmbed for the cover once, and it's remembered. Only images from those
+// services' own image hosts are used.
+const PACK_ART_OK=/^https:\/\/(i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/|image-cdn-[a-z]{2}\.spotifycdn\.com\/image\/|i\.scdn\.co\/image\/|mosaic\.scdn\.co\/|i[0-9]\.sndcdn\.com\/)[^\s"'<>]+$/;
+const packArtAsked=new Set(); let packArtRedraw=null;
+function packArt(pack){
+  const cache=gs('packArt',{})||{};
+  if(PACK_ART_OK.test(cache[pack.id]||'')) return cache[pack.id];
+  const tracks=getAllPackTracks(pack);
+  const yt=tracks.find(t=>YT_ID.test(t.videoId||''))?.videoId||(YT_ID.test(pack.videoId||'')?pack.videoId:'');
+  if(yt) return 'https://i.ytimg.com/vi/'+yt+'/mqdefault.jpg';
+  // Spotify / SoundCloud: the playlist or album link it came from, else its first song
+  const sp=(pack.videos||[]).find(v=>v?.spotify&&/^[A-Za-z0-9]{22}$/.test(v.spotify.id||'')&&/^(playlist|album|track)$/.test(v.spotify.kind||''))?.spotify;
+  const spTrack=tracks.find(t=>/^spotify:track:[A-Za-z0-9]{22}$/.test(t.spotifyUri||''))?.spotifyUri;
+  const scUrl=(pack.videos||[]).find(v=>parseSoundCloudLink(v?.soundcloud?.url||''))?.soundcloud?.url||tracks.find(t=>scTrackUrl(t.soundcloudUrl))?.soundcloudUrl;
+  const page=sp?'https://open.spotify.com/'+sp.kind+'/'+sp.id:spTrack?'https://open.spotify.com/track/'+spTrack.split(':')[2]:'';
+  const oembed=page?'https://open.spotify.com/oembed?url='+encodeURIComponent(page)
+    :/^https:\/\/soundcloud\.com\//.test(scUrl||'')?'https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(scUrl):'';
+  if(oembed&&!packArtAsked.has(pack.id)){
+    packArtAsked.add(pack.id);
+    fetch(oembed,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null).then(d=>{
+      const url=String(d?.thumbnail_url||'');
+      if(!PACK_ART_OK.test(url)) return;
+      const c=gs('packArt',{})||{}; c[pack.id]=url; ss('packArt',c);
+      clearTimeout(packArtRedraw); packArtRedraw=setTimeout(renderPacksList,200);
+    }).catch(()=>{});
+  }
+  return '';
+}
 function renderPacksList(){
   const el=document.getElementById('packsList');
   if(!el)return;
   el.innerHTML='';
+  const carts=gs('packCarts',false)===true; el.classList.toggle('carts',carts);
+  const vb=document.getElementById('packsViewBtn'); if(vb){ vb.setAttribute('aria-pressed',carts); vb.textContent=carts?'☰ List':'🎮 Cartridges'; }
   const activeId=getActivePackId();
   // with lots of packs, a search box filters the list (by name or subtitle)
   const box=document.getElementById('packsFilter'), total=getAllPacks().length;
@@ -3345,7 +3420,8 @@ function renderPacksList(){
     const ratingHtml=typeof avg==='number'?' · <span class="pack-rating" aria-label="Rated '+avg.toFixed(1)+' out of 5">★ '+avg.toFixed(1)+'</span>':'';
     const topRow=document.createElement('div');
     topRow.className='pack-card-top';
-    topRow.innerHTML='<div class="pack-icon">'+esc(pack.icon||'🎵')+'</div>'
+    const art=carts?packArt(pack):'';
+    topRow.innerHTML='<div class="pack-icon'+(art?' has-art':'')+'">'+(art?'<img class="pack-art" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(art)+'"><span class="pack-art-emoji">'+esc(pack.icon||'🎵')+'</span>':esc(pack.icon||'🎵'))+'</div>'
       +'<div class="pack-info"><div class="pack-name-row"><div class="pack-name">'+esc(pack.name)+'</div>'+packBadgeHtml(pack)+sourceIconsHtml(packSources(pack))+'</div><div class="pack-meta">'+(isActive?'<span class="pack-active">▶ Playing</span> · ':'')+esc(metaText)+ratingHtml+'</div></div>';
     const starOn=starred.includes(pack.id);
     const star=document.createElement('button'); // a bookmark, so it isn't mistaken for the star rating
