@@ -1,6 +1,24 @@
 # MusicMap Changelog
 
-## v1.24.1 — Current
+## v1.25 — Current
+**Release date:** 2026-11-03
+
+### New
+- **About an artist:** the ⓘ on a Homegrown or Saved artist opens a window with what's on record. Only what exists is shown:
+  - their photo, a one-line description and where they're from;
+  - born, died, formed, ended and active years (years only);
+  - a short summary from Wikipedia;
+  - genres, instruments, band members, other groups they're in, record labels and honors;
+  - links to Wikipedia, their official site and Wikidata, and a **Play this artist** button.
+
+### Fixes
+- **Homegrown no longer rejects an artist's own songs for using a shorter name.** "Svala - Birtunnar Brú" on Kali-Svala Björgvinsdóttir's channel was treated as someone else's song, because of the check added in v1.22.2. Any distinctive part of the name now counts. "Lynyrd Skynyrd - Free Bird" is still rejected for Matthias Jabs.
+- **One blocked upload no longer loses the artist.** If YouTube refuses a video on an artist's channel, the app tries their next upload instead of moving to another artist.
+
+### Plugin
+- New `GET /wp-json/musicmap/v1/artist?id=Q123` (no key needed). It's limited to 120 uncached lookups per visitor per hour, and answers are cached for 30 days (1 day when there's nothing on record or Wikipedia didn't answer).
+
+## v1.24.1
 **Release date:** 2026-10-13
 
 ### New

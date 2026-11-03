@@ -2570,7 +2570,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.24.1';
+const MM_VERSION = '1.25';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -7276,6 +7276,67 @@ function artistHeartButton(it){
   h.onclick=()=>toggleArtistSaved(it);
   return h;
 }
+// ── About an artist ── the ⓘ on an artist opens what Wikidata and Wikipedia know. Only what exists is shown.
+// Everything from those services goes in with textContent, and links are checked again here.
+let artistAboutSeq=0, artistAboutPlay=null;
+function artistAboutButton(it,play){
+  if(!/^Q[1-9]\d{0,11}$/.test(it.wikidata||'')||!MM_CONFIG.restBase) return null;
+  const b=document.createElement('button'); b.type='button'; b.className='row-btn';
+  b.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  b.title='About '+it.name; b.setAttribute('aria-label','About '+it.name);
+  b.onclick=()=>openArtistAbout(it,play);
+  return b;
+}
+// "rock music" reads better as "Rock"; "music" alone stays
+const aboutLabel=t=>{ const x=String(t).replace(/\s+music$/i,'')||String(t); return x.charAt(0).toUpperCase()+x.slice(1); };
+function artistYears(d){
+  const out=[];
+  if(d.born) out.push('Born '+d.born);
+  if(d.died) out.push('Died '+d.died);
+  if(d.formed) out.push('Formed '+d.formed);
+  if(d.ended) out.push('Ended '+d.ended);
+  if(d.active&&d.active!==d.formed) out.push(d.stopped?'Active '+d.active+'–'+d.stopped:d.died||d.ended?'Active from '+d.active:'Active since '+d.active);
+  return out;
+}
+async function openArtistAbout(it,play){
+  const seq=++artistAboutSeq; artistAboutPlay=play||null;
+  const box=document.getElementById('artistAboutBody'), photo=document.getElementById('artistAboutPhoto');
+  document.getElementById('artistAboutName').textContent=it.name;
+  document.getElementById('artistAboutLine').textContent=[it.genre,it.place].filter(Boolean).join(' · ');
+  photo.hidden=!COMMONS_OK.test(it.image||''); photo.removeAttribute('src');
+  if(!photo.hidden){ photo.onerror=()=>{ photo.hidden=true; }; photo.src=it.image; }
+  document.getElementById('artistAboutPlay').hidden=!play;
+  busyText(box,'Looking up '+it.name+'…');
+  document.getElementById('artistAboutOverlay').classList.add('open');
+  let d;
+  try{ d=await mmApi('artist?id='+encodeURIComponent(it.wikidata)); }
+  catch(e){ if(seq===artistAboutSeq) box.textContent=e.message||'Couldn’t load this artist’s details.'; return; }
+  if(seq!==artistAboutSeq) return;
+  box.innerHTML='';
+  const desc=String(d.desc||'').replace(/\s*\((born\s+)?\d{4}[^)]*\)\s*$/i,''); // "(born 1965)" is in the years line
+  const line=[desc?aboutLabel(desc):'',d.from?'From '+d.from:''].filter(Boolean).join(' · ');
+  if(line) document.getElementById('artistAboutLine').textContent=line;
+  const add=(cls,text,tag)=>{ const e=document.createElement(tag||'div'); e.className=cls; e.textContent=text; box.append(e); return e; };
+  const years=artistYears(d);
+  if(years.length) add('about-years',years.join(' · '));
+  if(d.summary) add('about-summary',d.summary,'p');
+  const fact=(k,v)=>{ const row=add('about-fact',''); const h=document.createElement('b'); h.textContent=k; const t=document.createElement('span'); t.textContent=v; row.append(h,t); };
+  [['Genres',d.genre,aboutLabel],['Instruments',d.instrument,aboutLabel],['Members',d.member],['Also in',d.partof],['Labels',d.label]].forEach(([k,l,fn])=>{
+    if(Array.isArray(l)&&l.length) fact(k,l.map(x=>fn?fn(x):x).join(', '));
+  });
+  if(Array.isArray(d.award)&&d.award.length) fact('Honors',d.award.join(', ')+(d.award_more>0?' and '+d.award_more+' more':''));
+  const hasFacts=box.children.length>0;
+  if(!hasFacts&&!d.desc) add('about-summary','There’s not much on record for this artist yet.','p');
+  const links=document.createElement('div'); links.className='about-links';
+  const link=(label,url)=>{ const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=label; links.append(a); };
+  if(/^https:\/\/en\.wikipedia\.org\/wiki\//.test(d.wiki||'')) link('Wikipedia',d.wiki);
+  if(/^https?:\/\//i.test(d.site||'')) link('Official site',d.site);
+  link('Wikidata','https://www.wikidata.org/wiki/'+it.wikidata);
+  box.append(links);
+  add('about-credit',(d.summary?'Summary from Wikipedia (CC BY-SA). ':'')+'Details from Wikidata.');
+}
+function closeArtistAbout(){ artistAboutSeq++; document.getElementById('artistAboutOverlay').classList.remove('open'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('artistAboutOverlay')?.classList.contains('open')) closeArtistAbout(); });
 // Saved artists play as their own list, like saved songs
 function playSavedArtists(start){
   const artists=getSaved().artists; if(!artists.length) return;
@@ -7460,7 +7521,8 @@ function renderSavedList(){
       main.append(name,sub); b.append(main);
       b.onclick=()=>playSavedArtists(i);
       const geo=Number.isFinite(a.lat)&&Number.isFinite(a.lon);
-      row.append(b, ...savedArtistLinks(a), shareButton({ch:'made', a:a.name, lat:geo?a.lat:undefined, lon:geo?a.lon:undefined, where:a.where}, a.name), artistHeartButton(a));
+      const about=artistAboutButton(a,()=>playSavedArtists(i));
+      row.append(b, ...(about?[about]:[]), ...savedArtistLinks(a), shareButton({ch:'made', a:a.name, lat:geo?a.lat:undefined, lon:geo?a.lon:undefined, where:a.where}, a.name), artistHeartButton(a));
       arEl.appendChild(row);
     });
   }
@@ -7530,7 +7592,8 @@ const CREDITS=[
   {name:'Leaflet', role:'The interactive map', lic:'BSD-2', url:'https://leafletjs.com', icon:'https://leafletjs.com/docs/images/favicon.ico'},
   {name:'YouTube', role:'Plays game soundtracks and channel songs (IFrame Player API, oEmbed, Data API search)', url:'https://www.youtube.com', icon:'https://www.youtube.com/favicon.ico'},
   {name:'Apple Music charts', role:'Most-played songs per country for Popular (top songs and genre mixes)', url:'https://rss.marketingtools.apple.com', icon:'https://www.apple.com/favicon.ico'},
-  {name:'Wikidata', role:'Artists born or formed near the pin, for Homegrown', lic:'CC0', url:'https://www.wikidata.org', icon:'https://www.wikidata.org/static/favicon/wikidata.ico'},
+  {name:'Wikidata', role:'Artists born or formed near the pin, for Homegrown, and the details in About', lic:'CC0', url:'https://www.wikidata.org', icon:'https://www.wikidata.org/static/favicon/wikidata.ico'},
+  {name:'Wikipedia', role:'Artist summaries in the About window', lic:'CC BY-SA', url:'https://en.wikipedia.org', icon:'https://en.wikipedia.org/static/favicon/wikipedia.ico'},
   {name:'Wikimedia Commons', role:'Artist photos in Homegrown (each photo has its own free license and author on Commons)', lic:'CC BY-SA & more', url:'https://commons.wikimedia.org', icon:'https://commons.wikimedia.org/static/favicon/commons.ico'},
   {name:'Spotify', role:'Spotify playback, search and playlist import (Web Playback SDK, Web API)', url:'https://developer.spotify.com', icon:'https://open.spotify.com/favicon.ico'},
   {name:'SoundCloud', role:'SoundCloud tracks in custom packs (embedded player / Widget API)', url:'https://developers.soundcloud.com/docs/api/html5-widget', icon:'https://soundcloud.com/favicon.ico'},
@@ -8034,7 +8097,7 @@ function renderChanList(){
       x.onclick=()=>playChanItem(i,p);
       row.append(x);
     });
-    if(it.kind==='artist') row.append(artistHeartButton(it));
+    if(it.kind==='artist'){ const ab=artistAboutButton(it,()=>playChanItem(i,preferredPlatform())); if(ab) row.append(ab); row.append(artistHeartButton(it)); }
     row.append(shareButton(it.kind==='artist'?{ch:'made',a:it.name}
       :isSongList(localChannel)?songShareParams(it)
       :{ch:localChannel,t:it.title,a:it.artist,g:chanGenre&&chanGenre!==CHART_TOP?chanGenre:''}, itemTitle(it)));
@@ -8221,6 +8284,12 @@ async function ensureYtPlayer(){
           setPlayerBusy(false);
           if(appMode!=='local'){ if(isPlaying&&!spotifyActive&&!scActive) skipUnplayable('youtube'); return; }
           if(chanVia==='spotify'||chanVia==='apple'||amActive) return; // not the YouTube player's song
+          // an artist's channel: one blocked upload shouldn't lose the artist, try their next one
+          const errIt=chanItems[chanIdx];
+          if(errIt?.kind==='artist'&&errIt._yt?.list&&errIt._ytStart==null&&(errIt._ytSkips=(errIt._ytSkips||0)+1)<=8){
+            window.mmLogNote?.('Homegrown '+errIt.name+': YouTube blocked an upload, trying their next one');
+            setPlayerBusy(true); ytPlayer.nextVideo(); return;
+          }
           chanPlaying=false; skipUnplayable('youtube');
         }
       }
@@ -8317,11 +8386,12 @@ function ytLooksLikeSong(){
 // Only a video that looks like *this artist's* song is played and credited to them.
 const UPLOAD_NOT_THEIRS=/\b(covers?|covered|review|demo|shop|store|clinic|masterclass|workshop|rig rundown|gear|giveaway|anniversary|sponsored|lesson|how to play|tutorial|jam session|guest)\b/i;
 const foldName=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Any distinctive part of the name counts: "Jabs" for Matthias Jabs, "Svala" for Kali-Svala Björgvinsdóttir
 function mentionsArtist(text,artist){
   const t=foldName(text), a=foldName(artist).trim(); if(!a) return true;
   if(t.includes(a)) return true;
-  const last=a.split(/\s+/).pop(); // "Jabs" for "Matthias Jabs"
-  return last.length>=4&&new RegExp('\\b'+last.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t);
+  const words=new Set(t.split(/[^\p{L}\p{N}]+/u));
+  return a.split(/[^\p{L}\p{N}]+/u).some(w=>w.length>=4&&words.has(w));
 }
 function uploadIsArtistSong(title,artist){
   if(!ytLooksLikeSong()||UPLOAD_NOT_THEIRS.test(title)) return false;

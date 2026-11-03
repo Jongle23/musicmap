@@ -4,6 +4,7 @@
  *
  *   GET /wp-json/musicmap/v1/chart?cc=us                → country's most-played songs (Apple Music charts, no key)
  *   GET /wp-json/musicmap/v1/made?lat=..&lon=..         → well-known artists from around a point (Wikidata, no key)
+ *   GET /wp-json/musicmap/v1/artist?id=Q123             → about an artist (Wikidata facts, Wikipedia summary, no key)
  *   GET /wp-json/musicmap/v1/ytplaylist?list=PL…        → a YouTube playlist's videos (title, length), for making packs
  *   GET /wp-json/musicmap/v1/resolve?artist=..&title=.. → a playable YouTube video for a song or artist (YouTube key)
  *   GET /wp-json/musicmap/v1/musickit                   → Apple Music developer token (when the site has a MusicKit key)
@@ -72,6 +73,23 @@ class MusicMap_Channels {
 						'required'          => false,
 						'validate_callback' => function ( $v ) {
 							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/', $v );
+						},
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/artist',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $public,
+				'callback'            => array( __CLASS__, 'artist' ),
+				'args'                => array(
+					'id' => array(
+						'required'          => true,
+						'validate_callback' => function ( $v ) {
+							return is_string( $v ) && preg_match( '/^Q[1-9]\d{0,11}$/', $v );
 						},
 					),
 				),
@@ -577,6 +595,115 @@ class MusicMap_Channels {
 	}
 
 	// ── YouTube lookup, cached for everyone, with a daily quota guard ────
+
+	// ── About an artist ─────────────────────────────────────────────────
+
+	/**
+	 * What's known about an artist, for the About window. Only fields that exist are sent, and dates are years only
+	 * (Wikidata often stores just a year, and a living person's exact birthday isn't needed). Cached for 30 days.
+	 */
+	public static function artist( WP_REST_Request $req ) {
+		$id  = (string) $req['id'];
+		$key = 'artist1:' . $id;
+		$hit = MusicMap_Store::cache_get( $key );
+		if ( is_array( $hit ) ) {
+			return self::reply( $hit, 200, 86400 );
+		}
+		if ( ! self::allowed( 'artist', 120 ) ) {
+			return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
+		}
+		// One row per fact (a UNION, not joins, so a long list of genres can't multiply against a long list of awards).
+		// $id is checked above: only "Q" and digits reach SPARQL.
+		$facts = array(
+			'genre'      => 'P136',
+			'label'      => 'P264',
+			'instrument' => 'P1303',
+			'member'     => 'P527',
+			'partof'     => 'P463',
+			'award'      => 'P166',
+			'born_in'    => 'P19',
+			'formed_in'  => 'P740',
+			'born'       => 'P569',
+			'died'       => 'P570',
+			'formed'     => 'P571',
+			'ended'      => 'P576',
+			'active'     => 'P2031',
+			'stopped'    => 'P2032',
+			'site'       => 'P856',
+		);
+		$parts = array();
+		foreach ( $facts as $k => $p ) {
+			$parts[] = '{ wd:' . $id . ' wdt:' . $p . ' ?v . BIND("' . $k . '" AS ?k) }';
+		}
+		$parts[] = '{ wd:' . $id . ' schema:description ?v . FILTER(LANG(?v) = "en") BIND("desc" AS ?k) }';
+		$parts[] = '{ ?v schema:about wd:' . $id . ' ; schema:isPartOf <https://en.wikipedia.org/> . BIND("wiki" AS ?k) }';
+		$rows    = self::sparql( 'SELECT ?k ?v ?vLabel WHERE { ' . implode( ' UNION ', $parts ) . ' SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }', 20 );
+		if ( null === $rows ) {
+			return self::fail( 'upstream', 'Could not reach Wikidata. Please try again.', 502 );
+		}
+		$lists = array();
+		$one   = array();
+		foreach ( $rows as $b ) {
+			$k   = (string) ( $b['k']['value'] ?? '' );
+			$raw = (string) ( $b['v']['value'] ?? '' );
+			if ( in_array( $k, array( 'genre', 'label', 'instrument', 'member', 'partof', 'award' ), true ) ) {
+				$name = self::str( $b['vLabel']['value'] ?? '', 80 );
+				if ( '' !== $name && ! preg_match( '/^Q\d+$/', $name ) && ! preg_match( '#^https?://#', $name ) ) {
+					$lists[ $k ][ $name ] = true;
+				}
+			} elseif ( in_array( $k, array( 'born', 'died', 'formed', 'ended', 'active', 'stopped' ), true ) ) {
+				if ( preg_match( '/^(\d{4})-/', $raw, $m ) && ( ! isset( $one[ $k ] ) || (int) $m[1] < $one[ $k ] ) ) {
+					$one[ $k ] = (int) $m[1]; // the earliest, if there are several
+				}
+			} elseif ( 'born_in' === $k || 'formed_in' === $k ) {
+				$name = self::str( $b['vLabel']['value'] ?? '', 80 );
+				if ( '' !== $name && ! preg_match( '/^Q\d+$/', $name ) ) {
+					$one['from'] = $name;
+				}
+			} elseif ( 'site' === $k ) {
+				if ( empty( $one['site'] ) && preg_match( '#^https?://[^\s"\'<>]{1,200}$#i', $raw ) && wp_http_validate_url( $raw ) ) {
+					$one['site'] = $raw;
+				}
+			} elseif ( 'desc' === $k ) {
+				$one['desc'] = self::str( $raw, 160 );
+			} elseif ( 'wiki' === $k ) {
+				$one['wiki'] = $raw;
+			}
+		}
+		$out = array( 'ok' => true );
+		foreach ( array( 'desc', 'from', 'site', 'born', 'died', 'formed', 'ended', 'active', 'stopped' ) as $k ) {
+			if ( isset( $one[ $k ] ) ) {
+				$out[ $k ] = $one[ $k ];
+			}
+		}
+		foreach ( array( 'genre', 'instrument', 'member', 'partof', 'label' ) as $k ) {
+			if ( ! empty( $lists[ $k ] ) ) {
+				$out[ $k ] = array_slice( array_map( 'strval', array_keys( $lists[ $k ] ) ), 0, 12 );
+			}
+		}
+		if ( ! empty( $lists['award'] ) ) {
+			$out['award']      = array_slice( array_map( 'strval', array_keys( $lists['award'] ) ), 0, 6 );
+			$out['award_more'] = max( 0, count( $lists['award'] ) - 6 );
+		}
+		// A short summary from English Wikipedia. Rebuilt from the title, so only Wikipedia is ever asked,
+		// and "AC/DC" stays one title. Missing or failed: the facts still show.
+		$ttl = 30 * DAY_IN_SECONDS;
+		if ( preg_match( '#^https://en\.wikipedia\.org/wiki/([^?\#\s]{1,300})$#', (string) ( $one['wiki'] ?? '' ), $m ) ) {
+			$title               = rawurlencode( rawurldecode( $m[1] ) );
+			list( $code, $page ) = self::get_json( 'https://en.wikipedia.org/api/rest_v1/page/summary/' . $title, 10 );
+			$out['wiki']         = 'https://en.wikipedia.org/wiki/' . $title;
+			if ( 200 === $code && 'standard' === ( $page['type'] ?? '' ) ) {
+				$out['summary'] = self::str( html_entity_decode( (string) ( $page['extract'] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 700 );
+			} elseif ( 200 !== $code ) {
+				$ttl = DAY_IN_SECONDS; // try again sooner
+			}
+		}
+		if ( 1 === count( $out ) ) {
+			$ttl = DAY_IN_SECONDS; // nothing on record yet
+		}
+		MusicMap_Store::cache_set( $key, 'made', $out, $ttl );
+		return self::reply( $out, 200, 86400 );
+	}
 
 	// ── YouTube playlists, for making packs ─────────────────────────────
 
