@@ -1645,14 +1645,6 @@ async function sendReport(){
   }catch(e){ st.textContent=e.message; st.className='url-status err'; btn.disabled=false; }
 }
 
-// ── SUPPORT LINK ── "Buy me a coffee", set by the site owner in MusicMap > Settings
-function applySupportLink(){ // runs from init(), once the site's settings (MM_CONFIG) exist
-  const url=/^https:\/\/[^\s"'<>]{4,200}$/.test(MM_CONFIG.supportUrl||'')?MM_CONFIG.supportUrl:'';
-  if(!url) return;
-  document.querySelectorAll('a[data-support]').forEach(a=>{ a.href=url; });
-  ['supportLink','amSupportNote','creditsSupport'].forEach(id=>{ const el=document.getElementById(id); if(el) el.hidden=false; });
-}
-
 // ── SCROLLING TITLES ── the now-playing lines slide when the text is too long to fit
 let mqBusy=false;
 function fitMarquee(el){
@@ -1851,7 +1843,7 @@ async function init(){
   // Apple Music: check the saved sign-in is still good
   if(isAppleConnected()) amLoad().then(m=>{ if(!m.isAuthorized){ ss('appleMusicLinked',false); renderConnectionsUI(); } }).catch(()=>{});
   setShowVideo(gs('showVideo',true));
-  applyLogo(); applySupportLink(); applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
+  applyLogo(); applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
   applyModeUI();
   // the last known location, shared by both modes (a week at most)
   const lf=gs('lastFix',null);
@@ -2570,7 +2562,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.25';
+const MM_VERSION = '1.25.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")

@@ -1,6 +1,19 @@
 # MusicMap Changelog
 
-## v1.25 — Current
+## v1.25.1 — Current
+**Release date:** 2026-11-19
+
+### Changes
+- **No more "Buy me a coffee" in the app.** These are gone:
+  - the footer line;
+  - the "Support MusicMap" box in Credits;
+  - the note beside Apple Music.
+- The "Built by Jongle" credit (linking to jongle.me) is the only mention, in the footer and now also at the top of Credits.
+
+### Plugin
+- The "Support link" setting is removed from MusicMap → Settings. A link saved before is no longer used, and is cleared the next time settings are saved.
+
+## v1.25
 **Release date:** 2026-11-03
 
 ### New

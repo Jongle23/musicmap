@@ -514,11 +514,6 @@
 .musicmap-root:not(#mm-scope) button[aria-busy="true"] svg{animation:mmSpin .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .mm-spinner,.musicmap-root:not(#mm-scope) #geovibes-app.player-busy #playBtn::after,.musicmap-root:not(#mm-scope) button[aria-busy="true"] svg{animation-duration:2.4s}
 .musicmap-root:not(#mm-scope) #geovibes-app.player-busy .hero-progress-bg::after,.musicmap-root:not(#mm-scope) .skel-row{animation:none}}
-.musicmap-root:not(#mm-scope) .support-link{display:inline-block;margin-bottom:4px;padding:7px 14px;border-radius:999px;background:rgba(255,221,0,.12);border:1px solid rgba(255,221,0,.35);color:#ffe9a3;font-size:12px;line-height:1.5;text-align:center}
-.musicmap-root:not(#mm-scope) .support-link a,.musicmap-root:not(#mm-scope) .support-note a,.musicmap-root:not(#mm-scope) .support-credit a{color:#ffe27a;font-weight:700}
-.musicmap-root:not(#mm-scope) .support-link[hidden],.musicmap-root:not(#mm-scope) .support-note[hidden],.musicmap-root:not(#mm-scope) .support-credit[hidden]{display:none!important}
-.musicmap-root:not(#mm-scope) .support-credit{font-size:12px;line-height:1.6;color:var(--text);padding:12px 14px;margin-bottom:12px;border-radius:12px;background:rgba(255,221,0,.08);border:1px solid rgba(255,221,0,.3)}
-.musicmap-root:not(#mm-scope) .support-credit-title{font-weight:700;color:#ffe27a;margin-bottom:4px}
 .musicmap-root:not(#mm-scope) .hero-player{position:relative}
 .musicmap-root:not(#mm-scope) .np-sub-row{display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;margin-top:2px;min-width:0}
 .musicmap-root:not(#mm-scope) .np-sub-row .hero-np-game{margin-top:0;min-width:0;flex:0 1 auto;display:flex;align-items:center;justify-content:center}
