@@ -337,6 +337,17 @@ body{background:var(--bg)}
 .packs-view-btn{font-size:12px;padding:6px 10px}
 .packs-view-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:rgba(124,58,237,.15)}
 .about-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+/* Linked devices */
+#syncSection[hidden]{display:none}
+.sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.sync-actions .pill-btn{font-size:11px;padding:7px 12px;min-height:34px}
+.sync-actions .sync-go{color:#fff;border-color:var(--accent);background:var(--accent)}
+.sync-actions .sync-danger{color:var(--red);border-color:transparent;padding-left:0}
+.sync-devs{list-style:none;margin:8px 0 0;padding:0;font-size:12px;line-height:1.5}
+.sync-devs li{padding:6px 10px;border:1px solid var(--border);border-radius:9px;margin-top:6px;color:var(--text)}
+.sync-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:4px;text-align:center;color:#fff;background:var(--surface2);border-radius:12px;padding:14px 8px;margin:8px 0;user-select:all;transition:opacity .3s}
+.sync-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;letter-spacing:3px;text-align:center;text-transform:uppercase;margin:6px 0}
+.sync-what{margin-top:10px}
 .about-photo{width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--surface2)}
 .about-photo[hidden]{display:none}
 .about-title{flex:1;min-width:0}
@@ -1150,6 +1161,17 @@ button[aria-busy="true"] svg{animation:mmSpin .9s linear infinite}
         <div class="conn-sub">Needs an Apple Music subscription for full songs (otherwise 30-second previews). Plays Local Listening songs.</div>
         <div class="conn-hint" id="amMsg" role="status" aria-live="polite"></div>
       </div>
+    </div>
+    <!-- LINKED DEVICES: end-to-end encrypted sync, see startSync() -->
+    <div class="section" id="syncSection" style="margin-top:20px" hidden>
+      <div class="section-header"><div class="section-title">LINKED DEVICES</div></div>
+      <div id="syncBody"></div>
+      <details class="sp-own sync-what">
+        <summary>What’s kept in sync</summary>
+        <div class="conn-hint">Your custom packs and biome edits, bookmarks, ratings, liked and hidden tracks, saved songs, artists, stations and spots, your pins (Home and Work too), and settings like distance units, shuffle and sounds.</div>
+        <div class="conn-hint">Not synced: music service sign-ins, your location, what’s playing, and the map and video layout, which suit each screen.</div>
+        <div class="conn-hint">Everything is encrypted on your device before it’s sent, so only your linked devices can read it. The server can’t, and a copy no device opens for 400 days is deleted.</div>
+      </details>
     </div>
     <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">HELP</div></div>
@@ -2314,7 +2336,7 @@ const STORE_KEY = 'geovibes_v4';
 function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch(e){return{}}}
 function saveStore(d){try{localStorage.setItem(STORE_KEY,JSON.stringify(d))}catch(e){}}
 function gs(k,def){const s=loadStore();return s[k]!==undefined?s[k]:def}
-function ss(k,v){const s=loadStore();s[k]=v;saveStore(s)}
+function ss(k,v){const s=loadStore(),before=s[k];s[k]=v;saveStore(s);syncNoteChange(k,before,v)} // linked devices get the change
 
 // pack id
 function getActivePackId(){return gs('activePackId','hoenn')}
@@ -3128,6 +3150,7 @@ async function init(){
   // Live location starts only from a tap on Listen to World (never by itself when the page opens)
   if(!fromShare&&!gs('tourSeen',false)) setTimeout(()=>{ if(tourAt<0) openTour(); },900);
   if(packLinkCode) setTimeout(()=>openPackLink(packLinkCode),300);
+  startSync();
 }
 
 // Back from the lock screen / another app: if Spotify stopped while the screen was off, carry on
@@ -3582,7 +3605,7 @@ function openPackMenu(pack,anchor){
   menu.querySelector('button')?.focus();
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('#packMenu,.pack-more')) closePackMenu(); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePackMenu(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closePackMenu(); if(document.getElementById('syncOverlay')?.classList.contains('open')) closeSync(); } });
 window.addEventListener('scroll',closePackMenu,{passive:true});
 function restoreDefaultPack(id){
   ss(REMOVED_DEFAULTS_KEY,getRemovedDefaults().filter(x=>x!==id));
@@ -5329,8 +5352,390 @@ function restoreTrack(locId,tIdx){
   renderHiddenTracks();
   if(locId===currentLocId)renderTrackList();
 }
+// ═══════════════════════════════════════════
+// ── LINKED DEVICES ── the same packs, saves and settings on a phone, computer and tablet.
+// End-to-end encrypted: linked devices share a random secret that never leaves them. It gives an AES-GCM key
+// (everything is encrypted here before upload) and an access token (the server keeps only an HMAC of it), so
+// the MusicMap server stores ciphertext it can't read. A new device joins with a one-time 8-character code
+// this device makes up: the server gets the group's id and secret encrypted with a key stretched from the code,
+// under a lookup id also stretched from it, never the code itself. Codes last 10 minutes and work once.
+// Each synced key carries the time it last changed here; the newest change of each key wins.
+// ═══════════════════════════════════════════
+// What syncs. Sign-ins, location, what's playing and per-screen layout stay on each device.
+const SYNC_KEYS=new Set(['userPacks','removedDefaultPacks','starredPacks','packFavs','dislikes','localSaved','packRatings',
+  'customLocs','distUnits','locationChimes','packCarts','packClick','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen']);
+const SYNC_PACK_KEY=/^pack_.+_(biomeOverrides|locTracks|pins|deletedBiomes)$/;
+const syncable=k=>SYNC_KEYS.has(k)||SYNC_PACK_KEY.test(k);
+const SYNC_CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I to mix up
+var syncState={busy:null,pushTimer:0,pollTimer:0,applying:false,keys:null,keysFor:'',devices:{},lastErr:'',note:'',pairEnds:0,pairTimer:0,pairDevs:0};
+
+function syncAvailable(){ return /^https?:\/\//.test(MM_CONFIG.restBase||'')&&!!(window.crypto&&crypto.subtle); }
+function syncLink(){ const l=gs('syncLink',null); return l&&/^[a-f0-9]{32}$/.test(l.id||'')&&/^[a-f0-9]{64}$/.test(l.secret||'')?l:null; }
+function syncMeta(){ const m=gs('syncMeta',{}); return m&&typeof m==='object'&&!Array.isArray(m)?m:{}; }
+const te=s=>new TextEncoder().encode(s);
+const toHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const fromHex=h=>new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+const randBytes=n=>crypto.getRandomValues(new Uint8Array(n));
+function toB64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+function fromB64(s){ const bin=atob(s); const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8; }
+async function streamBytes(u8,stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+
+async function syncKeys(link){
+  if(syncState.keys&&syncState.keysFor===link.id) return syncState.keys;
+  const base=await crypto.subtle.importKey('raw',fromHex(link.secret),'HKDF',false,['deriveKey','deriveBits']);
+  const salt=te('musicmap-sync-v1');
+  const enc=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te('enc')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const token=toHex(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info:te('auth')},base,256));
+  syncState.keys={enc,token}; syncState.keysFor=link.id;
+  return syncState.keys;
+}
+// [format byte: 1 plain JSON, 2 gzip][12-byte IV][AES-GCM ciphertext], base64
+async function sealJson(key,obj){
+  let bytes=te(JSON.stringify(obj)), fmt=1;
+  if(typeof CompressionStream==='function'&&typeof DecompressionStream==='function'){ try{ bytes=await streamBytes(bytes,new CompressionStream('gzip')); fmt=2; }catch(e){ bytes=te(JSON.stringify(obj)); } }
+  const iv=randBytes(12);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new Uint8Array([fmt])},key,bytes));
+  const out=new Uint8Array(13+ct.length); out[0]=fmt; out.set(iv,1); out.set(ct,13);
+  return toB64(out);
+}
+async function openJson(key,b64){
+  const all=fromB64(b64), fmt=all[0];
+  if(fmt!==1&&fmt!==2) throw new Error('bad format');
+  let bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(1,13),additionalData:new Uint8Array([fmt])},key,all.subarray(13)));
+  if(fmt===2){
+    if(typeof DecompressionStream!=='function') throw new Error('Update this browser to sync.');
+    bytes=await streamBytes(bytes,new DecompressionStream('gzip'));
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function syncApi(path,body){
+  let r;
+  try{ r=await fetch(MM_CONFIG.restBase+'sync/'+path,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+  catch(e){ throw Object.assign(new Error('You seem to be offline.'),{status:0}); }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!r.ok&&r.status!==409) throw Object.assign(new Error((j&&typeof j.error==='string'&&j.error.slice(0,160))||'Sync isn’t available right now.'),{status:r.status});
+  return {status:r.status,json:j||{}};
+}
+// one sync step at a time
+function syncQueue(fn){ const p=(syncState.busy||Promise.resolve()).catch(()=>{}).then(fn); syncState.busy=p.finally(()=>{ if(syncState.busy===p) syncState.busy=null; }); return p; }
+
+function syncDeviceLabel(){
+  const ua=navigator.userAgent||'';
+  const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS X|Macintosh/.test(ua)?'Mac':/CrOS/.test(ua)?'Chromebook':/Linux/.test(ua)?'Linux':'device';
+  const br=/Edg\//.test(ua)?'Edge':/OPR\/|Opera/.test(ua)?'Opera':/SamsungBrowser/.test(ua)?'Samsung Internet':/Firefox|FxiOS/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Browser';
+  return br+' on '+os;
+}
+// What this device has, with the time each key last changed here (0 when it changed before linking)
+function syncLocalDoc(){
+  const s=loadStore(), meta=syncMeta(), keys={};
+  for(const k of new Set([...Object.keys(s),...Object.keys(meta)])){
+    if(!syncable(k)) continue;
+    keys[k]=s[k]===undefined||s[k]===null?{t:meta[k]||0,d:1}:{t:meta[k]||0,v:s[k]};
+  }
+  const devices={...syncState.devices}; devices[deviceId()]={n:syncDeviceLabel(),t:Date.now()};
+  return {v:1,keys,devices};
+}
+// Joining: put both sides together so nothing is lost (lists combined, the linked copy wins a tie)
+function syncUnion(local,remote){
+  if(Array.isArray(local)&&Array.isArray(remote)){
+    const id=x=>x&&typeof x==='object'?(typeof x.id==='string'||typeof x.id==='number'?'id:'+x.id:typeof x.uuid==='string'?'uuid:'+x.uuid:JSON.stringify(x)):JSON.stringify(x);
+    const seen=new Set(remote.map(id));
+    return [...remote,...local.filter(x=>!seen.has(id(x)))];
+  }
+  if(local&&remote&&typeof local==='object'&&typeof remote==='object'&&!Array.isArray(local)&&!Array.isArray(remote)){
+    const out={...local}; for(const k of Object.keys(remote)) out[k]=k in local?syncUnion(local[k],remote[k]):remote[k];
+    return out;
+  }
+  return remote;
+}
+// Bring a downloaded copy in. Returns {changed: this device took something, push: the server needs what this device has}
+function syncMerge(doc,joining){
+  if(!doc||doc.v!==1||typeof doc.keys!=='object') throw new Error('bad doc');
+  const s=loadStore(), meta=syncMeta(), now=Date.now();
+  let changed=false, push=false;
+  const remoteKeys=Object.keys(doc.keys).filter(syncable);
+  for(const k of new Set([...remoteKeys,...Object.keys(s).filter(syncable),...Object.keys(meta).filter(syncable)])){
+    const r=doc.keys[k], lt=meta[k]||0, rt=r&&Number.isFinite(r.t)?r.t:-1;
+    const hasLocal=s[k]!==undefined&&s[k]!==null;
+    if(joining){
+      if(r&&!r.d&&hasLocal){ const v=syncUnion(s[k],r.v); if(JSON.stringify(v)!==JSON.stringify(s[k])){ s[k]=v; changed=true; } meta[k]=now; push=true; }
+      else if(r&&!r.d){ s[k]=r.v; meta[k]=rt; changed=true; }
+      else if(hasLocal){ meta[k]=now; push=true; }
+      continue;
+    }
+    if(rt>lt){
+      if(r.d){ if(hasLocal){ delete s[k]; changed=true; } }
+      else if(JSON.stringify(r.v)!==JSON.stringify(s[k])){ s[k]=r.v; changed=true; }
+      meta[k]=rt;
+    }else if(lt>rt) push=true;
+  }
+  const devs=doc.devices&&typeof doc.devices==='object'?doc.devices:{};
+  for(const [id,d] of Object.entries(devs)){
+    if(!/^[a-f0-9]{32}$/.test(id)||!d||!Number.isFinite(d.t)) continue;
+    const mine=syncState.devices[id];
+    if(!mine||d.t>mine.t) syncState.devices[id]={n:String(d.n||'Device').slice(0,40),t:d.t,...(d.gone?{gone:1}:{})};
+  }
+  if(!syncState.devices[deviceId()]||syncState.devices[deviceId()].gone) push=true; // let the others see this device
+  s.syncMeta=meta;
+  saveStore(s);
+  return {changed,push};
+}
+async function syncPushNow(link){
+  const {enc,token}=await syncKeys(link);
+  for(let tries=0;tries<3;tries++){
+    const data=await sealJson(enc,syncLocalDoc());
+    const cur=syncLink(); if(!cur||cur.id!==link.id) return;
+    const {status,json}=await syncApi('push',{id:link.id,token,base:cur.rev||0,data});
+    if(status===200){ saveSyncLink({...syncLink(),rev:json.rev,at:Date.now()}); return; }
+    // changed on another device first: take that in, then try again
+    const merged=syncMerge(await openJson(enc,json.data),false);
+    saveSyncLink({...syncLink(),rev:json.rev});
+    if(merged.changed) syncRefreshUI(true);
+  }
+}
+function saveSyncLink(l){ const s=loadStore(); s.syncLink=l; saveStore(s); }
+async function syncPullNow(link,full){
+  const {enc,token}=await syncKeys(link);
+  const {json}=await syncApi('pull',{id:link.id,token,rev:full?-1:link.rev||0});
+  let push=false;
+  if(typeof json.data==='string'){
+    const m=syncMerge(await openJson(enc,json.data),false);
+    saveSyncLink({...syncLink(),rev:json.rev,at:Date.now()});
+    if(m.changed) syncRefreshUI(true);
+    push=m.push;
+  }else{
+    saveSyncLink({...syncLink(),at:Date.now()});
+    const meta=syncMeta(), seen=link.at||0;
+    push=Object.keys(meta).some(k=>meta[k]>seen); // changed here while offline
+  }
+  if(push) await syncPushNow(syncLink());
+}
+function syncRun(kind){
+  const link=syncLink(); if(!link||!syncAvailable()) return Promise.resolve();
+  return syncQueue(async()=>{
+    try{
+      if(kind==='push') await syncPushNow(link); else await syncPullNow(link,kind==='full');
+      syncState.lastErr='';
+    }catch(e){
+      if(e.status===404){ syncLost(); return; }
+      syncState.lastErr=e.message||'Couldn’t sync.';
+    }
+    renderSyncUI();
+  });
+}
+// Called by ss(): a synced key changed on this device
+function syncNoteChange(k,before,after){
+  if(!syncState||syncState.applying||!syncable(k)||!syncLink()) return; // (syncState is unset while the page is still loading)
+  if(JSON.stringify(before)===JSON.stringify(after)) return;
+  const s=loadStore(); s.syncMeta={...syncMeta(),[k]:Date.now()}; saveStore(s);
+  clearTimeout(syncState.pushTimer); syncState.pushTimer=setTimeout(()=>syncRun('push'),2000);
+}
+function syncLost(){
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={};
+  syncState.note='This device was unlinked, because the linked devices were unlinked on another one. Everything stays here.';
+  renderSyncUI();
+}
+// After taking in changes from another device: redraw what shows them
+function syncRefreshUI(fromOther){
+  syncState.applying=true; // redrawing isn't a change to send back
+  for(const f of [renderPacksList,renderFavList,renderSavedMarkers,renderCustomPins,renderShuffleBtn,renderHiddenTracks,syncDistUnitsSelect,syncSpotifyOwnAppUI]){
+    try{ f(); }catch(e){}
+  }
+  try{ if(isLocalMode()) renderSavedList(); }catch(e){}
+  syncState.applying=false;
+  const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn();
+  if(fromOther) syncState.note='Updated with changes from your other devices.';
+  renderSyncUI();
+}
+
+// ── Settings > Linked devices ──
+function syncAgo(t){ const s=Math.round((Date.now()-t)/1000); return !t?'not yet':s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'; }
+function renderSyncUI(){
+  const sec=document.getElementById('syncSection'); if(!sec) return;
+  sec.hidden=!syncAvailable(); if(sec.hidden) return;
+  const body=document.getElementById('syncBody'), link=syncLink();
+  body.innerHTML='';
+  const note=document.createElement('div'); note.className='conn-hint'; note.setAttribute('role','status'); note.textContent=syncState.lastErr||syncState.note;
+  if(syncState.lastErr) note.style.color='var(--red)';
+  const btn=(label,fn,cls)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls||'pill-btn'; b.textContent=label; b.onclick=fn; return b; };
+  const row=(...els)=>{ const d=document.createElement('div'); d.className='sync-actions'; d.append(...els); return d; };
+  if(!link){
+    const p=document.createElement('div'); p.className='conn-sub';
+    p.textContent='Keep your packs, saves and settings the same on your phone, computer and tablet.';
+    body.append(p,row(btn('Link a device',()=>openSyncPair(),'pill-btn sync-go'),btn('I have a code',()=>openSyncJoin())),note);
+    return;
+  }
+  const st=document.createElement('div'); st.className='conn-sub';
+  st.innerHTML='<span style="color:var(--green)">● Linked</span> · synced '+esc(syncAgo(link.at));
+  const list=document.createElement('ul'); list.className='sync-devs';
+  const me=deviceId();
+  Object.entries({...syncState.devices,[me]:{n:syncDeviceLabel(),t:Date.now()}}).filter(([id,d])=>!d.gone||id===me).sort((a,b)=>(a[0]===me?-1:b[0]===me?1:b[1].t-a[1].t)).forEach(([id,d])=>{
+    const li=document.createElement('li');
+    li.textContent=id===me?syncDeviceLabel()+' (this one)':d.n+' · seen '+syncAgo(d.t);
+    list.append(li);
+  });
+  body.append(st,list,row(btn('Link another device',()=>openSyncPair(),'pill-btn sync-go'),btn('Sync now',()=>{ syncState.note=''; syncRun('pull'); })),note,
+    row(btn('Unlink this device',unlinkThisDevice,'pill-btn sync-danger'),btn('Unlink all devices',unlinkAllDevices,'pill-btn sync-danger')));
+}
+async function unlinkThisDevice(){
+  const link=syncLink(); if(!link) return;
+  if(!confirm('Unlink this device? Everything stays here, it just stops syncing.')) return;
+  syncState.devices[deviceId()]={n:syncDeviceLabel(),t:Date.now(),gone:1};
+  try{ await syncQueue(async()=>{ const k=await syncKeys(link); const data=await sealJson(k.enc,{...syncLocalDoc(),devices:syncState.devices}); await syncApi('push',{id:link.id,token:k.token,base:syncLink().rev||0,data}); }); }catch(e){} // best effort: the others stop listing it
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={}; syncState.note='This device is no longer linked.'; syncState.lastErr='';
+  renderSyncUI();
+}
+async function unlinkAllDevices(){
+  const link=syncLink(); if(!link) return;
+  if(!confirm('Unlink all devices? The synced copy is deleted from the server. Each device keeps what it has now.')) return;
+  try{ const k=await syncKeys(link); await syncApi('delete',{id:link.id,token:k.token}); }
+  catch(e){ syncState.lastErr=e.message||'Couldn’t reach the server. Try again.'; renderSyncUI(); return; }
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={}; syncState.note='All devices were unlinked.'; syncState.lastErr='';
+  renderSyncUI();
+}
+
+// ── Pairing codes ──
+function newPairCode(){ return [...randBytes(8)].map(b=>SYNC_CODE_ABC[b%32]).join(''); }
+const normPairCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const showPairCode=c=>c.slice(0,4)+'-'+c.slice(4);
+async function pairKeys(code){
+  const base=await crypto.subtle.importKey('raw',te(code),'PBKDF2',false,['deriveKey','deriveBits']);
+  const p=salt=>({name:'PBKDF2',hash:'SHA-256',salt:te(salt),iterations:210000});
+  const lookup=toHex(await crypto.subtle.deriveBits(p('musicmap-pair-id-v1'),base,256));
+  const key=await crypto.subtle.deriveKey(p('musicmap-pair-key-v1'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return {lookup,key};
+}
+function syncModal(title){
+  document.getElementById('syncTitle').textContent=title;
+  const b=document.getElementById('syncModalBody'); b.innerHTML='';
+  document.getElementById('syncOverlay').classList.add('open');
+  return b;
+}
+function closeSync(){
+  document.getElementById('syncOverlay').classList.remove('open');
+  clearInterval(syncState.pairTimer); syncState.pairTimer=0; syncState.pairEnds=0;
+  renderSyncUI();
+}
+async function openSyncPair(){
+  if(!syncAvailable()) return;
+  const b=syncModal('LINK A DEVICE');
+  const msg=document.createElement('div'); msg.className='pub-note'; b.append(msg);
+  busyText(msg,'Making a code…');
+  try{
+    await syncQueue(async()=>{
+      if(!syncLink()){ // first link: start a group with what this device has
+        const link={id:toHex(randBytes(16)),secret:toHex(randBytes(32)),rev:0,at:0};
+        const k=await syncKeys(link);
+        const s=loadStore(), meta=syncMeta(); for(const key of Object.keys(s)) if(syncable(key)&&!meta[key]) meta[key]=1; s.syncMeta=meta; saveStore(s);
+        syncState.devices={};
+        const {status,json}=await syncApi('create',{id:link.id,token:k.token,data:await sealJson(k.enc,syncLocalDoc())});
+        if(status!==200) throw new Error(json.error||'Couldn’t start linking. Try again.');
+        saveSyncLink({...link,rev:json.rev,at:Date.now()});
+      }
+    });
+    const link=syncLink(), code=newPairCode(), pk=await pairKeys(code);
+    const iv=randBytes(12), ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},pk.key,te(JSON.stringify({id:link.id,s:link.secret}))));
+    const blob=new Uint8Array(12+ct.length); blob.set(iv); blob.set(ct,12);
+    await syncApi('pair',{lookup:pk.lookup,blob:toB64(blob)});
+    syncState.pairEnds=Date.now()+600000; syncState.pairDevs=Object.values(syncState.devices).filter(d=>!d.gone).length;
+    const url=new URL(location.href.split('#')[0]); url.hash='mm_pair='+code;
+    b.innerHTML='';
+    const intro=document.createElement('div'); intro.className='pub-note';
+    intro.textContent='On your other device, open MusicMap, go to Settings › Linked devices › I have a code, and enter:';
+    const big=document.createElement('div'); big.className='sync-code'; big.textContent=showPairCode(code);
+    const timer=document.createElement('div'); timer.className='pub-note'; timer.style.textAlign='center';
+    const copy=document.createElement('button'); copy.type='button'; copy.className='btn-secondary'; copy.textContent='Copy link instead';
+    const flash=document.createElement('div'); flash.className='copy-flash';
+    copy.onclick=async()=>{ try{ await navigator.clipboard.writeText(url.href); flash.textContent='✓ Copied. Open it on your other device (send it only to yourself).'; }catch(e){ flash.textContent=url.href; } };
+    const warn=document.createElement('div'); warn.className='conn-hint';
+    warn.textContent='Works once, for 10 minutes. Only use it on your own devices: a linked device sees your packs, saves and pins.';
+    const done=document.createElement('button'); done.type='button'; done.className='btn-primary'; done.textContent='Done'; done.onclick=closeSync;
+    const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:10px'; acts.append(copy,done);
+    b.append(intro,big,timer,warn,acts,flash);
+    // watch for the new device (it adds itself to the encrypted device list)
+    let tick=0;
+    const update=()=>{
+      const left=Math.max(0,syncState.pairEnds-Date.now());
+      const n=Object.values(syncState.devices).filter(d=>!d.gone).length;
+      if(n>syncState.pairDevs){ timer.innerHTML='<b style="color:var(--green)">✓ Linked!</b> Your devices now stay in sync.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
+      if(!left){ timer.textContent='This code has run out. Close this and make a new one.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
+      timer.textContent='Waiting for your other device… '+Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+      if(++tick%4===0) syncRun('pull').then(()=>{ if(syncState.pairTimer) update(); });
+    };
+    clearInterval(syncState.pairTimer); syncState.pairTimer=setInterval(update,1000); update();
+  }catch(e){ msg.textContent=e.message||'Couldn’t make a code. Try again.'; msg.style.color='var(--red)'; }
+}
+function openSyncJoin(prefill){
+  if(!syncAvailable()) return;
+  const b=syncModal('LINK THIS DEVICE');
+  const intro=document.createElement('div'); intro.className='pub-note';
+  intro.textContent='Enter the code shown on your other device (Settings › Linked devices › Link a device).';
+  const inp=document.createElement('input'); inp.className='form-input sync-input'; inp.maxLength=9; inp.autocomplete='off'; inp.spellcheck=false;
+  inp.setAttribute('autocapitalize','characters'); inp.setAttribute('aria-label','Code'); inp.placeholder='XXXX-XXXX'; inp.value=prefill?showPairCode(prefill):'';
+  const warn=document.createElement('div'); warn.className='conn-hint';
+  warn.textContent=(syncLink()?'This device will leave the devices it’s linked with now. ':'')+'Only enter a code from your own device: the devices you link see your packs, saves and pins. What’s on this device is added to them, nothing is deleted.';
+  const msg=document.createElement('div'); msg.className='copy-flash'; msg.style.height='auto';
+  const go=document.createElement('button'); go.type='button'; go.className='btn-primary'; go.textContent='Link';
+  const cancel=document.createElement('button'); cancel.type='button'; cancel.className='btn-secondary'; cancel.textContent='Cancel'; cancel.onclick=closeSync;
+  const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:10px'; acts.append(cancel,go);
+  const run=async()=>{
+    const code=normPairCode(inp.value);
+    if(code.length!==8||[...code].some(c=>!SYNC_CODE_ABC.includes(c))){ msg.style.color='var(--red)'; msg.textContent='Codes are 8 letters and numbers, like K7QM-4TZP.'; return; }
+    go.disabled=true; msg.style.color=''; busyText(msg,'Linking…');
+    try{
+      const pk=await pairKeys(code);
+      const {json}=await syncApi('claim',{lookup:pk.lookup});
+      const raw=fromB64(String(json.blob||''));
+      const got=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12)},pk.key,raw.subarray(12))));
+      if(!/^[a-f0-9]{32}$/.test(got.id||'')||!/^[a-f0-9]{64}$/.test(got.s||'')) throw new Error('That code didn’t work.');
+      await syncQueue(async()=>{
+        const link={id:got.id,secret:got.s,rev:0,at:0};
+        syncState.keys=null; syncState.devices={};
+        const k=await syncKeys(link);
+        const pulled=await syncApi('pull',{id:link.id,token:k.token,rev:-1});
+        syncState.applying=true;
+        try{
+          const s=loadStore(); delete s.syncMeta; s.syncLink={...link,rev:pulled.json.rev}; saveStore(s);
+          syncMerge(await openJson(k.enc,pulled.json.data),true);
+        }finally{ syncState.applying=false; }
+        await syncPushNow(syncLink());
+      });
+      syncState.note='✓ Linked. Your packs, saves and settings now stay the same on your linked devices.'; syncState.lastErr='';
+      syncRefreshUI(false);
+      closeSync();
+    }catch(e){
+      go.disabled=false; msg.style.color='var(--red)';
+      msg.textContent=e.status===404||e.name==='OperationError'?'That code didn’t work. Codes last 10 minutes and work once; make a new one on your other device.':(e.message||'Couldn’t link. Try again.');
+    }
+  };
+  go.onclick=run; inp.onkeydown=e=>{ if(e.key==='Enter') run(); };
+  b.append(intro,inp,warn,acts,msg);
+  setTimeout(()=>inp.focus(),50);
+}
+// A pairing link (#mm_pair=CODE): asks first, never links by itself
+function readPairLink(){
+  const m=/(?:^#|&)mm_pair=([A-Za-z0-9-]{8,9})/.exec(location.hash||'');
+  if(!m) return '';
+  history.replaceState({},'',location.pathname+location.search); // the code doesn't stay in the address
+  return normPairCode(m[1]);
+}
+function startSync(){
+  renderSyncUI();
+  const code=readPairLink();
+  if(code&&syncAvailable()) setTimeout(()=>{ switchTab('settings'); openSyncJoin(code); },400);
+  setTimeout(()=>syncRun('full'),1200); // the whole copy once per visit, for the device list
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncRun('pull'); else if(syncState.pushTimer){ clearTimeout(syncState.pushTimer); syncState.pushTimer=0; syncRun('push'); } });
+  window.addEventListener('online',()=>syncRun('pull'));
+  clearInterval(syncState.pollTimer); syncState.pollTimer=setInterval(()=>{ if(document.visibilityState==='visible') syncRun('pull'); },90000);
+}
+
 function exportData(){
-  const blob=new Blob([JSON.stringify(loadStore(),null,2)],{type:'application/json'});
+  const data=loadStore(); delete data.syncLink; delete data.syncMeta; // the link secret stays out of exports
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='musicmap-preferences.json';a.click();
 }
 function clearAllData(){
@@ -8925,7 +9330,7 @@ function setDistUnits(v){
 function syncDistUnitsSelect(){
   const sel=document.getElementById('distUnitsSelect'); if(!sel) return;
   sel.value=gs('distUnits','auto');
-  sel.options[0].textContent='Automatic ('+(autoDistUnits()==='mi'?'miles':'kilometres')+')';
+  sel.options[0].textContent='Automatic ('+(autoDistUnits()==='mi'?'miles':'kilometers')+')';
 }
 
 // ── Alert pop-up for Local Listening ──
@@ -10289,6 +10694,15 @@ Rules:
     </div>
     <div id="artistAboutBody" aria-live="polite"></div>
     <button class="btn-primary" id="artistAboutPlay" type="button" style="width:100%;margin-top:14px" onclick="const p=artistAboutPlay; closeArtistAbout(); if(p) p();" hidden>Play this artist</button>
+  </div>
+</div>
+<div id="syncOverlay" class="modal-overlay center" onclick="if(event.target===this)closeSync()">
+  <div class="modal-box" style="max-width:400px" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div class="modal-title" id="syncTitle"></div>
+      <button class="modal-close" type="button" onclick="closeSync()" aria-label="Close"><svg class="ic ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div id="syncModalBody" aria-live="polite"></div>
   </div>
 </div>
 <div id="localAlertOverlay" class="modal-overlay center" onclick="if(event.target===this)closeLocalAlert()">

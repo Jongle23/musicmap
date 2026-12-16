@@ -26,6 +26,7 @@ require_once MUSICMAP_DIR . 'includes/class-musicmap-shortcode.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-channels.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-preview.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-reports.php';
+require_once MUSICMAP_DIR . 'includes/class-musicmap-sync.php';
 
 register_activation_hook( __FILE__, array( 'MusicMap_Store', 'activate' ) );
 
@@ -37,6 +38,7 @@ MusicMap_Shortcode::init();
 MusicMap_Channels::init();
 MusicMap_Preview::init();
 MusicMap_Reports::init();
+MusicMap_Sync::init();
 
 if ( is_admin() ) {
 	require_once MUSICMAP_DIR . 'includes/class-musicmap-admin-data.php';

@@ -275,6 +275,17 @@
         <div class="conn-hint" id="amMsg" role="status" aria-live="polite"></div>
       </div>
     </div>
+    <!-- LINKED DEVICES: end-to-end encrypted sync, see startSync() -->
+    <div class="section" id="syncSection" style="margin-top:20px" hidden>
+      <div class="section-header"><div class="section-title">LINKED DEVICES</div></div>
+      <div id="syncBody"></div>
+      <details class="sp-own sync-what">
+        <summary>What’s kept in sync</summary>
+        <div class="conn-hint">Your custom packs and biome edits, bookmarks, ratings, liked and hidden tracks, saved songs, artists, stations and spots, your pins (Home and Work too), and settings like distance units, shuffle and sounds.</div>
+        <div class="conn-hint">Not synced: music service sign-ins, your location, what’s playing, and the map and video layout, which suit each screen.</div>
+        <div class="conn-hint">Everything is encrypted on your device before it’s sent, so only your linked devices can read it. The server can’t, and a copy no device opens for 400 days is deleted.</div>
+      </details>
+    </div>
     <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">HELP</div></div>
       <div class="settings-row" onclick="openTour()"><div><div class="settings-row-label"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Take the tour</div><div class="settings-row-sub">A quick look at how MusicMap works. Also on the ? at the top</div></div></div>
@@ -684,6 +695,15 @@ Rules:
     </div>
     <div id="artistAboutBody" aria-live="polite"></div>
     <button class="btn-primary" id="artistAboutPlay" type="button" style="width:100%;margin-top:14px" onclick="const p=artistAboutPlay; closeArtistAbout(); if(p) p();" hidden>Play this artist</button>
+  </div>
+</div>
+<div id="syncOverlay" class="modal-overlay center" onclick="if(event.target===this)closeSync()">
+  <div class="modal-box" style="max-width:400px" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div class="modal-title" id="syncTitle"></div>
+      <button class="modal-close" type="button" onclick="closeSync()" aria-label="Close"><svg class="ic ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div id="syncModalBody" aria-live="polite"></div>
   </div>
 </div>
 <div id="localAlertOverlay" class="modal-overlay center" onclick="if(event.target===this)closeLocalAlert()">

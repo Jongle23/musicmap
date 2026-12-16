@@ -273,6 +273,16 @@
 .musicmap-root:not(#mm-scope) .packs-view-btn{font-size:12px;padding:6px 10px}
 .musicmap-root:not(#mm-scope) .packs-view-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:rgba(124,58,237,.15)}
 .musicmap-root:not(#mm-scope) .about-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.musicmap-root:not(#mm-scope) #syncSection[hidden]{display:none}
+.musicmap-root:not(#mm-scope) .sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.musicmap-root:not(#mm-scope) .sync-actions .pill-btn{font-size:11px;padding:7px 12px;min-height:34px}
+.musicmap-root:not(#mm-scope) .sync-actions .sync-go{color:#fff;border-color:var(--accent);background:var(--accent)}
+.musicmap-root:not(#mm-scope) .sync-actions .sync-danger{color:var(--red);border-color:transparent;padding-left:0}
+.musicmap-root:not(#mm-scope) .sync-devs{list-style:none;margin:8px 0 0;padding:0;font-size:12px;line-height:1.5}
+.musicmap-root:not(#mm-scope) .sync-devs li{padding:6px 10px;border:1px solid var(--border);border-radius:9px;margin-top:6px;color:var(--text)}
+.musicmap-root:not(#mm-scope) .sync-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:4px;text-align:center;color:#fff;background:var(--surface2);border-radius:12px;padding:14px 8px;margin:8px 0;user-select:all;transition:opacity .3s}
+.musicmap-root:not(#mm-scope) .sync-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;letter-spacing:3px;text-align:center;text-transform:uppercase;margin:6px 0}
+.musicmap-root:not(#mm-scope) .sync-what{margin-top:10px}
 .musicmap-root:not(#mm-scope) .about-photo{width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--surface2)}
 .musicmap-root:not(#mm-scope) .about-photo[hidden]{display:none}
 .musicmap-root:not(#mm-scope) .about-title{flex:1;min-width:0}
