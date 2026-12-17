@@ -1455,7 +1455,7 @@ const TOUR=[
     text:'Tap this and MusicMap follows you, changing the music as you move. It only asks for your location when you tap it.',
     enter:async()=>{ switchTab('player'); }},
   {title:'Local Listening', target:'#modeBtnLocal',
-    text:'The second mode plays real music from the place where the pin is. Tap Next to take a look.'},
+    text:'The second mode is a radio for the whole world: hits, local artists and live stations from wherever it’s tuned. Tap a city on the dial to listen there. Tap Next to take a look.'},
   {title:'Popular', target:'#localList',
     text:'The most-played songs in the pin’s country right now, plus genre mixes. Tap a song or mix to play it.',
     enter:async()=>{ await tourLocal('popular'); }},
@@ -1745,7 +1745,7 @@ function showBiomeToast(emoji, biomeName, trackName, accentCss, plain, sticky){
   const toast=document.getElementById('biomeToast');
   toast.classList.toggle('sticky',!!sticky);
   toast.onclick=sticky?dismissStickyToast:null; // tap anywhere on it to dismiss (it also has ✕, and swipes away)
-  document.getElementById('toastEntering').textContent=appMode==='local'?'NOW ENTERING':'ENTERING BIOME';
+  document.getElementById('toastEntering').textContent=appMode==='local'?'NOW TUNED TO':'ENTERING BIOME';
   const inner=document.getElementById('biomeToastInner');
   // Update content
   document.getElementById('toastEmoji').textContent=emoji;
@@ -2563,7 +2563,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.26';
+const MM_VERSION = '1.27';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -7135,7 +7135,7 @@ function spotifyShowSnack(msg){
   if(!snack){
     snack=document.createElement('div');
     snack.id='spSnack';
-    snack.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(10,10,24,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 18px;font-size:12px;color:#fff;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:nowrap;backdrop-filter:blur(8px)';
+    snack.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(10,10,24,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 18px;font-size:12px;color:#fff;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;backdrop-filter:blur(8px)';
     document.body.appendChild(snack);
   }
   snack.textContent=msg;
@@ -7165,9 +7165,9 @@ const localPlaceCache={};
 })();
 
 const LOCAL_CHANNELS=[
-  {id:'popular', label:'Popular'}, // top songs and genre mixes for the country (Genre Mixes was its own tab before v1.5)
-  {id:'made',    label:'Homegrown'},
-  {id:'radio',   label:'Radio'},
+  {id:'popular', label:'Popular', what:'Country charts'}, // top songs and genre mixes for the country (Genre Mixes was its own tab before v1.5)
+  {id:'made',    label:'Homegrown', what:'Local artists'},
+  {id:'radio',   label:'Radio', what:'Live stations'},
 ];
 let chanOverview=false; // Popular's front page is showing (the list that's playing stays loaded behind it)
 const CHART_TOP='__top'; // the "Top N" list inside Popular (the others are genre names)
@@ -7191,7 +7191,7 @@ function applyModeUI(){
     b.classList.toggle('active',appMode===m); b.setAttribute('aria-selected',appMode===m);
   });
   const tl=document.getElementById('tabLabelPlayer'); if(tl) tl.textContent=appMode==='local'?'Channels':'Biomes';
-  syncVideoBtnForMode();
+  syncVideoBtnForMode(); tuneWorldDial(true);
   renderCustomPins(); renderSavedMarkers(); renderMapLegend();
 }
 // The heart in the player: Saved (Local Listening) or favorites (Biome Beats)
@@ -7276,6 +7276,7 @@ function setListenPoint(lat,lon,source,opts){
     const pt=localPoint;
     if(!pt.place) pt.place=await localGeocode(pt.lat,pt.lon);
     if(localPoint!==pt) return;
+    if(opts?.city&&pt.place) pt.place={...pt.place,city:opts.city}; // picked on the dial: London, not the borough in the middle of it
     ss('localPoint',pt); renderLocalHeader();
     // a new town or city (not just a few streets on): live location pings as soon as it notices
     const label=placeLabel(pt.place);
@@ -7301,21 +7302,22 @@ function announceLocalPlace(fromGps,sticky){
   const what=isSongList(localChannel)?'Your songs keep playing':localChannel==='radio'?(localStations.length?localStations.length+' radio stations nearby':'Local radio')
     :localChannel==='made'?(chanItems.length?chanItems.length+' artists from around here':'Homegrown')
     :'Popular in '+(pl.country||'this country');
-  showBiomeToast(isSongList(localChannel)?'📍':localChannel==='radio'?'📻':localChannel==='made'?'🎤':'🔥', placeLabel(pl)||'New spot', what, '#a78bfa', true, !!sticky);
+  showBiomeToast(isSongList(localChannel)?'📍':localChannel==='radio'?'📻':localChannel==='made'?'🎤':'🔥', placeLabel(pl)||'New spot', what, '#ff5a3c', true, !!sticky);
   if(fromGps) chime('switch');
 }
-function moveListenPinTo(lat,lon){
+function moveListenPinTo(lat,lon,city){
   if(trackingActive){ stopTracking(); spotifyShowSnack('Live tracking off. Listening from the pin.'); }
   const prev=localPoint?{...localPoint}:null;
   setPlayerBusy(true); // your input is being processed (cleared when the new spot plays or turns out empty)
   // switchNow: play the new spot straight away, or explain and put the pin back if nothing is there
-  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev});
+  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev, city});
 }
 function revertListenPoint(prev){
   if(!prev) return;
   localPoint=prev; ss('localPoint',prev);
   renderListenPin(); renderLocalHeader(); updateSaveSpotBtn();
 }
+let listenShownAt='';
 function renderListenPin(fly){
   if(!leafletMap||typeof L==='undefined') return;
   if(appMode!=='local'||!localPoint){ if(listenMarker){ leafletMap.removeLayer(listenMarker); listenMarker=null; } return; }
@@ -7325,7 +7327,9 @@ function renderListenPin(fly){
     listenMarker=L.marker([localPoint.lat,localPoint.lon],{icon,draggable:true,zIndexOffset:2000,keyboard:true,title:'Listening pin (drag to move)'}).addTo(leafletMap);
     listenMarker.on('dragend',()=>{ const ll=listenMarker.getLatLng(); moveListenPinTo(ll.lat,ll.lng); });
   } else listenMarker.setLatLng([localPoint.lat,localPoint.lon]);
+  const at=localPoint.lat+','+localPoint.lon, moved=at!==listenShownAt; listenShownAt=at;
   if(fly) leafletMap.flyTo([localPoint.lat,localPoint.lon],Math.max(leafletMap.getZoom(),10),{duration:1});
+  else if(moved&&!leafletMap.getBounds().contains([localPoint.lat,localPoint.lon])) leafletMap.setView([localPoint.lat,localPoint.lon],10,{animate:false}); // tuned somewhere off the map: show it
 }
 function openLocalPinOnMap(){
   switchTab('map');
@@ -7363,7 +7367,65 @@ async function localGeocode(lat,lon){
 }
 
 // ── Header + channel chips ──
+// ── The world dial ── Local Listening's tuning scale. Longitude runs left to right, the four rows run north to
+// south, and the needle sits at the pin's real longitude. Tapping a city tunes in there.
+const DIAL_PX=7; // pixels per degree
+const DIAL_CITIES=[ // name, country, lat, lon, row
+  ['Anchorage','Alaska',61.22,-149.9,0],['Vancouver','Canada',49.28,-123.12,0],['Chicago','United States',41.88,-87.63,0],['New York','United States',40.71,-74.01,0],['Reykjavík','Iceland',64.15,-21.94,0],['London','United Kingdom',51.51,-.13,0],['Berlin','Germany',52.52,13.4,0],['Istanbul','Türkiye',41.01,28.98,0],['Almaty','Kazakhstan',43.24,76.89,0],['Sapporo','Japan',43.06,141.35,0],
+  ['Honolulu','Hawaii',21.31,-157.86,1],['Los Angeles','United States',34.05,-118.24,1],['Mexico City','Mexico',19.43,-99.13,1],['Havana','Cuba',23.11,-82.37,1],['Lisbon','Portugal',38.72,-9.14,1],['Athens','Greece',37.98,23.73,1],['Dubai','United Arab Emirates',25.2,55.27,1],['Mumbai','India',19.08,72.88,1],['Hong Kong','China',22.32,114.17,1],['Seoul','South Korea',37.57,126.98,1],['Tokyo','Japan',35.68,139.69,1],
+  ['Kingston','Jamaica',17.97,-76.79,2],['Dakar','Senegal',14.72,-17.47,2],['Lagos','Nigeria',6.52,3.38,2],['Cairo','Egypt',30.04,31.24,2],['Colombo','Sri Lanka',6.93,79.86,2],['Bangkok','Thailand',13.76,100.5,2],['Manila','Philippines',14.6,120.98,2],
+  ['Lima','Peru',-12.05,-77.04,3],['Buenos Aires','Argentina',-34.6,-58.38,3],['Rio de Janeiro','Brazil',-22.91,-43.17,3],['Cape Town','South Africa',-33.92,18.42,3],['Nairobi','Kenya',-1.29,36.82,3],['Jakarta','Indonesia',-6.21,106.85,3],['Perth','Australia',-31.95,115.86,3],['Sydney','Australia',-33.87,151.21,3],['Auckland','New Zealand',-36.85,174.76,3]];
+let dialSeen=false, dialSettle=0;
+function buildWorldDial(){
+  const dial=document.getElementById('worldDial'); if(!dial||dial.firstChild) return dial;
+  const pad=document.createElement('div'), track=document.createElement('div'); pad.className='dial-pad'; track.className='dial-track';
+  pad.style.width=track.style.width=(360*DIAL_PX)+'px';
+  const x=lon=>((lon+180)*DIAL_PX)+'px';
+  DIAL_CITIES.forEach(([name,country,lat,lon,row],i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='dial-city'; b.textContent=name; b.dataset.i=i; b.tabIndex=-1;
+    b.style.left=x(lon); b.style.top=(2+row*26)+'px';
+    b.setAttribute('aria-label','Listen in '+name+', '+country);
+    b.onclick=()=>{ if(dialDragged) return; moveListenPinTo(lat,lon,name); };
+    track.append(b);
+  });
+  const scale=document.createElement('div'); scale.className='dial-scale'; scale.setAttribute('aria-hidden','true');
+  for(let d=-150;d<=150;d+=30){ const s=document.createElement('span'); s.className='dial-deg'; s.style.left=x(d); s.textContent=d?Math.abs(d)+'°'+(d<0?'W':'E'):'0°'; scale.append(s); }
+  const needle=document.createElement('div'); needle.className='dial-needle'; needle.id='dialNeedle';
+  track.append(scale,needle); pad.append(track); dial.append(pad);
+  // one tab stop: arrow keys move from city to city, west to east
+  const order=[...track.querySelectorAll('.dial-city')].sort((a,b)=>DIAL_CITIES[a.dataset.i][3]-DIAL_CITIES[b.dataset.i][3]);
+  dial.onkeydown=e=>{
+    const at=order.indexOf(document.activeElement), step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+    if(at<0||!step) return;
+    e.preventDefault(); order[Math.max(0,Math.min(order.length-1,at+step))].focus();
+  };
+  // a mouse can drag the dial (touch scrolls it natively)
+  let from=null;
+  dial.onpointerdown=e=>{ dialDragged=false; if(e.pointerType==='mouse'&&e.button===0) from={x:e.clientX,left:dial.scrollLeft}; };
+  window.addEventListener('pointermove',e=>{ if(!from) return; const dx=e.clientX-from.x; if(Math.abs(dx)>5){ dialDragged=true; dial.classList.add('drag'); } if(dialDragged) dial.scrollLeft=from.left-dx; });
+  window.addEventListener('pointerup',()=>{ from=null; dial.classList.remove('drag'); });
+  if(window.ResizeObserver) new ResizeObserver(()=>tuneWorldDial(true)).observe(dial);
+  return dial;
+}
+let dialDragged=false;
+// Needle and scale to where the pin is (jump: no animation)
+function tuneWorldDial(jump){
+  const dial=buildWorldDial(); if(!dial||!dial.clientWidth) return; // not showing in Biome Beats
+  const has=Number.isFinite(localPoint?.lon), lon=has?localPoint.lon:0, left=(lon+180)*DIAL_PX;
+  const needle=document.getElementById('dialNeedle'); needle.hidden=!has; needle.style.left=left+'px';
+  let near=null, best=Infinity;
+  dial.querySelectorAll('.dial-city').forEach(b=>{
+    const c=DIAL_CITIES[b.dataset.i], km=has?dist(c[2],c[3],localPoint.lat,localPoint.lon)/1000:Math.abs(c[3]);
+    b.removeAttribute('aria-current'); b.tabIndex=-1; if(km<best){ best=km; near=b; }
+  });
+  if(near){ near.tabIndex=0; if(has&&best<60) near.setAttribute('aria-current','true'); }
+  const smooth=!jump&&dialSeen&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  dialSeen=true;
+  dial.scrollTo({left,behavior:smooth?'smooth':'auto'}); // the track starts half a dial in, so this centers the needle
+  clearTimeout(dialSettle); if(smooth) dialSettle=setTimeout(()=>{ if(!dial.classList.contains('drag')) dial.scrollLeft=left; },1100); // in case the glide was cut short
+}
 function renderLocalHeader(){
+  tuneWorldDial();
   const nameEl=document.getElementById('localPlaceName'), subEl=document.getElementById('localPlaceSub');
   if(!nameEl) return;
   const pl=localPoint?.place;
@@ -7386,6 +7448,7 @@ function renderChannelTabs(){
     // Popular is country-level: the list title says which country; the tooltip does too
     if(ch.id==='popular') b.title=pl?.country?'Popular in '+pl.country:'Popular in your country';
     b.append(ch.label);
+    if(ch.what){ const w=document.createElement('span'); w.className='channel-what'; w.textContent=ch.what; b.append(w); }
     if(ch.soon){ const s=document.createElement('span'); s.className='soon'; s.textContent='SOON'; b.append(s); }
     b.onclick=()=>selectLocalChannel(ch.id);
     chips.appendChild(b);

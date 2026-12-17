@@ -1,5 +1,5 @@
 /* Generated from musicmap.html by tools/build_plugin.py. Edit musicmap.html, not this file. */
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@300;400;500;600&family=Sofia+Sans+Extra+Condensed:wght@500;700;800&display=swap');
 .musicmap-root:not(#mm-scope),.musicmap-root:not(#mm-scope) *,.musicmap-root:not(#mm-scope) *::before,.musicmap-root:not(#mm-scope) *::after{box-sizing:border-box;margin:0;padding:0}
 .musicmap-root:not(#mm-scope){
   --bg:#1a1a2e;--surface:#16213e;--surface2:#1e2d45;
@@ -765,3 +765,132 @@
 .musicmap-root:not(#mm-scope) .playing-bars span:nth-child(2){animation-delay:.2s}
 .musicmap-root:not(#mm-scope) .playing-bars span:nth-child(3){animation-delay:.4s}
 @keyframes bar{0%,100%{height:3px}50%{height:12px}}
+.musicmap-root:not(#mm-scope) .hero-help-btn{top:0;right:0}
+.musicmap-root:not(#mm-scope) .pack-eyebrow{width:100%}
+.musicmap-root:not(#mm-scope) .mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0;margin:0 0 16px;border:0;border-radius:0;background:none}
+.musicmap-root:not(#mm-scope) .mode-opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;min-height:104px;padding:10px 10px 12px;text-align:left;overflow:hidden;box-sizing:border-box;transition:filter .2s,transform .15s}
+.musicmap-root:not(#mm-scope) .mode-opt:active{transform:translateY(2px)}
+.musicmap-root:not(#mm-scope) .mode-opt:not(.active){filter:saturate(.45) brightness(.72)}
+.musicmap-root:not(#mm-scope) .mode-opt:not(.active):hover{filter:none}
+.musicmap-root:not(#mm-scope) .mode-name,.musicmap-root:not(#mm-scope) .mode-what{display:block;position:relative;z-index:1}
+.musicmap-root:not(#mm-scope) .mode-on{position:absolute;z-index:1;right:8px;bottom:8px;display:none}
+.musicmap-root:not(#mm-scope) .mode-opt.active .mode-on{display:block}
+.musicmap-root:not(#mm-scope) .mode-opt:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.musicmap-root:not(#mm-scope) #modeBtnPacks,.musicmap-root:not(#mm-scope) #modeBtnPacks.active{border-radius:0;color:#fff;background:#17265a;
+  clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.musicmap-root:not(#mm-scope) #modeBtnPacks .mode-art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.musicmap-root:not(#mm-scope) #modeBtnPacks .mode-name{font:400 clamp(7px,2.35vw,9px)/1.5 'Press Start 2P',monospace;text-shadow:2px 2px 0 #000;white-space:nowrap}
+.musicmap-root:not(#mm-scope) #modeBtnPacks .mode-what{font:500 11px/1.35 var(--sans);color:#dbe6ff;margin-top:3px;text-shadow:0 1px 2px #17265a}
+.musicmap-root:not(#mm-scope) #modeBtnPacks .mode-on{font:400 7px/1 'Press Start 2P',monospace;background:#ffd700;color:#17265a;padding:4px 4px 3px 5px}
+.musicmap-root:not(#mm-scope) #modeBtnLocal,.musicmap-root:not(#mm-scope) #modeBtnLocal.active{border-radius:6px;color:#14231f;background:#b4d2c8;box-shadow:inset 0 2px 0 #d6e8e1,inset 0 -3px 0 #8fb0a5}
+.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-name{font:800 22px/1 'Sofia Sans Extra Condensed',var(--sans);letter-spacing:.2px;white-space:nowrap}
+.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-what{font:500 11px/1.35 var(--sans);color:#2d423c;margin-top:2px}
+.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-art{position:absolute;left:10px;right:10px;bottom:11px;height:18px;border-radius:2px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#f5e9bd 0 1px,transparent 1px 9px) 4px 100%/100% 6px no-repeat,#12332f}
+.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-art::after{content:'';position:absolute;top:0;bottom:0;left:62%;width:2px;background:#ff5a3c}
+.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-on{bottom:13px;right:14px;font:800 13px/14px 'Sofia Sans Extra Condensed',var(--sans);color:#12332f;background:#f5e9bd;padding:0 5px;border-radius:2px}
+@media (max-width:359px){.musicmap-root:not(#mm-scope) #modeBtnLocal .mode-name{font-size:19px}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local{--pixel:'Sofia Sans Extra Condensed','DM Sans',sans-serif;--bg:#e6ece8;--accent:#c8321c;
+  --ink:#14231f;--case:#b4d2c8;--glass:#12332f;--lit:#f5e9bd}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local::before{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .app-footer{
+  --surface:#f4f7f5;--surface2:#fff;--border:rgba(20,35,31,.18);--border2:rgba(20,35,31,.38);
+  --text:#14231f;--muted:#47594f;--yellow:#8a5a00;--red:#b3261e;--green:#17693a;--accent:#c8321c;--accent2:#a32a14;
+  color:var(--text);color-scheme:light}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.dislike-menu,.cast-menu){--surface:#12332f;--border:rgba(255,255,255,.14);--border2:rgba(255,255,255,.22);--text:#f3f6f4;--muted:#a9c0b8;--accent2:#f5e9bd;border-radius:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .modal-box{--surface:#12332f;--surface2:#1c443f;--muted:#a9c0b8;--accent2:#f5e9bd;border-radius:8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner{background:var(--case)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner::after{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local.mm-wide #heroBanner{border-radius:12px;border:0;box-shadow:inset 0 3px 0 #d6e8e1,inset 0 -5px 0 #8fb0a5,0 10px 24px rgba(20,35,31,.28)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .pack-eyebrow{opacity:1;padding:8px 0;margin-bottom:10px;border-radius:4px;background:radial-gradient(circle,rgba(20,35,31,.5) 0 1.4px,transparent 1.8px) 0 0/8px 8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-logo{width:56px;height:56px;border-radius:8px;box-shadow:0 0 0 5px var(--case)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .pack-eyebrow-tagline{background:var(--case);padding:1px 8px;color:#2d423c;font-size:10.5px;font-weight:500;font-style:normal;letter-spacing:-.1px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-help-btn{top:6px;right:6px;background:#f4f7f5;color:var(--ink);border-color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-divider{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-btn{border-radius:6px;border:1px solid var(--ink);background:#f4f7f5;color:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 3px 0 #7f9f94;min-height:50px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-btn:hover{background:#fff;transform:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectBtn.tracking{background:#17693a;color:#fff;border-color:#0d4022}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectLabel{font-size:19px;font-weight:800;line-height:1;letter-spacing:.3px!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectSub{font-size:13px!important;line-height:1.1;opacity:.8!important;font-weight:500}
+.musicmap-root:not(#mm-scope) .world-dial{width:100%;height:132px;position:relative;border-radius:4px;background:#12332f;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;
+  box-shadow:0 0 0 2px #14231f,0 0 0 5px #d6e8e1;margin:4px 0 8px;touch-action:pan-x pan-y}
+.musicmap-root:not(#mm-scope) .world-dial::-webkit-scrollbar{display:none}
+.musicmap-root:not(#mm-scope) .world-dial.drag{cursor:grabbing;user-select:none}
+.musicmap-root:not(#mm-scope) .dial-track{position:relative;height:132px}
+.musicmap-root:not(#mm-scope) .dial-pad{box-sizing:content-box;padding:0 50%}
+.musicmap-root:not(#mm-scope) .dial-scale{position:absolute;left:0;right:0;bottom:0;height:24px;border-top:1px solid rgba(245,233,189,.45);
+  background:repeating-linear-gradient(90deg,rgba(245,233,189,.8) 0 1px,transparent 1px 35px) 0 0/100% 6px no-repeat}
+.musicmap-root:not(#mm-scope) .dial-deg{position:absolute;bottom:2px;transform:translateX(-50%);font:500 12px/1 'Sofia Sans Extra Condensed',var(--sans);color:#c9c39f;white-space:nowrap}
+.musicmap-root:not(#mm-scope) .dial-city{position:absolute;z-index:1;transform:translateX(-50%);height:26px;padding:0 5px;border:0;background:none;color:#f5e9bd;cursor:inherit;white-space:nowrap;
+  font:500 17px/26px 'Sofia Sans Extra Condensed',var(--sans);letter-spacing:.3px;-webkit-tap-highlight-color:transparent}
+.musicmap-root:not(#mm-scope) .dial-city:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.musicmap-root:not(#mm-scope) .dial-city[aria-current=true]{background:#f5e9bd;color:#12332f;font-weight:800;border-radius:2px}
+.musicmap-root:not(#mm-scope) .dial-city:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:2px}
+.musicmap-root:not(#mm-scope) .dial-needle{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff5a3c;pointer-events:none;transition:left .9s cubic-bezier(.3,.1,.2,1)}
+.musicmap-root:not(#mm-scope) .dial-needle[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .dial-needle{transition:none}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:0 4px;text-align:left;margin-bottom:12px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .world-dial{grid-column:1/-1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-place{justify-content:flex-start;font-size:28px;font-weight:800;line-height:1.05;color:var(--ink);text-shadow:none;letter-spacing:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-place .ic{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-place span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-wrap:balance}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-place-sub{color:#2d423c;font-size:13px;grid-column:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-pin-actions{grid-column:2;grid-row:2/span 2}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-pin-btn{border-radius:6px;border:1px solid var(--ink);background:none;color:var(--ink);font-weight:600}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-pin-btn:hover{background:#f4f7f5}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-pin-btn.on{color:#a32a14;border-color:#a32a14}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-player{background:#f4f7f5;border:1px solid var(--ink);border-radius:6px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-np-track{color:var(--ink);font-size:17px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-np-game,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-progress-time{color:var(--muted)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-progress-bg{background:rgba(20,35,31,.2);border-radius:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-progress-fill{background:var(--accent);border-radius:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-progress.live #progressTime{color:#a32a14}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-np-head .playing-bars span,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .playing-bars span{background:var(--accent)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn{border-radius:6px;border-color:var(--ink);background:#dfe9e4;color:var(--ink);box-shadow:0 3px 0 #9db5ac}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn:active{transform:translateY(3px);box-shadow:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn.primary{border-radius:50%;background:var(--accent);border-color:#7d1c0e;color:#fff;box-shadow:0 3px 0 #7d1c0e}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn.ghost{background:none;border-color:transparent;box-shadow:none;color:#3d5048}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn.ghost:hover,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #npShuffleBtn.active{color:var(--accent2)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-ctrl-btn:focus-visible{outline-color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .cast-btn{background:none;border-color:var(--border2);color:var(--muted)}
+.musicmap-root:not(#mm-scope) .channel-what{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-tabs{gap:0;padding:0;border-radius:6px;border:1px solid var(--ink);background:#f4f7f5;overflow:hidden}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-tab{border-radius:0;min-height:58px;color:var(--ink);font:800 20px/1 var(--pixel);box-shadow:inset 0 -5px 0 #c3d2cb;padding-bottom:9px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-tab+.channel-tab{border-left:1px solid var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-tab.active{background:var(--glass);color:var(--lit);box-shadow:inset 0 4px 0 #061a17;padding-bottom:5px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-what{display:block;font:500 11px/1.2 var(--sans);opacity:.85}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .channel-tab:focus-visible{outline-offset:-3px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tab-btn,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tab-report-btn{font-size:16px;font-weight:700;letter-spacing:.2px;line-height:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tab-btn.active{color:var(--accent2);border-bottom-width:3px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tab-btn:hover,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tab-report-btn:hover{color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent .section-title{font-size:22px;font-weight:800;line-height:1;letter-spacing:.2px;color:var(--ink);min-width:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-list{gap:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local.mm-wide .local-list{column-gap:24px;row-gap:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-row-wrap{border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;padding-right:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-row-wrap:hover{background:#f4f7f5}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-row-wrap:has(.local-item.active){background:#f7e9bd;border-color:var(--border2)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-item{padding-left:6px;font-family:var(--sans)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-item-rank{width:30px;font:800 26px/1 var(--pixel);color:var(--accent2)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-item-art{border-radius:2px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-item-art.artist-photo{border-radius:50%}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-item-ic{border-radius:2px;background:#cfe0d9;color:var(--ink);font:800 20px/1 var(--pixel)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-note,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .legend-note{border-radius:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .skel-row{border-radius:2px;background:linear-gradient(90deg,rgba(20,35,31,.06) 25%,rgba(20,35,31,.14) 50%,rgba(20,35,31,.06) 75%) 0 0/200% 100%}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent :is(.settings-row,.conn-card,.credit,.legend-item,.pill-btn,.form-input,.shuffle-btn,.map-search-results,.sync-devs li){border-radius:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent .conn-card{background:var(--surface)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent :is(.settings-row-label,.form-input,.credit-name,.local-item-name,.track-title,.pill-btn:hover,.row-btn:hover,.removed-tabs button[aria-selected="true"]){color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent .sp-steps code{background:#dfe9e4;color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #mainContent .sync-go{color:#fff}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.heart-btn,.save-btn).on{color:#c8321c}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #leafletMap{border-radius:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.btn-primary,.btn-secondary,.btn-danger){font-size:16px;font-weight:700;letter-spacing:.2px;border-radius:5px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.modal-title,.priv-title,#mapPickerTitle){font-size:21px;font-weight:800;letter-spacing:.2px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.share-code-label,.priv-section-label,.modal-group-label,.tour-step,#toastEntering){font-size:14px;font-weight:700;letter-spacing:.4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .tour-step{color:#f5e9bd}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #toastBiomeName{font-size:26px;font-weight:800;line-height:1;text-shadow:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #toastEntering{color:#f5e9bd;opacity:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #toastTrackName{color:#c5d6cf}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #biomeToastInner{background:#12332f;border-radius:0 0 6px 6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #footerVersion{font-size:14px!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .app-footer div{color:var(--muted)!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .app-footer a{color:var(--accent2)!important}

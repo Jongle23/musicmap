@@ -1,6 +1,19 @@
 # MusicMap Changelog
 
-## v1.26 — Current
+## v1.27 — Current
+**Release date:** 2026-12-16
+
+### New
+- **Each mode has its own look.** Biome Beats stays the dark, pixel-art handheld game. Local Listening is now a 1950s world-band radio: enamel case, speaker grille, piano-key channel buttons and chart-sheet lists.
+- **Bigger mode switch** at the top of the player. Each half is drawn in its own mode's style, and the one you're using says ON.
+- **World dial** in Local Listening: 37 cities on a tuning scale, with a needle at your listening pin's longitude. Tap a city to listen there. Swipe, drag or use the arrow keys to look around.
+- The channel buttons say what they play: country charts, local artists, live stations.
+
+### Fixes
+- The map moves to the listening pin when it lands somewhere off the map.
+- Long status messages no longer run off the sides of a phone screen.
+
+## v1.26
 **Release date:** 2026-12-16
 
 ### New
