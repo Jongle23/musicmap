@@ -26,7 +26,8 @@
 .musicmap-root:not(#mm-scope) .biome-custom{--accent:#8b5cf6;--accent2:#ddd6fe;--bggrad:linear-gradient(135deg,#2e1065,#5b21b6 60%,#8b5cf6)}
 .musicmap-root:not(#mm-scope) #heroBanner::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");pointer-events:none}
 .musicmap-root:not(#mm-scope) .pack-eyebrow{font-family:var(--pixel);font-size:7px;letter-spacing:2px;margin-bottom:4px;opacity:.85;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--accent2,#aaa);text-align:center}
-.musicmap-root:not(#mm-scope) .mm-brand{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left}
+.musicmap-root:not(#mm-scope) .mm-brand{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;text-align:left}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-brand{margin-bottom:6px}
 .musicmap-root:not(#mm-scope) .mm-emblem{flex:none;display:block;position:relative}
 .musicmap-root:not(#mm-scope) .mm-logo{display:block;width:96px;height:84px;max-width:none;image-rendering:pixelated}
 .musicmap-root:not(#mm-scope) .mm-brand-text{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
@@ -70,6 +71,8 @@
 .musicmap-root:not(#mm-scope) #heroDetectBtn{}
 .musicmap-root:not(#mm-scope) .hero-btn,.musicmap-root:not(#mm-scope) .hero-btn.pack-eyebrow-name{flex:1 1 200px;min-height:56px;padding:10px 16px;gap:10px;box-sizing:border-box;border-radius:18px;justify-content:flex-start;-webkit-tap-highlight-color:transparent}
 .musicmap-root:not(#mm-scope) .hero-btn>svg:last-child{margin-left:auto}
+.musicmap-root:not(#mm-scope) .hero-btn-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;text-align:left;font-size:8px;line-height:12px;letter-spacing:1px;white-space:normal}
+.musicmap-root:not(#mm-scope) .hero-btn-sub{opacity:.7;letter-spacing:0}
 @media (hover:none){.musicmap-root:not(#mm-scope) .hero-btn:hover{transform:none}}
 .musicmap-root:not(#mm-scope) #heroDetectBtn.tracking{background:rgba(74,222,128,.2);border-color:rgba(74,222,128,.6)}
 .musicmap-root:not(#mm-scope) .loc-status{display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;padding:6px 12px;border-radius:100px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:rgba(255,255,255,.85);font-size:12px;line-height:1.2;position:relative;z-index:1}

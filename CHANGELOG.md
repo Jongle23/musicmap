@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.29.1 — Current
+## v1.29.2 — Current
+**Release date:** 2026-12-16
+
+### Fixes
+- Biome Beats: the logo is centered over the buttons, and the two lines of text in each button no longer touch.
+
+## v1.29.1
 **Release date:** 2026-12-16
 
 ### Fixes
