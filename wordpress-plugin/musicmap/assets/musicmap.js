@@ -1887,7 +1887,7 @@ async function init(){
   // Apple Music: check the saved sign-in is still good
   if(isAppleConnected()) amLoad().then(m=>{ if(!m.isAuthorized){ ss('appleMusicLinked',false); renderConnectionsUI(); } }).catch(()=>{});
   setShowVideo(gs('showVideo',true));
-  applyLogo(); applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
+  applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
   applyModeUI();
   // the last known location, shared by both modes (a week at most)
   const lf=gs('lastFix',null);
@@ -2607,7 +2607,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.28';
+const MM_VERSION = '1.29';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -3438,7 +3438,7 @@ function prevTrack(){
   currentTrackPlayIdx=(currentTrackPlayIdx-1+t.length)%t.length;
   renderTrackList();updateNowPlaying();if(isPlaying)playCurrentTrack(true);
 }
-function setPlayIcon(p){document.getElementById('playBtn').innerHTML=p?ic('pause'):ic('play'); if(p) setPlayerBusy(false);}
+function setPlayIcon(p){document.getElementById('geovibes-app')?.classList.toggle('mm-playing',!!p); document.getElementById('playBtn').innerHTML=p?ic('pause'):ic('play'); if(p) setPlayerBusy(false);}
 // The player is working on something (starting a song or station, loading a channel or biome).
 // Cleared when playback starts, fails, pauses or stops; never left spinning longer than 20 seconds.
 let playerBusyTimer=null;
@@ -7222,10 +7222,6 @@ function mixTitle(m){ return (m.genre===CHART_TOP?'Top '+m.list.length:m.genre+'
 function placeLabel(pl){ return pl?[pl.city,pl.region].filter(Boolean).join(', ')||pl.country||'':''; }
 
 // ── Mode switching ──
-function applyLogo(){
-  const el=document.getElementById('mmLogo');
-  if(el&&typeof MM_CONFIG.logoUrl==='string'&&/^https?:\/\//.test(MM_CONFIG.logoUrl)) el.src=MM_CONFIG.logoUrl.replace('-512.png','-192.png');
-}
 function applyModeUI(){
   updateDislikeBtn(); closeDislikeMenu();
   const root=document.getElementById('geovibes-app');

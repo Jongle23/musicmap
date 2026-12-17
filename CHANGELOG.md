@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.28 — Current
+## v1.29 — Current
+**Release date:** 2026-12-16
+
+### Changed
+- **The logo is now part of the player** instead of a black square on top of it. The globe and headphones are redrawn as true grid pixel art (48 by 42, every pixel the same size). In Biome Beats the globe hovers over its shadow beside a title-screen name; in Local Listening it's a brass badge on the speaker, with the name on a plate.
+- The logo's small equalizer moves while music plays.
+
+## v1.28
 **Release date:** 2026-12-16
 
 ### New
