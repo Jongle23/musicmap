@@ -2563,7 +2563,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.25.1';
+const MM_VERSION = '1.26';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4147,10 +4147,36 @@ function syncLocalDoc(){
   const devices={...syncState.devices}; devices[deviceId()]={n:syncDeviceLabel(),t:Date.now()};
   return {v:1,keys,devices};
 }
+// The same thing saved on two devices differs in when and where it was saved: match on what it is
+function syncItemId(x){
+  if(!x||typeof x!=='object') return JSON.stringify(x);
+  const key=(...a)=>JSON.stringify(a).toLowerCase();
+  if(typeof x.id==='string'||typeof x.id==='number') return key('id',x.id);
+  if(typeof x.uuid==='string') return key('uuid',x.uuid);
+  if(typeof x.packId==='string'&&Number.isInteger(x.tIdx)) return key('track',x.packId,x.tIdx);
+  if(typeof x.kind==='string'&&typeof x.key==='string') return key('hidden',x.kind,x.key);
+  if(typeof x.title==='string'&&typeof x.artist==='string') return key('song',x.artist,x.title);
+  if(typeof x.wikidata==='string'&&typeof x.name==='string') return key('artist',x.wikidata||x.name);
+  if(Number.isFinite(x.lat)&&Number.isFinite(x.lon)) return key('spot',x.lat,x.lon);
+  return JSON.stringify(x);
+}
+// Joining: the same shared pack, imported on both devices and not edited here, becomes one pack (the linked copy's)
+function syncMatchPacks(s,doc){
+  const theirs=doc.keys.userPacks?.v; if(!Array.isArray(theirs)||!Array.isArray(s.userPacks)) return;
+  for(const p of [...s.userPacks]){
+    if(!packCode(p)||theirs.some(q=>q?.id===p.id)||packEdited(p)) continue;
+    const q=theirs.find(q=>q&&typeof q.id==='string'&&packCode(q)===packCode(p)); if(!q) continue;
+    s.userPacks=s.userPacks.filter(x=>x!==p);
+    for(const k of Object.keys(s)) if(k.startsWith('pack_'+p.id+'_')){ const to='pack_'+q.id+'_'+k.slice(('pack_'+p.id+'_').length); if(s[to]===undefined) s[to]=s[k]; delete s[k]; }
+    if(Array.isArray(s.starredPacks)) s.starredPacks=s.starredPacks.map(i=>i===p.id?q.id:i);
+    if(Array.isArray(s.packFavs)) s.packFavs.forEach(f=>{ if(f&&f.packId===p.id) f.packId=q.id; });
+    if(s.activePackId===p.id) s.activePackId=q.id;
+  }
+}
 // Joining: put both sides together so nothing is lost (lists combined, the linked copy wins a tie)
 function syncUnion(local,remote){
   if(Array.isArray(local)&&Array.isArray(remote)){
-    const id=x=>x&&typeof x==='object'?(typeof x.id==='string'||typeof x.id==='number'?'id:'+x.id:typeof x.uuid==='string'?'uuid:'+x.uuid:JSON.stringify(x)):JSON.stringify(x);
+    const id=syncItemId;
     const seen=new Set(remote.map(id));
     return [...remote,...local.filter(x=>!seen.has(id(x)))];
   }
@@ -4165,6 +4191,7 @@ function syncMerge(doc,joining){
   if(!doc||doc.v!==1||typeof doc.keys!=='object') throw new Error('bad doc');
   const s=loadStore(), meta=syncMeta(), now=Date.now();
   let changed=false, push=false;
+  if(joining) syncMatchPacks(s,doc);
   const remoteKeys=Object.keys(doc.keys).filter(syncable);
   for(const k of new Set([...remoteKeys,...Object.keys(s).filter(syncable),...Object.keys(meta).filter(syncable)])){
     const r=doc.keys[k], lt=meta[k]||0, rt=r&&Number.isFinite(r.t)?r.t:-1;
@@ -4332,6 +4359,7 @@ function closeSync(){
   clearInterval(syncState.pairTimer); syncState.pairTimer=0; syncState.pairEnds=0;
   renderSyncUI();
 }
+const syncOthers=()=>Object.entries(syncState.devices).filter(([id,d])=>id!==deviceId()&&!d.gone).length;
 async function openSyncPair(){
   if(!syncAvailable()) return;
   const b=syncModal('LINK A DEVICE');
@@ -4353,7 +4381,7 @@ async function openSyncPair(){
     const iv=randBytes(12), ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},pk.key,te(JSON.stringify({id:link.id,s:link.secret}))));
     const blob=new Uint8Array(12+ct.length); blob.set(iv); blob.set(ct,12);
     await syncApi('pair',{lookup:pk.lookup,blob:toB64(blob)});
-    syncState.pairEnds=Date.now()+600000; syncState.pairDevs=Object.values(syncState.devices).filter(d=>!d.gone).length;
+    syncState.pairEnds=Date.now()+600000; syncState.pairDevs=syncOthers();
     const url=new URL(location.href.split('#')[0]); url.hash='mm_pair='+code;
     b.innerHTML='';
     const intro=document.createElement('div'); intro.className='pub-note';
@@ -4372,7 +4400,7 @@ async function openSyncPair(){
     let tick=0;
     const update=()=>{
       const left=Math.max(0,syncState.pairEnds-Date.now());
-      const n=Object.values(syncState.devices).filter(d=>!d.gone).length;
+      const n=syncOthers();
       if(n>syncState.pairDevs){ timer.innerHTML='<b style="color:var(--green)">✓ Linked!</b> Your devices now stay in sync.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
       if(!left){ timer.textContent='This code has run out. Close this and make a new one.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
       timer.textContent='Waiting for your other device… '+Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');

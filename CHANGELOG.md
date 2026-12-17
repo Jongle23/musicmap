@@ -1,6 +1,20 @@
 # MusicMap Changelog
 
-## v1.25.1 — Current
+## v1.26 — Current
+**Release date:** 2026-12-16
+
+### New
+- **Linked devices** (Settings → Linked devices): keep your packs, saves, pins and settings the same on your phone, computer and tablet, with no account.
+  - Tap "Link a device" on one, and enter its code on the other. Codes work once, for 10 minutes. There's also a link to copy.
+  - What both devices already have is combined, without duplicates. After that, the newest change wins.
+  - Music service sign-ins, your location and what's playing stay on each device.
+  - Unlink one device or all of them at any time. Each keeps what it has.
+- Everything is encrypted on your device before it's sent. The server can't read it and never sees the code.
+
+### Plugin
+- New table for the encrypted copies, removed on uninstall with the other MusicMap data. Copies no device has opened for 400 days are deleted.
+
+## v1.25.1
 **Release date:** 2026-11-19
 
 ### Changes
