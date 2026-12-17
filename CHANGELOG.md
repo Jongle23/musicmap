@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.29 — Current
+## v1.29.1 — Current
+**Release date:** 2026-12-16
+
+### Fixes
+- Local Listening: the logo fits inside its badge on the speaker, and the name plate fills the space beside it.
+
+## v1.29
 **Release date:** 2026-12-16
 
 ### Changed

@@ -50,7 +50,8 @@
 .musicmap-root:not(#mm-scope) .mm-brand{gap:6px}
 .musicmap-root:not(#mm-scope) .mode-packs .pack-eyebrow .hero-help-btn{width:26px;height:26px;top:-16px;right:-14px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner .hero-help-btn{width:26px;height:26px;top:-12px;right:-12px}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner .mm-word{font-size:26px}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner .mm-word{font-size:26px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner .mm-brand-text{padding-left:8px;padding-right:6px}}
 @media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .mode-packs .mm-logo,.musicmap-root:not(#mm-scope) #geovibes-app.mm-playing .mm-eq i{animation:none}}
 .musicmap-root:not(#mm-scope) .pack-eyebrow-title{font-family:var(--pixel);font-size:clamp(14px,4vw,20px);color:#fff;letter-spacing:2px;text-shadow:2px 2px 0 rgba(0,0,0,.5);line-height:1.2}
 .musicmap-root:not(#mm-scope) .pack-eyebrow-tagline{font-size:10px;color:rgba(255,255,255,.55);font-family:var(--sans);letter-spacing:.5px;font-style:italic;font-weight:300}
@@ -848,12 +849,11 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner{background:var(--case)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroBanner::after{display:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local.mm-wide #heroBanner{border-radius:12px;border:0;box-shadow:inset 0 3px 0 #d6e8e1,inset 0 -5px 0 #8fb0a5,0 10px 24px rgba(20,35,31,.28)}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .pack-eyebrow{opacity:1;padding:8px;box-sizing:border-box;margin-bottom:14px;border-radius:8px;background:radial-gradient(circle,rgba(20,35,31,.55) 0 1.4px,transparent 1.8px) 0 0/8px 8px,rgba(20,35,31,.06);box-shadow:inset 0 1px 3px rgba(20,35,31,.35),0 1px 0 #d6e8e1}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-emblem{margin:0 2px;border-radius:50%}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-emblem::before{content:'';position:absolute;left:8px;top:4px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff8dc,#f5e9bd 55%,#dcca8e);box-shadow:0 0 0 1px #8a7433,0 0 0 4px #d3b862,0 0 0 5px #8a7433,0 3px 8px 5px rgba(20,35,31,.3)}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-logo{position:relative}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-brand{gap:8px;padding:6px 0}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-brand-text{gap:2px;padding:7px 12px 8px;border-radius:4px;background:var(--case);box-shadow:inset 0 1px 0 #d6e8e1,0 1px 3px rgba(20,35,31,.45)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .pack-eyebrow{opacity:1;padding:6px 10px 6px 6px;box-sizing:border-box;margin-bottom:14px;border-radius:8px;background:radial-gradient(circle,rgba(20,35,31,.55) 0 1.4px,transparent 1.8px) 0 0/8px 8px,rgba(20,35,31,.06);box-shadow:inset 0 1px 3px rgba(20,35,31,.35),0 1px 0 #d6e8e1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-emblem{width:108px;height:108px;margin:5px;padding:11px 6px 13px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff8dc,#f5e9bd 60%,#e3d29a);box-shadow:0 0 0 1px #8a7433,0 0 0 4px #d3b862,0 0 0 5px #8a7433,0 3px 7px 5px rgba(20,35,31,.28)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-brand{gap:6px;align-items:center}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-brand-text{flex:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-brand-text{gap:4px;padding:10px 12px 11px;border-radius:4px;background:var(--case);box-shadow:inset 0 1px 0 #d6e8e1,0 1px 3px rgba(20,35,31,.45)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-word{font:800 32px/.95 var(--pixel);letter-spacing:.2px;color:var(--ink)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-word-a,.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-eq{color:var(--accent2)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-eq{margin-bottom:4px}
