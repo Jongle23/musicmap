@@ -1,6 +1,14 @@
 # MusicMap Changelog
 
-## v1.27.1 — Current
+## v1.28 — Current
+**Release date:** 2026-12-16
+
+### New
+- **The two modes are now tabs** along the top edge, each with its own theme's background. The one you're in stands taller and runs into the page below it.
+- **Bigger "on" signs:** a blinking pixel ON for Biome Beats, a lit ON AIR sign for Local Listening.
+- **Switching sounds:** a short 8-bit run into Biome Beats, and a moment of radio static into Local Listening. Both are quiet. Turn them off in Settings with "Sound when switching modes".
+
+## v1.27.1
 **Release date:** 2026-12-16
 
 ### Fixes

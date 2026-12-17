@@ -14,18 +14,18 @@
     <button id="toastClose" type="button" aria-label="Dismiss" title="Dismiss" onclick="event.stopPropagation();dismissStickyToast()"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
 </div>
+<!-- MODE SWITCH: two tabs on the top edge, each drawn in its own mode's style -->
+<div class="mode-switch" role="tablist" aria-label="Listening mode">
+  <button class="mode-opt active" id="modeBtnPacks" type="button" role="tab" aria-selected="true" onclick="pickMode('packs')">
+    <span class="mode-art" aria-hidden="true"></span>
+    <span class="mode-name">BIOME BEATS</span><span class="mode-what">Music for every place you go</span><span class="mode-on" aria-hidden="true">ON</span>
+  </button>
+  <button class="mode-opt" id="modeBtnLocal" type="button" role="tab" aria-selected="false" onclick="pickMode('local')">
+    <span class="mode-art" aria-hidden="true"></span>
+    <span class="mode-name">Local Listening</span><span class="mode-what">Hits and radio, worldwide</span><span class="mode-on" aria-hidden="true">ON AIR</span>
+  </button>
+</div>
 <div id="heroBanner" class="biome-beach">
-  <!-- MODE SWITCH: each tile is drawn in its own mode's style -->
-  <div class="mode-switch" role="tablist" aria-label="Listening mode">
-    <button class="mode-opt active" id="modeBtnPacks" type="button" role="tab" aria-selected="true" onclick="setAppMode('packs')">
-      <svg class="mode-art" viewBox="0 0 44 24" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd700" d="M35 13h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/><path fill="#fff" d="M4 14h1v1H4zM28 12h1v1h-1zM17 13h1v1h-1z"/><path fill="#2c4a9a" d="M0 18h3v-1h3v-1h4v1h3v1h5v-1h3v-1h3v-1h5v1h3v1h3v1h4v-1h5v7H0z"/><path fill="#2f9e58" d="M0 21h6v-1h9v1h8v-1h10v1h11v3H0z"/><path fill="#1c6b3a" d="M8 17h1v-1h2v1h1v2h-1v1H9v-1H8zM24 18h1v-1h2v1h1v1h-1v1h-2v-1h-1z"/></svg>
-      <span class="mode-name">BIOME BEATS</span><span class="mode-what">Music for every place you go</span><span class="mode-on" aria-hidden="true">ON</span>
-    </button>
-    <button class="mode-opt" id="modeBtnLocal" type="button" role="tab" aria-selected="false" onclick="setAppMode('local')">
-      <span class="mode-art" aria-hidden="true"></span>
-      <span class="mode-name">Local Listening</span><span class="mode-what">Hits and radio, worldwide</span><span class="mode-on" aria-hidden="true">ON</span>
-    </button>
-  </div>
   <!-- TOP: title -->
   <div class="pack-eyebrow" id="packEyebrow" style="cursor:default">
     <button class="hero-help-btn" id="tourHelpBtn" type="button" onclick="openTour()" aria-label="How MusicMap works (tour)" title="How it works">?</button>
@@ -323,6 +323,9 @@
       <div class="conn-hint">A soft ping when live location notices you've moved somewhere new, and a chime when the music switches to it.</div>
       <label class="settings-inline" for="packClickToggle" style="margin-top:10px">Click when choosing a pack
         <input type="checkbox" id="packClickToggle" onchange="setPackClick(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+      </label>
+      <label class="settings-inline" for="modeSoundToggle" style="margin-top:10px">Sound when switching modes
+        <input type="checkbox" id="modeSoundToggle" onchange="setModeSound(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
       </label>
     </div>
     <!-- Credits: every service and tool MusicMap uses (rendered on first open; logos load from each site) -->
@@ -836,7 +839,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.27.1</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.28</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
 </div>
 </div><!-- #geovibes-app -->

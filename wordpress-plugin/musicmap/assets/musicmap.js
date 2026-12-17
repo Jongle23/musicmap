@@ -1736,6 +1736,50 @@ function packClick(){
   }catch(e){}
 }
 function setPackClick(on){ ss('packClick',!!on); if(on) packClick(); }
+// ── Mode switch sounds ── a little 8-bit fanfare into Biome Beats; static and a tuning whistle into Local Listening.
+// Short, quiet, made with Web Audio. Only when you tap a tab, never when the tour or a shared link changes the mode.
+function modeSoundOn(){ return gs('modeSound',true)!==false; }
+let modeSoundOut=null;
+function modeSound(mode){
+  if(!modeSoundOn()) return;
+  unlockChimes(); if(!chimeCtx) return;
+  try{
+    const now=chimeCtx.currentTime;
+    if(modeSoundOut){ modeSoundOut.gain.cancelScheduledValues(now); modeSoundOut.gain.setTargetAtTime(0,now,0.015); } // switched again already: cut the last one short
+    modeSoundOut=chimeCtx.createGain(); modeSoundOut.connect(chimeCtx.destination);
+    buildModeSound(chimeCtx,modeSoundOut,mode,now+0.02);
+  }catch(e){}
+}
+function buildModeSound(ctx,out,mode,t0){
+  if(mode==='packs'){
+    // square-wave run up to a held top note, over a triangle bass: an old handheld starting up
+    const note=(type,f,t,len,vol)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0+t);
+      g.gain.setValueAtTime(vol,t0+t); g.gain.setValueAtTime(vol*0.6,t0+t+len*0.5); g.gain.linearRampToValueAtTime(0,t0+t+len);
+      o.connect(g); g.connect(out); o.start(t0+t); o.stop(t0+t+len+0.01);
+    };
+    [392,523.25,659.25,587.33,783.99].forEach((f,i)=>note('square',f,i*0.065,0.06,0.028));
+    note('square',1046.5,0.325,0.22,0.028); note('square',1046.5,0.45,0.2,0.009); // the last note and its echo
+    note('triangle',130.81,0,0.13,0.06); note('triangle',196,0.195,0.12,0.06); note('triangle',261.63,0.325,0.2,0.06);
+    return;
+  }
+  // static through a moving filter, as if the needle is crossing stations
+  const len=0.95, buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(Math.random()<0.0015?2.5:0.8); // hiss with a few crackles
+  const n=ctx.createBufferSource(); n.buffer=buf;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.9;
+  const ng=ctx.createGain();
+  [[0,900],[0.25,2600],[0.45,1100],[0.7,2100],[0.95,1500]].forEach(([t,f],i)=>i?bp.frequency.linearRampToValueAtTime(f,t0+t):bp.frequency.setValueAtTime(f,t0));
+  [[0,0],[0.05,0.13],[0.24,0.09],[0.3,0.028],[0.38,0.12],[0.6,0.09],[0.68,0.028],[0.76,0.08],[0.95,0]].forEach(([t,v],i)=>i?ng.gain.linearRampToValueAtTime(v,t0+t):ng.gain.setValueAtTime(v,t0)); // dips where a station comes in
+  n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t0); n.stop(t0+len);
+  // the whistle between stations
+  const o=ctx.createOscillator(), og=ctx.createGain(); o.type='sine';
+  [[0,1900],[0.28,420],[0.45,1300],[0.68,380],[0.9,700]].forEach(([t,f],i)=>i?o.frequency.exponentialRampToValueAtTime(f,t0+t):o.frequency.setValueAtTime(f,t0));
+  [[0,0],[0.08,0.012],[0.3,0.018],[0.5,0.008],[0.68,0.016],[0.9,0]].forEach(([t,v],i)=>i?og.gain.linearRampToValueAtTime(v,t0+t):og.gain.setValueAtTime(v,t0));
+  o.connect(og); og.connect(out); o.start(t0); o.stop(t0+0.92);
+}
+function setModeSound(on){ ss('modeSound',!!on); if(on) modeSound(appMode); }
+function pickMode(mode){ if(mode===appMode) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
 
 // ── TOAST ──
 let toastTimeout=null;
@@ -1964,7 +2008,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2563,7 +2607,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.27.1';
+const MM_VERSION = '1.28';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4075,7 +4119,7 @@ function restoreTrack(locId,tIdx){
 // ═══════════════════════════════════════════
 // What syncs. Sign-ins, location, what's playing and per-screen layout stay on each device.
 const SYNC_KEYS=new Set(['userPacks','removedDefaultPacks','starredPacks','packFavs','dislikes','localSaved','packRatings',
-  'customLocs','distUnits','locationChimes','packCarts','packClick','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen']);
+  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen']);
 const SYNC_PACK_KEY=/^pack_.+_(biomeOverrides|locTracks|pins|deletedBiomes)$/;
 const syncable=k=>SYNC_KEYS.has(k)||SYNC_PACK_KEY.test(k);
 const SYNC_CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I to mix up
@@ -4284,7 +4328,7 @@ function syncRefreshUI(fromOther){
   try{ if(isLocalMode()) renderSavedList(); }catch(e){}
   syncState.applying=false;
   const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
   if(fromOther) syncState.note='Updated with changes from your other devices.';
   renderSyncUI();
 }
