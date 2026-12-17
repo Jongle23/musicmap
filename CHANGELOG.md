@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.27 — Current
+## v1.27.1 — Current
+**Release date:** 2026-12-16
+
+### Fixes
+- Tab names no longer overlap for a moment when you switch modes.
+
+## v1.27
 **Release date:** 2026-12-16
 
 ### New
