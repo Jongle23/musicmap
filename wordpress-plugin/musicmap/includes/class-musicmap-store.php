@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 class MusicMap_Store {
 
-	const DB_VERSION = '4'; // 2: problem reports; 3: public packs; 4: pack ratings and installs
+	const DB_VERSION = '5'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices
 	const CODE_RE    = '/^[A-Z0-9]{4,12}$/';
 	const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 	/**
@@ -171,6 +171,21 @@ class MusicMap_Store {
   device char(64) NOT NULL,
   created_gmt datetime NOT NULL,
   PRIMARY KEY  (code,device)
+) $c;"
+		);
+		// Linked devices (MusicMap_Sync): end-to-end encrypted, so data is ciphertext this site can't read
+		dbDelta(
+			'CREATE TABLE ' . self::table( 'sync' ) . " (
+  id char(32) NOT NULL,
+  token_hash char(64) NOT NULL,
+  rev int(10) unsigned NOT NULL DEFAULT 0,
+  data mediumtext NOT NULL,
+  size_bytes int(10) unsigned NOT NULL DEFAULT 0,
+  created_gmt datetime NOT NULL,
+  updated_gmt datetime NOT NULL,
+  seen_gmt datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY seen_gmt (seen_gmt)
 ) $c;"
 		);
 		update_option( 'musicmap_db_version', self::DB_VERSION, false );

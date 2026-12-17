@@ -1,6 +1,66 @@
 # MusicMap Changelog
 
-## v1.25.1 — Current
+## v1.29.2 — Current
+**Release date:** 2026-12-16
+
+### Fixes
+- Biome Beats: the logo is centered over the buttons, and the two lines of text in each button no longer touch.
+
+## v1.29.1
+**Release date:** 2026-12-16
+
+### Fixes
+- Local Listening: the logo fits inside its badge on the speaker, and the name plate fills the space beside it.
+
+## v1.29
+**Release date:** 2026-12-16
+
+### Changed
+- **The logo is now part of the player** instead of a black square on top of it. The globe and headphones are redrawn as true grid pixel art (48 by 42, every pixel the same size). In Biome Beats the globe hovers over its shadow beside a title-screen name; in Local Listening it's a brass badge on the speaker, with the name on a plate.
+- The logo's small equalizer moves while music plays.
+
+## v1.28
+**Release date:** 2026-12-16
+
+### New
+- **The two modes are now tabs** along the top edge, each with its own theme's background. The one you're in stands taller and runs into the page below it.
+- **Bigger "on" signs:** a blinking pixel ON for Biome Beats, a lit ON AIR sign for Local Listening.
+- **Switching sounds:** a short 8-bit run into Biome Beats, and a moment of radio static into Local Listening. Both are quiet. Turn them off in Settings with "Sound when switching modes".
+
+## v1.27.1
+**Release date:** 2026-12-16
+
+### Fixes
+- Tab names no longer overlap for a moment when you switch modes.
+
+## v1.27
+**Release date:** 2026-12-16
+
+### New
+- **Each mode has its own look.** Biome Beats stays the dark, pixel-art handheld game. Local Listening is now a 1950s world-band radio: enamel case, speaker grille, piano-key channel buttons and chart-sheet lists.
+- **Bigger mode switch** at the top of the player. Each half is drawn in its own mode's style, and the one you're using says ON.
+- **World dial** in Local Listening: 37 cities on a tuning scale, with a needle at your listening pin's longitude. Tap a city to listen there. Swipe, drag or use the arrow keys to look around.
+- The channel buttons say what they play: country charts, local artists, live stations.
+
+### Fixes
+- The map moves to the listening pin when it lands somewhere off the map.
+- Long status messages no longer run off the sides of a phone screen.
+
+## v1.26
+**Release date:** 2026-12-16
+
+### New
+- **Linked devices** (Settings → Linked devices): keep your packs, saves, pins and settings the same on your phone, computer and tablet, with no account.
+  - Tap "Link a device" on one, and enter its code on the other. Codes work once, for 10 minutes. There's also a link to copy.
+  - What both devices already have is combined, without duplicates. After that, the newest change wins.
+  - Music service sign-ins, your location and what's playing stay on each device.
+  - Unlink one device or all of them at any time. Each keeps what it has.
+- Everything is encrypted on your device before it's sent. The server can't read it and never sees the code.
+
+### Plugin
+- New table for the encrypted copies, removed on uninstall with the other MusicMap data. Copies no device has opened for 400 days are deleted.
+
+## v1.25.1
 **Release date:** 2026-11-19
 
 ### Changes

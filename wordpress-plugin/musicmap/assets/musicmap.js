@@ -1048,7 +1048,7 @@ const STORE_KEY = 'geovibes_v4';
 function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch(e){return{}}}
 function saveStore(d){try{localStorage.setItem(STORE_KEY,JSON.stringify(d))}catch(e){}}
 function gs(k,def){const s=loadStore();return s[k]!==undefined?s[k]:def}
-function ss(k,v){const s=loadStore();s[k]=v;saveStore(s)}
+function ss(k,v){const s=loadStore(),before=s[k];s[k]=v;saveStore(s);syncNoteChange(k,before,v)} // linked devices get the change
 
 // pack id
 function getActivePackId(){return gs('activePackId','hoenn')}
@@ -1455,7 +1455,7 @@ const TOUR=[
     text:'Tap this and MusicMap follows you, changing the music as you move. It only asks for your location when you tap it.',
     enter:async()=>{ switchTab('player'); }},
   {title:'Local Listening', target:'#modeBtnLocal',
-    text:'The second mode plays real music from the place where the pin is. Tap Next to take a look.'},
+    text:'The second mode is a radio for the whole world: hits, local artists and live stations from wherever it’s tuned. Tap a city on the dial to listen there. Tap Next to take a look.'},
   {title:'Popular', target:'#localList',
     text:'The most-played songs in the pin’s country right now, plus genre mixes. Tap a song or mix to play it.',
     enter:async()=>{ await tourLocal('popular'); }},
@@ -1736,6 +1736,50 @@ function packClick(){
   }catch(e){}
 }
 function setPackClick(on){ ss('packClick',!!on); if(on) packClick(); }
+// ── Mode switch sounds ── a little 8-bit fanfare into Biome Beats; static and a tuning whistle into Local Listening.
+// Short, quiet, made with Web Audio. Only when you tap a tab, never when the tour or a shared link changes the mode.
+function modeSoundOn(){ return gs('modeSound',true)!==false; }
+let modeSoundOut=null;
+function modeSound(mode){
+  if(!modeSoundOn()) return;
+  unlockChimes(); if(!chimeCtx) return;
+  try{
+    const now=chimeCtx.currentTime;
+    if(modeSoundOut){ modeSoundOut.gain.cancelScheduledValues(now); modeSoundOut.gain.setTargetAtTime(0,now,0.015); } // switched again already: cut the last one short
+    modeSoundOut=chimeCtx.createGain(); modeSoundOut.connect(chimeCtx.destination);
+    buildModeSound(chimeCtx,modeSoundOut,mode,now+0.02);
+  }catch(e){}
+}
+function buildModeSound(ctx,out,mode,t0){
+  if(mode==='packs'){
+    // square-wave run up to a held top note, over a triangle bass: an old handheld starting up
+    const note=(type,f,t,len,vol)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0+t);
+      g.gain.setValueAtTime(vol,t0+t); g.gain.setValueAtTime(vol*0.6,t0+t+len*0.5); g.gain.linearRampToValueAtTime(0,t0+t+len);
+      o.connect(g); g.connect(out); o.start(t0+t); o.stop(t0+t+len+0.01);
+    };
+    [392,523.25,659.25,587.33,783.99].forEach((f,i)=>note('square',f,i*0.065,0.06,0.028));
+    note('square',1046.5,0.325,0.22,0.028); note('square',1046.5,0.45,0.2,0.009); // the last note and its echo
+    note('triangle',130.81,0,0.13,0.06); note('triangle',196,0.195,0.12,0.06); note('triangle',261.63,0.325,0.2,0.06);
+    return;
+  }
+  // static through a moving filter, as if the needle is crossing stations
+  const len=0.95, buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(Math.random()<0.0015?2.5:0.8); // hiss with a few crackles
+  const n=ctx.createBufferSource(); n.buffer=buf;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.9;
+  const ng=ctx.createGain();
+  [[0,900],[0.25,2600],[0.45,1100],[0.7,2100],[0.95,1500]].forEach(([t,f],i)=>i?bp.frequency.linearRampToValueAtTime(f,t0+t):bp.frequency.setValueAtTime(f,t0));
+  [[0,0],[0.05,0.13],[0.24,0.09],[0.3,0.028],[0.38,0.12],[0.6,0.09],[0.68,0.028],[0.76,0.08],[0.95,0]].forEach(([t,v],i)=>i?ng.gain.linearRampToValueAtTime(v,t0+t):ng.gain.setValueAtTime(v,t0)); // dips where a station comes in
+  n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t0); n.stop(t0+len);
+  // the whistle between stations
+  const o=ctx.createOscillator(), og=ctx.createGain(); o.type='sine';
+  [[0,1900],[0.28,420],[0.45,1300],[0.68,380],[0.9,700]].forEach(([t,f],i)=>i?o.frequency.exponentialRampToValueAtTime(f,t0+t):o.frequency.setValueAtTime(f,t0));
+  [[0,0],[0.08,0.012],[0.3,0.018],[0.5,0.008],[0.68,0.016],[0.9,0]].forEach(([t,v],i)=>i?og.gain.linearRampToValueAtTime(v,t0+t):og.gain.setValueAtTime(v,t0));
+  o.connect(og); og.connect(out); o.start(t0); o.stop(t0+0.92);
+}
+function setModeSound(on){ ss('modeSound',!!on); if(on) modeSound(appMode); }
+function pickMode(mode){ if(mode===appMode) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
 
 // ── TOAST ──
 let toastTimeout=null;
@@ -1745,7 +1789,7 @@ function showBiomeToast(emoji, biomeName, trackName, accentCss, plain, sticky){
   const toast=document.getElementById('biomeToast');
   toast.classList.toggle('sticky',!!sticky);
   toast.onclick=sticky?dismissStickyToast:null; // tap anywhere on it to dismiss (it also has ✕, and swipes away)
-  document.getElementById('toastEntering').textContent=appMode==='local'?'NOW ENTERING':'ENTERING BIOME';
+  document.getElementById('toastEntering').textContent=appMode==='local'?'NOW TUNED TO':'ENTERING BIOME';
   const inner=document.getElementById('biomeToastInner');
   // Update content
   document.getElementById('toastEmoji').textContent=emoji;
@@ -1843,7 +1887,7 @@ async function init(){
   // Apple Music: check the saved sign-in is still good
   if(isAppleConnected()) amLoad().then(m=>{ if(!m.isAuthorized){ ss('appleMusicLinked',false); renderConnectionsUI(); } }).catch(()=>{});
   setShowVideo(gs('showVideo',true));
-  applyLogo(); applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
+  applyReportButtons(); fitWideLayout(); setMapShown(mapShown(),false,true);
   applyModeUI();
   // the last known location, shared by both modes (a week at most)
   const lf=gs('lastFix',null);
@@ -1862,6 +1906,7 @@ async function init(){
   // Live location starts only from a tap on Listen to World (never by itself when the page opens)
   if(!fromShare&&!gs('tourSeen',false)) setTimeout(()=>{ if(tourAt<0) openTour(); },900);
   if(packLinkCode) setTimeout(()=>openPackLink(packLinkCode),300);
+  startSync();
 }
 
 // Back from the lock screen / another app: if Spotify stopped while the screen was off, carry on
@@ -1963,7 +2008,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2316,7 +2361,7 @@ function openPackMenu(pack,anchor){
   menu.querySelector('button')?.focus();
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('#packMenu,.pack-more')) closePackMenu(); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePackMenu(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closePackMenu(); if(document.getElementById('syncOverlay')?.classList.contains('open')) closeSync(); } });
 window.addEventListener('scroll',closePackMenu,{passive:true});
 function restoreDefaultPack(id){
   ss(REMOVED_DEFAULTS_KEY,getRemovedDefaults().filter(x=>x!==id));
@@ -2562,7 +2607,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.25.1';
+const MM_VERSION = '1.29.2';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -3393,7 +3438,7 @@ function prevTrack(){
   currentTrackPlayIdx=(currentTrackPlayIdx-1+t.length)%t.length;
   renderTrackList();updateNowPlaying();if(isPlaying)playCurrentTrack(true);
 }
-function setPlayIcon(p){document.getElementById('playBtn').innerHTML=p?ic('pause'):ic('play'); if(p) setPlayerBusy(false);}
+function setPlayIcon(p){document.getElementById('geovibes-app')?.classList.toggle('mm-playing',!!p); document.getElementById('playBtn').innerHTML=p?ic('pause'):ic('play'); if(p) setPlayerBusy(false);}
 // The player is working on something (starting a song or station, loading a channel or biome).
 // Cleared when playback starts, fails, pauses or stops; never left spinning longer than 20 seconds.
 let playerBusyTimer=null;
@@ -4063,8 +4108,418 @@ function restoreTrack(locId,tIdx){
   renderHiddenTracks();
   if(locId===currentLocId)renderTrackList();
 }
+// ═══════════════════════════════════════════
+// ── LINKED DEVICES ── the same packs, saves and settings on a phone, computer and tablet.
+// End-to-end encrypted: linked devices share a random secret that never leaves them. It gives an AES-GCM key
+// (everything is encrypted here before upload) and an access token (the server keeps only an HMAC of it), so
+// the MusicMap server stores ciphertext it can't read. A new device joins with a one-time 8-character code
+// this device makes up: the server gets the group's id and secret encrypted with a key stretched from the code,
+// under a lookup id also stretched from it, never the code itself. Codes last 10 minutes and work once.
+// Each synced key carries the time it last changed here; the newest change of each key wins.
+// ═══════════════════════════════════════════
+// What syncs. Sign-ins, location, what's playing and per-screen layout stay on each device.
+const SYNC_KEYS=new Set(['userPacks','removedDefaultPacks','starredPacks','packFavs','dislikes','localSaved','packRatings',
+  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen']);
+const SYNC_PACK_KEY=/^pack_.+_(biomeOverrides|locTracks|pins|deletedBiomes)$/;
+const syncable=k=>SYNC_KEYS.has(k)||SYNC_PACK_KEY.test(k);
+const SYNC_CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I to mix up
+var syncState={busy:null,pushTimer:0,pollTimer:0,applying:false,keys:null,keysFor:'',devices:{},lastErr:'',note:'',pairEnds:0,pairTimer:0,pairDevs:0};
+
+function syncAvailable(){ return /^https?:\/\//.test(MM_CONFIG.restBase||'')&&!!(window.crypto&&crypto.subtle); }
+function syncLink(){ const l=gs('syncLink',null); return l&&/^[a-f0-9]{32}$/.test(l.id||'')&&/^[a-f0-9]{64}$/.test(l.secret||'')?l:null; }
+function syncMeta(){ const m=gs('syncMeta',{}); return m&&typeof m==='object'&&!Array.isArray(m)?m:{}; }
+const te=s=>new TextEncoder().encode(s);
+const toHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const fromHex=h=>new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+const randBytes=n=>crypto.getRandomValues(new Uint8Array(n));
+function toB64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+function fromB64(s){ const bin=atob(s); const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8; }
+async function streamBytes(u8,stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+
+async function syncKeys(link){
+  if(syncState.keys&&syncState.keysFor===link.id) return syncState.keys;
+  const base=await crypto.subtle.importKey('raw',fromHex(link.secret),'HKDF',false,['deriveKey','deriveBits']);
+  const salt=te('musicmap-sync-v1');
+  const enc=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te('enc')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const token=toHex(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info:te('auth')},base,256));
+  syncState.keys={enc,token}; syncState.keysFor=link.id;
+  return syncState.keys;
+}
+// [format byte: 1 plain JSON, 2 gzip][12-byte IV][AES-GCM ciphertext], base64
+async function sealJson(key,obj){
+  let bytes=te(JSON.stringify(obj)), fmt=1;
+  if(typeof CompressionStream==='function'&&typeof DecompressionStream==='function'){ try{ bytes=await streamBytes(bytes,new CompressionStream('gzip')); fmt=2; }catch(e){ bytes=te(JSON.stringify(obj)); } }
+  const iv=randBytes(12);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new Uint8Array([fmt])},key,bytes));
+  const out=new Uint8Array(13+ct.length); out[0]=fmt; out.set(iv,1); out.set(ct,13);
+  return toB64(out);
+}
+async function openJson(key,b64){
+  const all=fromB64(b64), fmt=all[0];
+  if(fmt!==1&&fmt!==2) throw new Error('bad format');
+  let bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(1,13),additionalData:new Uint8Array([fmt])},key,all.subarray(13)));
+  if(fmt===2){
+    if(typeof DecompressionStream!=='function') throw new Error('Update this browser to sync.');
+    bytes=await streamBytes(bytes,new DecompressionStream('gzip'));
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function syncApi(path,body){
+  let r;
+  try{ r=await fetch(MM_CONFIG.restBase+'sync/'+path,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+  catch(e){ throw Object.assign(new Error('You seem to be offline.'),{status:0}); }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!r.ok&&r.status!==409) throw Object.assign(new Error((j&&typeof j.error==='string'&&j.error.slice(0,160))||'Sync isn’t available right now.'),{status:r.status});
+  return {status:r.status,json:j||{}};
+}
+// one sync step at a time
+function syncQueue(fn){ const p=(syncState.busy||Promise.resolve()).catch(()=>{}).then(fn); syncState.busy=p.finally(()=>{ if(syncState.busy===p) syncState.busy=null; }); return p; }
+
+function syncDeviceLabel(){
+  const ua=navigator.userAgent||'';
+  const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS X|Macintosh/.test(ua)?'Mac':/CrOS/.test(ua)?'Chromebook':/Linux/.test(ua)?'Linux':'device';
+  const br=/Edg\//.test(ua)?'Edge':/OPR\/|Opera/.test(ua)?'Opera':/SamsungBrowser/.test(ua)?'Samsung Internet':/Firefox|FxiOS/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Browser';
+  return br+' on '+os;
+}
+// What this device has, with the time each key last changed here (0 when it changed before linking)
+function syncLocalDoc(){
+  const s=loadStore(), meta=syncMeta(), keys={};
+  for(const k of new Set([...Object.keys(s),...Object.keys(meta)])){
+    if(!syncable(k)) continue;
+    keys[k]=s[k]===undefined||s[k]===null?{t:meta[k]||0,d:1}:{t:meta[k]||0,v:s[k]};
+  }
+  const devices={...syncState.devices}; devices[deviceId()]={n:syncDeviceLabel(),t:Date.now()};
+  return {v:1,keys,devices};
+}
+// The same thing saved on two devices differs in when and where it was saved: match on what it is
+function syncItemId(x){
+  if(!x||typeof x!=='object') return JSON.stringify(x);
+  const key=(...a)=>JSON.stringify(a).toLowerCase();
+  if(typeof x.id==='string'||typeof x.id==='number') return key('id',x.id);
+  if(typeof x.uuid==='string') return key('uuid',x.uuid);
+  if(typeof x.packId==='string'&&Number.isInteger(x.tIdx)) return key('track',x.packId,x.tIdx);
+  if(typeof x.kind==='string'&&typeof x.key==='string') return key('hidden',x.kind,x.key);
+  if(typeof x.title==='string'&&typeof x.artist==='string') return key('song',x.artist,x.title);
+  if(typeof x.wikidata==='string'&&typeof x.name==='string') return key('artist',x.wikidata||x.name);
+  if(Number.isFinite(x.lat)&&Number.isFinite(x.lon)) return key('spot',x.lat,x.lon);
+  return JSON.stringify(x);
+}
+// Joining: the same shared pack, imported on both devices and not edited here, becomes one pack (the linked copy's)
+function syncMatchPacks(s,doc){
+  const theirs=doc.keys.userPacks?.v; if(!Array.isArray(theirs)||!Array.isArray(s.userPacks)) return;
+  for(const p of [...s.userPacks]){
+    if(!packCode(p)||theirs.some(q=>q?.id===p.id)||packEdited(p)) continue;
+    const q=theirs.find(q=>q&&typeof q.id==='string'&&packCode(q)===packCode(p)); if(!q) continue;
+    s.userPacks=s.userPacks.filter(x=>x!==p);
+    for(const k of Object.keys(s)) if(k.startsWith('pack_'+p.id+'_')){ const to='pack_'+q.id+'_'+k.slice(('pack_'+p.id+'_').length); if(s[to]===undefined) s[to]=s[k]; delete s[k]; }
+    if(Array.isArray(s.starredPacks)) s.starredPacks=s.starredPacks.map(i=>i===p.id?q.id:i);
+    if(Array.isArray(s.packFavs)) s.packFavs.forEach(f=>{ if(f&&f.packId===p.id) f.packId=q.id; });
+    if(s.activePackId===p.id) s.activePackId=q.id;
+  }
+}
+// Joining: put both sides together so nothing is lost (lists combined, the linked copy wins a tie)
+function syncUnion(local,remote){
+  if(Array.isArray(local)&&Array.isArray(remote)){
+    const id=syncItemId;
+    const seen=new Set(remote.map(id));
+    return [...remote,...local.filter(x=>!seen.has(id(x)))];
+  }
+  if(local&&remote&&typeof local==='object'&&typeof remote==='object'&&!Array.isArray(local)&&!Array.isArray(remote)){
+    const out={...local}; for(const k of Object.keys(remote)) out[k]=k in local?syncUnion(local[k],remote[k]):remote[k];
+    return out;
+  }
+  return remote;
+}
+// Bring a downloaded copy in. Returns {changed: this device took something, push: the server needs what this device has}
+function syncMerge(doc,joining){
+  if(!doc||doc.v!==1||typeof doc.keys!=='object') throw new Error('bad doc');
+  const s=loadStore(), meta=syncMeta(), now=Date.now();
+  let changed=false, push=false;
+  if(joining) syncMatchPacks(s,doc);
+  const remoteKeys=Object.keys(doc.keys).filter(syncable);
+  for(const k of new Set([...remoteKeys,...Object.keys(s).filter(syncable),...Object.keys(meta).filter(syncable)])){
+    const r=doc.keys[k], lt=meta[k]||0, rt=r&&Number.isFinite(r.t)?r.t:-1;
+    const hasLocal=s[k]!==undefined&&s[k]!==null;
+    if(joining){
+      if(r&&!r.d&&hasLocal){ const v=syncUnion(s[k],r.v); if(JSON.stringify(v)!==JSON.stringify(s[k])){ s[k]=v; changed=true; } meta[k]=now; push=true; }
+      else if(r&&!r.d){ s[k]=r.v; meta[k]=rt; changed=true; }
+      else if(hasLocal){ meta[k]=now; push=true; }
+      continue;
+    }
+    if(rt>lt){
+      if(r.d){ if(hasLocal){ delete s[k]; changed=true; } }
+      else if(JSON.stringify(r.v)!==JSON.stringify(s[k])){ s[k]=r.v; changed=true; }
+      meta[k]=rt;
+    }else if(lt>rt) push=true;
+  }
+  const devs=doc.devices&&typeof doc.devices==='object'?doc.devices:{};
+  for(const [id,d] of Object.entries(devs)){
+    if(!/^[a-f0-9]{32}$/.test(id)||!d||!Number.isFinite(d.t)) continue;
+    const mine=syncState.devices[id];
+    if(!mine||d.t>mine.t) syncState.devices[id]={n:String(d.n||'Device').slice(0,40),t:d.t,...(d.gone?{gone:1}:{})};
+  }
+  if(!syncState.devices[deviceId()]||syncState.devices[deviceId()].gone) push=true; // let the others see this device
+  s.syncMeta=meta;
+  saveStore(s);
+  return {changed,push};
+}
+async function syncPushNow(link){
+  const {enc,token}=await syncKeys(link);
+  for(let tries=0;tries<3;tries++){
+    const data=await sealJson(enc,syncLocalDoc());
+    const cur=syncLink(); if(!cur||cur.id!==link.id) return;
+    const {status,json}=await syncApi('push',{id:link.id,token,base:cur.rev||0,data});
+    if(status===200){ saveSyncLink({...syncLink(),rev:json.rev,at:Date.now()}); return; }
+    // changed on another device first: take that in, then try again
+    const merged=syncMerge(await openJson(enc,json.data),false);
+    saveSyncLink({...syncLink(),rev:json.rev});
+    if(merged.changed) syncRefreshUI(true);
+  }
+}
+function saveSyncLink(l){ const s=loadStore(); s.syncLink=l; saveStore(s); }
+async function syncPullNow(link,full){
+  const {enc,token}=await syncKeys(link);
+  const {json}=await syncApi('pull',{id:link.id,token,rev:full?-1:link.rev||0});
+  let push=false;
+  if(typeof json.data==='string'){
+    const m=syncMerge(await openJson(enc,json.data),false);
+    saveSyncLink({...syncLink(),rev:json.rev,at:Date.now()});
+    if(m.changed) syncRefreshUI(true);
+    push=m.push;
+  }else{
+    saveSyncLink({...syncLink(),at:Date.now()});
+    const meta=syncMeta(), seen=link.at||0;
+    push=Object.keys(meta).some(k=>meta[k]>seen); // changed here while offline
+  }
+  if(push) await syncPushNow(syncLink());
+}
+function syncRun(kind){
+  const link=syncLink(); if(!link||!syncAvailable()) return Promise.resolve();
+  return syncQueue(async()=>{
+    try{
+      if(kind==='push') await syncPushNow(link); else await syncPullNow(link,kind==='full');
+      syncState.lastErr='';
+    }catch(e){
+      if(e.status===404){ syncLost(); return; }
+      syncState.lastErr=e.message||'Couldn’t sync.';
+    }
+    renderSyncUI();
+  });
+}
+// Called by ss(): a synced key changed on this device
+function syncNoteChange(k,before,after){
+  if(!syncState||syncState.applying||!syncable(k)||!syncLink()) return; // (syncState is unset while the page is still loading)
+  if(JSON.stringify(before)===JSON.stringify(after)) return;
+  const s=loadStore(); s.syncMeta={...syncMeta(),[k]:Date.now()}; saveStore(s);
+  clearTimeout(syncState.pushTimer); syncState.pushTimer=setTimeout(()=>syncRun('push'),2000);
+}
+function syncLost(){
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={};
+  syncState.note='This device was unlinked, because the linked devices were unlinked on another one. Everything stays here.';
+  renderSyncUI();
+}
+// After taking in changes from another device: redraw what shows them
+function syncRefreshUI(fromOther){
+  syncState.applying=true; // redrawing isn't a change to send back
+  for(const f of [renderPacksList,renderFavList,renderSavedMarkers,renderCustomPins,renderShuffleBtn,renderHiddenTracks,syncDistUnitsSelect,syncSpotifyOwnAppUI]){
+    try{ f(); }catch(e){}
+  }
+  try{ if(isLocalMode()) renderSavedList(); }catch(e){}
+  syncState.applying=false;
+  const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
+  if(fromOther) syncState.note='Updated with changes from your other devices.';
+  renderSyncUI();
+}
+
+// ── Settings > Linked devices ──
+function syncAgo(t){ const s=Math.round((Date.now()-t)/1000); return !t?'not yet':s<45?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'; }
+function renderSyncUI(){
+  const sec=document.getElementById('syncSection'); if(!sec) return;
+  sec.hidden=!syncAvailable(); if(sec.hidden) return;
+  const body=document.getElementById('syncBody'), link=syncLink();
+  body.innerHTML='';
+  const note=document.createElement('div'); note.className='conn-hint'; note.setAttribute('role','status'); note.textContent=syncState.lastErr||syncState.note;
+  if(syncState.lastErr) note.style.color='var(--red)';
+  const btn=(label,fn,cls)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls||'pill-btn'; b.textContent=label; b.onclick=fn; return b; };
+  const row=(...els)=>{ const d=document.createElement('div'); d.className='sync-actions'; d.append(...els); return d; };
+  if(!link){
+    const p=document.createElement('div'); p.className='conn-sub';
+    p.textContent='Keep your packs, saves and settings the same on your phone, computer and tablet.';
+    body.append(p,row(btn('Link a device',()=>openSyncPair(),'pill-btn sync-go'),btn('I have a code',()=>openSyncJoin())),note);
+    return;
+  }
+  const st=document.createElement('div'); st.className='conn-sub';
+  st.innerHTML='<span style="color:var(--green)">● Linked</span> · synced '+esc(syncAgo(link.at));
+  const list=document.createElement('ul'); list.className='sync-devs';
+  const me=deviceId();
+  Object.entries({...syncState.devices,[me]:{n:syncDeviceLabel(),t:Date.now()}}).filter(([id,d])=>!d.gone||id===me).sort((a,b)=>(a[0]===me?-1:b[0]===me?1:b[1].t-a[1].t)).forEach(([id,d])=>{
+    const li=document.createElement('li');
+    li.textContent=id===me?syncDeviceLabel()+' (this one)':d.n+' · seen '+syncAgo(d.t);
+    list.append(li);
+  });
+  body.append(st,list,row(btn('Link another device',()=>openSyncPair(),'pill-btn sync-go'),btn('Sync now',()=>{ syncState.note=''; syncRun('pull'); })),note,
+    row(btn('Unlink this device',unlinkThisDevice,'pill-btn sync-danger'),btn('Unlink all devices',unlinkAllDevices,'pill-btn sync-danger')));
+}
+async function unlinkThisDevice(){
+  const link=syncLink(); if(!link) return;
+  if(!confirm('Unlink this device? Everything stays here, it just stops syncing.')) return;
+  syncState.devices[deviceId()]={n:syncDeviceLabel(),t:Date.now(),gone:1};
+  try{ await syncQueue(async()=>{ const k=await syncKeys(link); const data=await sealJson(k.enc,{...syncLocalDoc(),devices:syncState.devices}); await syncApi('push',{id:link.id,token:k.token,base:syncLink().rev||0,data}); }); }catch(e){} // best effort: the others stop listing it
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={}; syncState.note='This device is no longer linked.'; syncState.lastErr='';
+  renderSyncUI();
+}
+async function unlinkAllDevices(){
+  const link=syncLink(); if(!link) return;
+  if(!confirm('Unlink all devices? The synced copy is deleted from the server. Each device keeps what it has now.')) return;
+  try{ const k=await syncKeys(link); await syncApi('delete',{id:link.id,token:k.token}); }
+  catch(e){ syncState.lastErr=e.message||'Couldn’t reach the server. Try again.'; renderSyncUI(); return; }
+  const s=loadStore(); delete s.syncLink; delete s.syncMeta; saveStore(s);
+  syncState.keys=null; syncState.devices={}; syncState.note='All devices were unlinked.'; syncState.lastErr='';
+  renderSyncUI();
+}
+
+// ── Pairing codes ──
+function newPairCode(){ return [...randBytes(8)].map(b=>SYNC_CODE_ABC[b%32]).join(''); }
+const normPairCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const showPairCode=c=>c.slice(0,4)+'-'+c.slice(4);
+async function pairKeys(code){
+  const base=await crypto.subtle.importKey('raw',te(code),'PBKDF2',false,['deriveKey','deriveBits']);
+  const p=salt=>({name:'PBKDF2',hash:'SHA-256',salt:te(salt),iterations:210000});
+  const lookup=toHex(await crypto.subtle.deriveBits(p('musicmap-pair-id-v1'),base,256));
+  const key=await crypto.subtle.deriveKey(p('musicmap-pair-key-v1'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return {lookup,key};
+}
+function syncModal(title){
+  document.getElementById('syncTitle').textContent=title;
+  const b=document.getElementById('syncModalBody'); b.innerHTML='';
+  document.getElementById('syncOverlay').classList.add('open');
+  return b;
+}
+function closeSync(){
+  document.getElementById('syncOverlay').classList.remove('open');
+  clearInterval(syncState.pairTimer); syncState.pairTimer=0; syncState.pairEnds=0;
+  renderSyncUI();
+}
+const syncOthers=()=>Object.entries(syncState.devices).filter(([id,d])=>id!==deviceId()&&!d.gone).length;
+async function openSyncPair(){
+  if(!syncAvailable()) return;
+  const b=syncModal('LINK A DEVICE');
+  const msg=document.createElement('div'); msg.className='pub-note'; b.append(msg);
+  busyText(msg,'Making a code…');
+  try{
+    await syncQueue(async()=>{
+      if(!syncLink()){ // first link: start a group with what this device has
+        const link={id:toHex(randBytes(16)),secret:toHex(randBytes(32)),rev:0,at:0};
+        const k=await syncKeys(link);
+        const s=loadStore(), meta=syncMeta(); for(const key of Object.keys(s)) if(syncable(key)&&!meta[key]) meta[key]=1; s.syncMeta=meta; saveStore(s);
+        syncState.devices={};
+        const {status,json}=await syncApi('create',{id:link.id,token:k.token,data:await sealJson(k.enc,syncLocalDoc())});
+        if(status!==200) throw new Error(json.error||'Couldn’t start linking. Try again.');
+        saveSyncLink({...link,rev:json.rev,at:Date.now()});
+      }
+    });
+    const link=syncLink(), code=newPairCode(), pk=await pairKeys(code);
+    const iv=randBytes(12), ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},pk.key,te(JSON.stringify({id:link.id,s:link.secret}))));
+    const blob=new Uint8Array(12+ct.length); blob.set(iv); blob.set(ct,12);
+    await syncApi('pair',{lookup:pk.lookup,blob:toB64(blob)});
+    syncState.pairEnds=Date.now()+600000; syncState.pairDevs=syncOthers();
+    const url=new URL(location.href.split('#')[0]); url.hash='mm_pair='+code;
+    b.innerHTML='';
+    const intro=document.createElement('div'); intro.className='pub-note';
+    intro.textContent='On your other device, open MusicMap, go to Settings › Linked devices › I have a code, and enter:';
+    const big=document.createElement('div'); big.className='sync-code'; big.textContent=showPairCode(code);
+    const timer=document.createElement('div'); timer.className='pub-note'; timer.style.textAlign='center';
+    const copy=document.createElement('button'); copy.type='button'; copy.className='btn-secondary'; copy.textContent='Copy link instead';
+    const flash=document.createElement('div'); flash.className='copy-flash';
+    copy.onclick=async()=>{ try{ await navigator.clipboard.writeText(url.href); flash.textContent='✓ Copied. Open it on your other device (send it only to yourself).'; }catch(e){ flash.textContent=url.href; } };
+    const warn=document.createElement('div'); warn.className='conn-hint';
+    warn.textContent='Works once, for 10 minutes. Only use it on your own devices: a linked device sees your packs, saves and pins.';
+    const done=document.createElement('button'); done.type='button'; done.className='btn-primary'; done.textContent='Done'; done.onclick=closeSync;
+    const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:10px'; acts.append(copy,done);
+    b.append(intro,big,timer,warn,acts,flash);
+    // watch for the new device (it adds itself to the encrypted device list)
+    let tick=0;
+    const update=()=>{
+      const left=Math.max(0,syncState.pairEnds-Date.now());
+      const n=syncOthers();
+      if(n>syncState.pairDevs){ timer.innerHTML='<b style="color:var(--green)">✓ Linked!</b> Your devices now stay in sync.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
+      if(!left){ timer.textContent='This code has run out. Close this and make a new one.'; big.style.opacity='.35'; clearInterval(syncState.pairTimer); return; }
+      timer.textContent='Waiting for your other device… '+Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+      if(++tick%4===0) syncRun('pull').then(()=>{ if(syncState.pairTimer) update(); });
+    };
+    clearInterval(syncState.pairTimer); syncState.pairTimer=setInterval(update,1000); update();
+  }catch(e){ msg.textContent=e.message||'Couldn’t make a code. Try again.'; msg.style.color='var(--red)'; }
+}
+function openSyncJoin(prefill){
+  if(!syncAvailable()) return;
+  const b=syncModal('LINK THIS DEVICE');
+  const intro=document.createElement('div'); intro.className='pub-note';
+  intro.textContent='Enter the code shown on your other device (Settings › Linked devices › Link a device).';
+  const inp=document.createElement('input'); inp.className='form-input sync-input'; inp.maxLength=9; inp.autocomplete='off'; inp.spellcheck=false;
+  inp.setAttribute('autocapitalize','characters'); inp.setAttribute('aria-label','Code'); inp.placeholder='XXXX-XXXX'; inp.value=prefill?showPairCode(prefill):'';
+  const warn=document.createElement('div'); warn.className='conn-hint';
+  warn.textContent=(syncLink()?'This device will leave the devices it’s linked with now. ':'')+'Only enter a code from your own device: the devices you link see your packs, saves and pins. What’s on this device is added to them, nothing is deleted.';
+  const msg=document.createElement('div'); msg.className='copy-flash'; msg.style.height='auto';
+  const go=document.createElement('button'); go.type='button'; go.className='btn-primary'; go.textContent='Link';
+  const cancel=document.createElement('button'); cancel.type='button'; cancel.className='btn-secondary'; cancel.textContent='Cancel'; cancel.onclick=closeSync;
+  const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:10px'; acts.append(cancel,go);
+  const run=async()=>{
+    const code=normPairCode(inp.value);
+    if(code.length!==8||[...code].some(c=>!SYNC_CODE_ABC.includes(c))){ msg.style.color='var(--red)'; msg.textContent='Codes are 8 letters and numbers, like K7QM-4TZP.'; return; }
+    go.disabled=true; msg.style.color=''; busyText(msg,'Linking…');
+    try{
+      const pk=await pairKeys(code);
+      const {json}=await syncApi('claim',{lookup:pk.lookup});
+      const raw=fromB64(String(json.blob||''));
+      const got=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12)},pk.key,raw.subarray(12))));
+      if(!/^[a-f0-9]{32}$/.test(got.id||'')||!/^[a-f0-9]{64}$/.test(got.s||'')) throw new Error('That code didn’t work.');
+      await syncQueue(async()=>{
+        const link={id:got.id,secret:got.s,rev:0,at:0};
+        syncState.keys=null; syncState.devices={};
+        const k=await syncKeys(link);
+        const pulled=await syncApi('pull',{id:link.id,token:k.token,rev:-1});
+        syncState.applying=true;
+        try{
+          const s=loadStore(); delete s.syncMeta; s.syncLink={...link,rev:pulled.json.rev}; saveStore(s);
+          syncMerge(await openJson(k.enc,pulled.json.data),true);
+        }finally{ syncState.applying=false; }
+        await syncPushNow(syncLink());
+      });
+      syncState.note='✓ Linked. Your packs, saves and settings now stay the same on your linked devices.'; syncState.lastErr='';
+      syncRefreshUI(false);
+      closeSync();
+    }catch(e){
+      go.disabled=false; msg.style.color='var(--red)';
+      msg.textContent=e.status===404||e.name==='OperationError'?'That code didn’t work. Codes last 10 minutes and work once; make a new one on your other device.':(e.message||'Couldn’t link. Try again.');
+    }
+  };
+  go.onclick=run; inp.onkeydown=e=>{ if(e.key==='Enter') run(); };
+  b.append(intro,inp,warn,acts,msg);
+  setTimeout(()=>inp.focus(),50);
+}
+// A pairing link (#mm_pair=CODE): asks first, never links by itself
+function readPairLink(){
+  const m=/(?:^#|&)mm_pair=([A-Za-z0-9-]{8,9})/.exec(location.hash||'');
+  if(!m) return '';
+  history.replaceState({},'',location.pathname+location.search); // the code doesn't stay in the address
+  return normPairCode(m[1]);
+}
+function startSync(){
+  renderSyncUI();
+  const code=readPairLink();
+  if(code&&syncAvailable()) setTimeout(()=>{ switchTab('settings'); openSyncJoin(code); },400);
+  setTimeout(()=>syncRun('full'),1200); // the whole copy once per visit, for the device list
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncRun('pull'); else if(syncState.pushTimer){ clearTimeout(syncState.pushTimer); syncState.pushTimer=0; syncRun('push'); } });
+  window.addEventListener('online',()=>syncRun('pull'));
+  clearInterval(syncState.pollTimer); syncState.pollTimer=setInterval(()=>{ if(document.visibilityState==='visible') syncRun('pull'); },90000);
+}
+
 function exportData(){
-  const blob=new Blob([JSON.stringify(loadStore(),null,2)],{type:'application/json'});
+  const data=loadStore(); delete data.syncLink; delete data.syncMeta; // the link secret stays out of exports
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='musicmap-preferences.json';a.click();
 }
 function clearAllData(){
@@ -6724,7 +7179,7 @@ function spotifyShowSnack(msg){
   if(!snack){
     snack=document.createElement('div');
     snack.id='spSnack';
-    snack.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(10,10,24,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 18px;font-size:12px;color:#fff;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:nowrap;backdrop-filter:blur(8px)';
+    snack.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(10,10,24,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 18px;font-size:12px;color:#fff;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;backdrop-filter:blur(8px)';
     document.body.appendChild(snack);
   }
   snack.textContent=msg;
@@ -6754,9 +7209,9 @@ const localPlaceCache={};
 })();
 
 const LOCAL_CHANNELS=[
-  {id:'popular', label:'Popular'}, // top songs and genre mixes for the country (Genre Mixes was its own tab before v1.5)
-  {id:'made',    label:'Homegrown'},
-  {id:'radio',   label:'Radio'},
+  {id:'popular', label:'Popular', what:'Country charts'}, // top songs and genre mixes for the country (Genre Mixes was its own tab before v1.5)
+  {id:'made',    label:'Homegrown', what:'Local artists'},
+  {id:'radio',   label:'Radio', what:'Live stations'},
 ];
 let chanOverview=false; // Popular's front page is showing (the list that's playing stays loaded behind it)
 const CHART_TOP='__top'; // the "Top N" list inside Popular (the others are genre names)
@@ -6767,10 +7222,6 @@ function mixTitle(m){ return (m.genre===CHART_TOP?'Top '+m.list.length:m.genre+'
 function placeLabel(pl){ return pl?[pl.city,pl.region].filter(Boolean).join(', ')||pl.country||'':''; }
 
 // ── Mode switching ──
-function applyLogo(){
-  const el=document.getElementById('mmLogo');
-  if(el&&typeof MM_CONFIG.logoUrl==='string'&&/^https?:\/\//.test(MM_CONFIG.logoUrl)) el.src=MM_CONFIG.logoUrl.replace('-512.png','-192.png');
-}
 function applyModeUI(){
   updateDislikeBtn(); closeDislikeMenu();
   const root=document.getElementById('geovibes-app');
@@ -6780,7 +7231,7 @@ function applyModeUI(){
     b.classList.toggle('active',appMode===m); b.setAttribute('aria-selected',appMode===m);
   });
   const tl=document.getElementById('tabLabelPlayer'); if(tl) tl.textContent=appMode==='local'?'Channels':'Biomes';
-  syncVideoBtnForMode();
+  syncVideoBtnForMode(); tuneWorldDial(true);
   renderCustomPins(); renderSavedMarkers(); renderMapLegend();
 }
 // The heart in the player: Saved (Local Listening) or favorites (Biome Beats)
@@ -6865,6 +7316,7 @@ function setListenPoint(lat,lon,source,opts){
     const pt=localPoint;
     if(!pt.place) pt.place=await localGeocode(pt.lat,pt.lon);
     if(localPoint!==pt) return;
+    if(opts?.city&&pt.place) pt.place={...pt.place,city:opts.city}; // picked on the dial: London, not the borough in the middle of it
     ss('localPoint',pt); renderLocalHeader();
     // a new town or city (not just a few streets on): live location pings as soon as it notices
     const label=placeLabel(pt.place);
@@ -6890,21 +7342,22 @@ function announceLocalPlace(fromGps,sticky){
   const what=isSongList(localChannel)?'Your songs keep playing':localChannel==='radio'?(localStations.length?localStations.length+' radio stations nearby':'Local radio')
     :localChannel==='made'?(chanItems.length?chanItems.length+' artists from around here':'Homegrown')
     :'Popular in '+(pl.country||'this country');
-  showBiomeToast(isSongList(localChannel)?'📍':localChannel==='radio'?'📻':localChannel==='made'?'🎤':'🔥', placeLabel(pl)||'New spot', what, '#a78bfa', true, !!sticky);
+  showBiomeToast(isSongList(localChannel)?'📍':localChannel==='radio'?'📻':localChannel==='made'?'🎤':'🔥', placeLabel(pl)||'New spot', what, '#ff5a3c', true, !!sticky);
   if(fromGps) chime('switch');
 }
-function moveListenPinTo(lat,lon){
+function moveListenPinTo(lat,lon,city){
   if(trackingActive){ stopTracking(); spotifyShowSnack('Live tracking off. Listening from the pin.'); }
   const prev=localPoint?{...localPoint}:null;
   setPlayerBusy(true); // your input is being processed (cleared when the new spot plays or turns out empty)
   // switchNow: play the new spot straight away, or explain and put the pin back if nothing is there
-  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev});
+  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev, city});
 }
 function revertListenPoint(prev){
   if(!prev) return;
   localPoint=prev; ss('localPoint',prev);
   renderListenPin(); renderLocalHeader(); updateSaveSpotBtn();
 }
+let listenShownAt='';
 function renderListenPin(fly){
   if(!leafletMap||typeof L==='undefined') return;
   if(appMode!=='local'||!localPoint){ if(listenMarker){ leafletMap.removeLayer(listenMarker); listenMarker=null; } return; }
@@ -6914,7 +7367,9 @@ function renderListenPin(fly){
     listenMarker=L.marker([localPoint.lat,localPoint.lon],{icon,draggable:true,zIndexOffset:2000,keyboard:true,title:'Listening pin (drag to move)'}).addTo(leafletMap);
     listenMarker.on('dragend',()=>{ const ll=listenMarker.getLatLng(); moveListenPinTo(ll.lat,ll.lng); });
   } else listenMarker.setLatLng([localPoint.lat,localPoint.lon]);
+  const at=localPoint.lat+','+localPoint.lon, moved=at!==listenShownAt; listenShownAt=at;
   if(fly) leafletMap.flyTo([localPoint.lat,localPoint.lon],Math.max(leafletMap.getZoom(),10),{duration:1});
+  else if(moved&&!leafletMap.getBounds().contains([localPoint.lat,localPoint.lon])) leafletMap.setView([localPoint.lat,localPoint.lon],10,{animate:false}); // tuned somewhere off the map: show it
 }
 function openLocalPinOnMap(){
   switchTab('map');
@@ -6952,7 +7407,65 @@ async function localGeocode(lat,lon){
 }
 
 // ── Header + channel chips ──
+// ── The world dial ── Local Listening's tuning scale. Longitude runs left to right, the four rows run north to
+// south, and the needle sits at the pin's real longitude. Tapping a city tunes in there.
+const DIAL_PX=7; // pixels per degree
+const DIAL_CITIES=[ // name, country, lat, lon, row
+  ['Anchorage','Alaska',61.22,-149.9,0],['Vancouver','Canada',49.28,-123.12,0],['Chicago','United States',41.88,-87.63,0],['New York','United States',40.71,-74.01,0],['Reykjavík','Iceland',64.15,-21.94,0],['London','United Kingdom',51.51,-.13,0],['Berlin','Germany',52.52,13.4,0],['Istanbul','Türkiye',41.01,28.98,0],['Almaty','Kazakhstan',43.24,76.89,0],['Sapporo','Japan',43.06,141.35,0],
+  ['Honolulu','Hawaii',21.31,-157.86,1],['Los Angeles','United States',34.05,-118.24,1],['Mexico City','Mexico',19.43,-99.13,1],['Havana','Cuba',23.11,-82.37,1],['Lisbon','Portugal',38.72,-9.14,1],['Athens','Greece',37.98,23.73,1],['Dubai','United Arab Emirates',25.2,55.27,1],['Mumbai','India',19.08,72.88,1],['Hong Kong','China',22.32,114.17,1],['Seoul','South Korea',37.57,126.98,1],['Tokyo','Japan',35.68,139.69,1],
+  ['Kingston','Jamaica',17.97,-76.79,2],['Dakar','Senegal',14.72,-17.47,2],['Lagos','Nigeria',6.52,3.38,2],['Cairo','Egypt',30.04,31.24,2],['Colombo','Sri Lanka',6.93,79.86,2],['Bangkok','Thailand',13.76,100.5,2],['Manila','Philippines',14.6,120.98,2],
+  ['Lima','Peru',-12.05,-77.04,3],['Buenos Aires','Argentina',-34.6,-58.38,3],['Rio de Janeiro','Brazil',-22.91,-43.17,3],['Cape Town','South Africa',-33.92,18.42,3],['Nairobi','Kenya',-1.29,36.82,3],['Jakarta','Indonesia',-6.21,106.85,3],['Perth','Australia',-31.95,115.86,3],['Sydney','Australia',-33.87,151.21,3],['Auckland','New Zealand',-36.85,174.76,3]];
+let dialSeen=false, dialSettle=0;
+function buildWorldDial(){
+  const dial=document.getElementById('worldDial'); if(!dial||dial.firstChild) return dial;
+  const pad=document.createElement('div'), track=document.createElement('div'); pad.className='dial-pad'; track.className='dial-track';
+  pad.style.width=track.style.width=(360*DIAL_PX)+'px';
+  const x=lon=>((lon+180)*DIAL_PX)+'px';
+  DIAL_CITIES.forEach(([name,country,lat,lon,row],i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='dial-city'; b.textContent=name; b.dataset.i=i; b.tabIndex=-1;
+    b.style.left=x(lon); b.style.top=(2+row*26)+'px';
+    b.setAttribute('aria-label','Listen in '+name+', '+country);
+    b.onclick=()=>{ if(dialDragged) return; moveListenPinTo(lat,lon,name); };
+    track.append(b);
+  });
+  const scale=document.createElement('div'); scale.className='dial-scale'; scale.setAttribute('aria-hidden','true');
+  for(let d=-150;d<=150;d+=30){ const s=document.createElement('span'); s.className='dial-deg'; s.style.left=x(d); s.textContent=d?Math.abs(d)+'°'+(d<0?'W':'E'):'0°'; scale.append(s); }
+  const needle=document.createElement('div'); needle.className='dial-needle'; needle.id='dialNeedle';
+  track.append(scale,needle); pad.append(track); dial.append(pad);
+  // one tab stop: arrow keys move from city to city, west to east
+  const order=[...track.querySelectorAll('.dial-city')].sort((a,b)=>DIAL_CITIES[a.dataset.i][3]-DIAL_CITIES[b.dataset.i][3]);
+  dial.onkeydown=e=>{
+    const at=order.indexOf(document.activeElement), step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+    if(at<0||!step) return;
+    e.preventDefault(); order[Math.max(0,Math.min(order.length-1,at+step))].focus();
+  };
+  // a mouse can drag the dial (touch scrolls it natively)
+  let from=null;
+  dial.onpointerdown=e=>{ dialDragged=false; if(e.pointerType==='mouse'&&e.button===0) from={x:e.clientX,left:dial.scrollLeft}; };
+  window.addEventListener('pointermove',e=>{ if(!from) return; const dx=e.clientX-from.x; if(Math.abs(dx)>5){ dialDragged=true; dial.classList.add('drag'); } if(dialDragged) dial.scrollLeft=from.left-dx; });
+  window.addEventListener('pointerup',()=>{ from=null; dial.classList.remove('drag'); });
+  if(window.ResizeObserver) new ResizeObserver(()=>tuneWorldDial(true)).observe(dial);
+  return dial;
+}
+let dialDragged=false;
+// Needle and scale to where the pin is (jump: no animation)
+function tuneWorldDial(jump){
+  const dial=buildWorldDial(); if(!dial||!dial.clientWidth) return; // not showing in Biome Beats
+  const has=Number.isFinite(localPoint?.lon), lon=has?localPoint.lon:0, left=(lon+180)*DIAL_PX;
+  const needle=document.getElementById('dialNeedle'); needle.hidden=!has; needle.style.left=left+'px';
+  let near=null, best=Infinity;
+  dial.querySelectorAll('.dial-city').forEach(b=>{
+    const c=DIAL_CITIES[b.dataset.i], km=has?dist(c[2],c[3],localPoint.lat,localPoint.lon)/1000:Math.abs(c[3]);
+    b.removeAttribute('aria-current'); b.tabIndex=-1; if(km<best){ best=km; near=b; }
+  });
+  if(near){ near.tabIndex=0; if(has&&best<60) near.setAttribute('aria-current','true'); }
+  const smooth=!jump&&dialSeen&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  dialSeen=true;
+  dial.scrollTo({left,behavior:smooth?'smooth':'auto'}); // the track starts half a dial in, so this centers the needle
+  clearTimeout(dialSettle); if(smooth) dialSettle=setTimeout(()=>{ if(!dial.classList.contains('drag')) dial.scrollLeft=left; },1100); // in case the glide was cut short
+}
 function renderLocalHeader(){
+  tuneWorldDial();
   const nameEl=document.getElementById('localPlaceName'), subEl=document.getElementById('localPlaceSub');
   if(!nameEl) return;
   const pl=localPoint?.place;
@@ -6975,6 +7488,7 @@ function renderChannelTabs(){
     // Popular is country-level: the list title says which country; the tooltip does too
     if(ch.id==='popular') b.title=pl?.country?'Popular in '+pl.country:'Popular in your country';
     b.append(ch.label);
+    if(ch.what){ const w=document.createElement('span'); w.className='channel-what'; w.textContent=ch.what; b.append(w); }
     if(ch.soon){ const s=document.createElement('span'); s.className='soon'; s.textContent='SOON'; b.append(s); }
     b.onclick=()=>selectLocalChannel(ch.id);
     chips.appendChild(b);
@@ -7659,7 +8173,7 @@ function setDistUnits(v){
 function syncDistUnitsSelect(){
   const sel=document.getElementById('distUnitsSelect'); if(!sel) return;
   sel.value=gs('distUnits','auto');
-  sel.options[0].textContent='Automatic ('+(autoDistUnits()==='mi'?'miles':'kilometres')+')';
+  sel.options[0].textContent='Automatic ('+(autoDistUnits()==='mi'?'miles':'kilometers')+')';
 }
 
 // ── Alert pop-up for Local Listening ──
