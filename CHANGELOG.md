@@ -1,6 +1,24 @@
 # MusicMap Changelog
 
-## v1.29.2 — Current
+## v1.29.3 — Current
+**Release date:** 2026-12-17
+
+### Changed
+- The link-preview card for shared songs and packs, and the lock-screen icon, use the new pixel logo.
+
+### Security and privacy
+- Places you switch off before sharing a pack are no longer sent at all. Before, their coordinates could still be in the shared pack. Packs already on the server are cleaned up when the plugin updates.
+- Shared packs, pasted codes and data from linked devices are checked before use, and emoji are escaped in the emoji pickers.
+- A device-linking code can only be claimed once, even when tried several times at the same moment.
+- Limits on pack lookups, on ratings and installs per pack, on new song lookups per visitor per day, and on how many slow lookups run at once, so one visitor can't use up the server or everyone's lookups.
+
+### Fixes
+- A damaged pack can't stop the app from opening any more. Damaged saved data is repaired when the app starts.
+- The app says so when the browser's storage is full, instead of losing changes silently.
+- Clearer messages when the server can't be reached or answers with an error.
+- The server removes expired share codes, old lookups and old counters every day.
+
+## v1.29.2
 **Release date:** 2026-12-16
 
 ### Fixes

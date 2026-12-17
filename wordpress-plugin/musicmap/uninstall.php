@@ -17,3 +17,5 @@ foreach ( array( 'packs', 'cache', 'rate', 'reports', 'votes', 'installs', 'sync
 }
 delete_option( 'musicmap_settings' );
 delete_option( 'musicmap_db_version' );
+delete_option( 'musicmap_yt_quota' );
+delete_transient( 'musicmap_musickit_token' );

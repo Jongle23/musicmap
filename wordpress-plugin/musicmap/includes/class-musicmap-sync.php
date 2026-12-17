@@ -28,6 +28,7 @@ class MusicMap_Sync {
 	const MAX_DATA  = 4194304; // 4 MB of base64 ciphertext
 	const PAIR_TTL  = 600;
 	const IDLE_DAYS = 400;
+	const MAX_TOTAL = 2147483648; // 2 GB for everyone together: new groups wait when it's full, so it can't fill the disk
 
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -59,6 +60,11 @@ class MusicMap_Sync {
 		return is_array( $in ) ? $in : null;
 	}
 
+	/** A text field from the body; '' when it's missing or anything else. */
+	private static function text( $in, $key ) {
+		return is_array( $in ) && is_string( $in[ $key ] ?? null ) ? $in[ $key ] : '';
+	}
+
 	private static function valid_data( $data ) {
 		return is_string( $data ) && '' !== $data && strlen( $data ) <= self::MAX_DATA && preg_match( '/^[A-Za-z0-9+\/]+={0,2}$/', $data );
 	}
@@ -87,13 +93,16 @@ class MusicMap_Sync {
 			return self::err( 429, 'Too many tries. Try again tomorrow.' );
 		}
 		$in = self::body( $raw );
-		if ( ! $in || ! preg_match( '/^[a-f0-9]{32}$/', (string) ( $in['id'] ?? '' ) ) || ! preg_match( '/^[a-f0-9]{64}$/', (string) ( $in['token'] ?? '' ) ) ) {
+		if ( ! $in || ! preg_match( '/^[a-f0-9]{32}$/D', self::text( $in, 'id' ) ) || ! preg_match( '/^[a-f0-9]{64}$/D', self::text( $in, 'token' ) ) ) {
 			return self::err( 400, 'Bad request' );
 		}
 		if ( ! self::valid_data( $in['data'] ?? null ) ) {
 			return self::err( 413, 'Too much to sync. Remove some custom packs and try again.' );
 		}
 		self::purge_idle();
+		if ( (int) $wpdb->get_var( 'SELECT COALESCE(SUM(size_bytes),0) FROM ' . self::table() ) > self::MAX_TOTAL ) { // phpcs:ignore WordPress.DB.PreparedSQL
+			return self::err( 503, 'Linking is full right now. Try again another day.' );
+		}
 		$now = gmdate( 'Y-m-d H:i:s' );
 		$ok  = $wpdb->insert(
 			self::table(),
@@ -178,7 +187,7 @@ class MusicMap_Sync {
 			return self::err( 429, 'Too many codes. Try again in an hour.' );
 		}
 		$in     = self::body( $raw );
-		$lookup = (string) ( $in['lookup'] ?? '' );
+		$lookup = self::text( $in, 'lookup' );
 		$blob   = $in['blob'] ?? null;
 		if ( ! preg_match( '/^[a-f0-9]{64}$/', $lookup ) || ! is_string( $blob ) || strlen( $blob ) > 1024 || ! self::valid_data( $blob ) ) {
 			return self::err( 400, 'Bad request' );
@@ -194,20 +203,20 @@ class MusicMap_Sync {
 			return self::err( 429, 'Too many tries. Try again in an hour.' );
 		}
 		$in     = self::body( $raw );
-		$lookup = (string) ( $in['lookup'] ?? '' );
+		$lookup = self::text( $in, 'lookup' );
 		if ( ! preg_match( '/^[a-f0-9]{64}$/', $lookup ) ) {
 			return self::err( 400, 'Bad request' );
 		}
 		$key  = 'syncpair_' . $lookup;
 		$blob = MusicMap_Store::cache_get( $key );
-		$wpdb->delete( MusicMap_Store::table( 'cache' ), array( 'cache_key' => $key ), array( '%s' ) ); // one use only
-		if ( ! is_string( $blob ) ) {
+		$mine = $wpdb->delete( MusicMap_Store::table( 'cache' ), array( 'cache_key' => $key ), array( '%s' ) ); // one use only: of several at once, whoever deletes it gets it
+		if ( ! is_string( $blob ) || 1 !== (int) $mine ) {
 			return self::err( 404, 'That code didn’t work. Codes last 10 minutes and work once.' );
 		}
 		return array( 200, array( 'ok' => true, 'blob' => $blob ) );
 	}
 
-	private static function purge_idle() {
+	public static function purge_idle() {
 		global $wpdb;
 		$t = self::table();
 		$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE seen_gmt < %s", gmdate( 'Y-m-d H:i:s', time() - self::IDLE_DAYS * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

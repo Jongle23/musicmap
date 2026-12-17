@@ -42,7 +42,7 @@ class MusicMap_Channels {
 					'cc' => array(
 						'required'          => true,
 						'validate_callback' => function ( $v ) {
-							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/', $v );
+							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/D', $v );
 						},
 					),
 				),
@@ -72,7 +72,7 @@ class MusicMap_Channels {
 					'cc'  => array(
 						'required'          => false,
 						'validate_callback' => function ( $v ) {
-							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/', $v );
+							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/D', $v );
 						},
 					),
 				),
@@ -89,7 +89,7 @@ class MusicMap_Channels {
 					'id' => array(
 						'required'          => true,
 						'validate_callback' => function ( $v ) {
-							return is_string( $v ) && preg_match( '/^Q[1-9]\d{0,11}$/', $v );
+							return is_string( $v ) && preg_match( '/^Q[1-9]\d{0,11}$/D', $v );
 						},
 					),
 				),
@@ -106,7 +106,7 @@ class MusicMap_Channels {
 					'list' => array(
 						'required'          => true,
 						'validate_callback' => function ( $v ) {
-							return is_string( $v ) && preg_match( '/^[A-Za-z0-9_-]{10,64}$/', $v );
+							return is_string( $v ) && preg_match( '/^[A-Za-z0-9_-]{10,64}$/D', $v );
 						},
 					),
 				),
@@ -280,6 +280,11 @@ class MusicMap_Channels {
 		return MusicMap_Store::rate_hit( MusicMap_Api::ip_hash(), $action, $per_hour, HOUR_IN_SECONDS );
 	}
 
+	/** Too many slow lookups running at once (see MusicMap_Store::take_slot)? Then the reply to send, else null. */
+	private static function busy( $pool, $max ) {
+		return MusicMap_Store::take_slot( $pool, $max ) ? null : self::fail( 'busy', 'A lot of people are looking things up right now. Please try again in a moment.', 503 );
+	}
+
 	/** Identify ourselves to upstream APIs, as Wikimedia's and others' policies require. */
 	private static function user_agent() {
 		$email = (string) MusicMap_Settings::get( 'contact_email' );
@@ -325,6 +330,11 @@ class MusicMap_Channels {
 		}
 		if ( ! self::allowed( 'chart', 120 ) ) {
 			return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
+		}
+
+		$busy = self::busy( 'chart', 4 );
+		if ( $busy ) {
+			return $busy;
 		}
 
 		// Main feed, then the older iTunes feed as a backup
@@ -433,12 +443,20 @@ class MusicMap_Channels {
 	public static function made( WP_REST_Request $req ) {
 		$lat = round( (float) $req['lat'], 1 ); // ~10 km cells: nearby pins share one cached answer
 		$lon = round( (float) $req['lon'], 1 );
-		$cc  = preg_match( '/^[A-Za-z]{2}$/', (string) $req['cc'] ) ? strtoupper( (string) $req['cc'] ) : '';
+		$cc  = preg_match( '/^[A-Za-z]{2}$/D', (string) $req['cc'] ) ? strtoupper( (string) $req['cc'] ) : '';
 		$key = sprintf( 'made3:%.1f,%.1f', $lat, $lon ); // v3: artist photos and real place names (older answers had neither)
 		$out = MusicMap_Store::cache_get( $key );
 		$ask = ! is_array( $out ) || ( '' !== $cc && count( $out['artists'] ?? array() ) < 8 && ! MusicMap_Store::cache_get( 'madecc1:' . $cc ) );
 		if ( $ask && ! self::allowed( 'made', 60 ) ) {
 			return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
+		}
+		$down = 'madedown:' . $key;
+		if ( ! is_array( $out ) && MusicMap_Store::cache_get( $down ) ) { // just failed: don't make everyone wait for it again
+			return self::fail( 'upstream', 'Could not reach Wikidata. Please try again in a couple of minutes.', 502 );
+		}
+		$busy = $ask ? self::busy( 'wiki', 4 ) : null;
+		if ( $busy ) {
+			return $busy;
 		}
 		if ( ! is_array( $out ) ) {
 			$artists = array();
@@ -446,6 +464,7 @@ class MusicMap_Channels {
 			foreach ( array( 25, 80 ) as $radius ) {
 				$artists = self::wikidata_artists( $lat, $lon, $radius );
 				if ( null === $artists ) {
+					MusicMap_Store::cache_set( $down, 'made', array( 'failed' => true ), 2 * MINUTE_IN_SECONDS );
 					return self::fail( 'upstream', 'Could not reach Wikidata. Please try again.', 502 );
 				}
 				if ( count( $artists ) >= 8 ) {
@@ -612,6 +631,10 @@ class MusicMap_Channels {
 		if ( ! self::allowed( 'artist', 120 ) ) {
 			return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
 		}
+		$busy = self::busy( 'wiki', 4 );
+		if ( $busy ) {
+			return $busy;
+		}
 		// One row per fact (a UNION, not joins, so a long list of genres can't multiply against a long list of awards).
 		// $id is checked above: only "Q" and digits reach SPARQL.
 		$facts = array(
@@ -727,6 +750,10 @@ class MusicMap_Channels {
 		}
 		if ( ! self::allowed( 'ytplaylist', 20 ) ) {
 			return self::fail( 'rate_limited', 'Too many playlists — try again later', 429 );
+		}
+		$busy = self::busy( 'yt', 4 );
+		if ( $busy ) {
+			return $busy;
 		}
 		if ( ! self::quota_take( 10 ) ) {
 			return self::fail( 'quota', 'Today\'s YouTube lookups are used up. Try again tomorrow.', 503 );
@@ -853,6 +880,14 @@ class MusicMap_Channels {
 		}
 		if ( ! self::allowed( 'resolve', 80 ) ) {
 			return $known ? self::reply( $known, 200, 3600 ) : self::fail( 'rate_limited', 'Too many lookups — try again later', 429 );
+		}
+		// ...and no one visitor can use up everybody's lookups for the day (about 90 in all)
+		if ( ! MusicMap_Store::rate_hit( MusicMap_Api::ip_hash(), 'resolve_day', 45, DAY_IN_SECONDS ) ) {
+			return $known ? self::reply( $known, 200, 3600 ) : self::fail( 'rate_limited', 'You’ve used today’s new song lookups. Songs played before still work.', 429 );
+		}
+		$busy = self::busy( 'yt', 4 );
+		if ( $busy ) {
+			return $known ? self::reply( $known, 200, 3600 ) : $busy;
 		}
 		if ( ! self::quota_take( self::YT_SEARCH_COST + self::YT_VIDEOS_COST ) ) {
 			return $known ? self::reply( $known, 200, 3600 ) : self::fail( 'quota', 'Today\'s YouTube lookups are used up. Songs played before still work; new ones will be back tomorrow.', 503 );

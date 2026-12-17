@@ -40,10 +40,10 @@ class MusicMap_Preview {
 
 	/** A short, plain-text value from the address (or ''). */
 	private static function arg( $key, $max ) {
-		if ( ! isset( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- read-only display text
+		if ( ! isset( $_GET[ $key ] ) || ! is_string( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- read-only display text
 			return '';
 		}
-		$v = wp_strip_all_tags( wp_unslash( (string) $_GET[ $key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$v = wp_strip_all_tags( wp_unslash( $_GET[ $key ] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$v = preg_replace( '/[\x00-\x1F\x7F]+|\s+/u', ' ', $v );
 		return mb_substr( trim( (string) $v ), 0, $max );
 	}

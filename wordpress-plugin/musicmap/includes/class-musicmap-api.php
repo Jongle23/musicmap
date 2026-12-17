@@ -88,6 +88,10 @@ class MusicMap_Api {
 		if ( ! $has_tracks || ! is_array( $pack['biomes'] ?? null ) ) {
 			return self::err( 400, 'tracks and biomes must be arrays' );
 		}
+		if ( ! self::well_formed( $pack ) ) {
+			return self::err( 400, 'That pack is damaged and can’t be shared' );
+		}
+		$pack = MusicMap_Store::without_hidden_places( $pack );
 		$public = ! empty( $pack['_public'] );
 		unset( $pack['_public'] );
 		if ( $public ) {
@@ -113,7 +117,34 @@ class MusicMap_Api {
 		);
 	}
 
+	/** Every track, video and biome is an object of the right shape, so a shared pack can't break the app that opens it. */
+	private static function well_formed( array $pack ) {
+		foreach ( array( 'tracks', 'videos', 'biomes' ) as $k ) {
+			if ( ! isset( $pack[ $k ] ) ) {
+				continue;
+			}
+			if ( ! is_array( $pack[ $k ] ) ) {
+				return false;
+			}
+			foreach ( $pack[ $k ] as $x ) {
+				if ( ! is_array( $x ) || ( 'biomes' === $k && ! is_string( $x['id'] ?? null ) ) || ( 'videos' === $k && isset( $x['tracks'] ) && ! is_array( $x['tracks'] ) ) ) {
+					return false;
+				}
+				foreach ( 'videos' === $k ? ( $x['tracks'] ?? array() ) : array() as $t ) {
+					if ( ! is_array( $t ) ) {
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
 	public static function do_load( $raw_code ) {
+		// codes are all that protects a privately shared pack: no guessing through them
+		if ( ! MusicMap_Store::rate_hit( self::ip_hash(), 'load', 300, HOUR_IN_SECONDS ) ) {
+			return self::err( 429, 'Too many requests — try again later' );
+		}
 		$code = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $raw_code ) );
 		if ( ! preg_match( MusicMap_Store::CODE_RE, $code ) ) {
 			return self::err( 400, 'Invalid code format' );
@@ -218,12 +249,16 @@ class MusicMap_Api {
 			return $fail;
 		}
 		list( $code, $device, $in, $row ) = $ok;
-		$stars = (int) ( $in['stars'] ?? -1 );
+		$stars = is_int( $in['stars'] ?? null ) ? $in['stars'] : -1;
 		if ( $stars < 0 || $stars > 5 ) {
 			return self::err( 400, 'Rate it from 1 to 5 stars' );
 		}
 		if ( $stars > 0 && '' !== $row['ip_hash'] && hash_equals( (string) $row['ip_hash'], self::ip_hash() ) ) {
 			return self::err( 403, 'You can’t rate a pack you shared' );
+		}
+		// device ids come from the app, so one connection could make up any number of them
+		if ( ! MusicMap_Store::rate_hit( self::ip_hash() . '|' . $code, 'rate_pack', 8, DAY_IN_SECONDS ) ) {
+			return self::err( 429, 'You’ve rated this pack a few times today — try again tomorrow' );
 		}
 		return array(
 			200,
@@ -257,6 +292,9 @@ class MusicMap_Api {
 			return $fail;
 		}
 		list( $code, $device, $in ) = $ok;
+		if ( ! MusicMap_Store::rate_hit( self::ip_hash() . '|' . $code, 'install_pack', 12, DAY_IN_SECONDS ) ) {
+			return self::err( 429, 'Too many requests — try again later' );
+		}
 		MusicMap_Store::set_installed( $code, $device, ! empty( $in['on'] ) );
 		return array( 200, array( 'ok' => true ) );
 	}
@@ -272,6 +310,9 @@ class MusicMap_Api {
 		}
 		if ( is_string( $value ) ) {
 			return mb_substr( wp_strip_all_tags( $value ), 0, 2000 );
+		}
+		if ( is_float( $value ) && ! is_finite( $value ) ) {
+			return 0; // 1e999 reads as infinity, which can't be written back as JSON
 		}
 		return is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ? $value : null;
 	}

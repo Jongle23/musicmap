@@ -20,6 +20,8 @@ class MusicMap_Reports {
 	const PER_HOUR     = 5;
 	const KEEP_DAYS    = 90;
 	const MAX_STORED   = 500;
+	const KEEP_SHOTS   = 100;     // newest reports that keep their screenshot
+	const MAX_EMAILS   = 20;      // notification emails a day, however many reports come in
 
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
@@ -163,13 +165,17 @@ class MusicMap_Reports {
 	}
 
 	/** Drop reports older than KEEP_DAYS and beyond MAX_STORED. */
-	private static function prune() {
+	public static function prune() {
 		global $wpdb;
 		$t = MusicMap_Store::table( 'reports' );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE created_gmt < %s", gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB
 		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $t" ); // phpcs:ignore WordPress.DB
 		if ( $count > self::MAX_STORED ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM $t ORDER BY id ASC LIMIT %d", $count - self::MAX_STORED ) ); // phpcs:ignore WordPress.DB
+		}
+		$last = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE screenshot <> '' ORDER BY id DESC LIMIT 1 OFFSET %d", self::KEEP_SHOTS ) ); // phpcs:ignore WordPress.DB
+		if ( $last ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE $t SET screenshot = '' WHERE id <= %d AND screenshot <> ''", $last ) ); // phpcs:ignore WordPress.DB
 		}
 	}
 
@@ -178,7 +184,7 @@ class MusicMap_Reports {
 			return;
 		}
 		$to = get_option( 'admin_email' );
-		if ( ! is_email( $to ) ) {
+		if ( ! is_email( $to ) || ! MusicMap_Store::rate_hit( 'site', 'report_email', self::MAX_EMAILS, DAY_IN_SECONDS ) ) {
 			return;
 		}
 		$link = add_query_arg(

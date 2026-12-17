@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 class MusicMap_Store {
 
-	const DB_VERSION = '5'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices
+	const DB_VERSION = '6'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices; 6: scrub switched-off places
 	const CODE_RE    = '/^[A-Z0-9]{4,12}$/';
 	const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 	/**
@@ -88,8 +88,86 @@ class MusicMap_Store {
 
 	public static function maybe_upgrade() {
 		if ( get_option( 'musicmap_db_version' ) !== self::DB_VERSION ) {
+			$from = (int) get_option( 'musicmap_db_version' );
 			self::create_tables();
+			if ( $from && $from < 6 ) {
+				self::scrub_saved_places();
+			}
 		}
+	}
+
+	/**
+	 * Before v1.29.3 the app took lat/lon off places the sharer switched off, but left the same coordinates in
+	 * their "pins" list. Such a place (pins, no lat) keeps its name and loses the rest.
+	 */
+	public static function without_hidden_places( array $pack ) {
+		if ( ! isset( $pack['_customLocs'] ) ) {
+			return $pack;
+		}
+		if ( ! is_array( $pack['_customLocs'] ) ) {
+			unset( $pack['_customLocs'] );
+			return $pack;
+		}
+		foreach ( $pack['_customLocs'] as $i => $loc ) {
+			if ( ! is_array( $loc ) ) {
+				unset( $pack['_customLocs'][ $i ] );
+			} elseif ( ! isset( $loc['lat'], $loc['lon'] ) ) {
+				unset( $pack['_customLocs'][ $i ]['lat'], $pack['_customLocs'][ $i ]['lon'], $pack['_customLocs'][ $i ]['radius'], $pack['_customLocs'][ $i ]['pins'] );
+			}
+		}
+		$pack['_customLocs'] = array_values( $pack['_customLocs'] );
+		return $pack;
+	}
+
+	/** One-time: take those coordinates out of packs already stored. */
+	private static function scrub_saved_places() {
+		global $wpdb;
+		$t     = self::table( 'packs' );
+		$codes = $wpdb->get_col( $wpdb->prepare( "SELECT code FROM $t WHERE pack LIKE %s", '%' . $wpdb->esc_like( '"pins"' ) . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( (array) $codes as $code ) { // one at a time: packs can be large
+			$pack = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT pack FROM $t WHERE code = %s", $code ) ), true ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! is_array( $pack ) ) {
+				continue;
+			}
+			$clean = self::without_hidden_places( $pack );
+			$json  = $clean === $pack ? false : wp_json_encode( $clean );
+			if ( $json ) {
+				$wpdb->update( $t, array( 'pack' => $json, 'size_bytes' => strlen( $json ) ), array( 'code' => $code ), array( '%s', '%d' ), array( '%s' ) );
+			}
+		}
+	}
+
+	// ── Daily cleanup ───────────────────────────────────────────────────
+
+	const CRON = 'musicmap_daily_cleanup';
+
+	public static function schedule() {
+		add_action( self::CRON, array( __CLASS__, 'cleanup' ) );
+		if ( ! wp_next_scheduled( self::CRON ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON );
+		}
+	}
+
+	public static function unschedule() {
+		wp_clear_scheduled_hook( self::CRON );
+	}
+
+	/** Drop what has run out, so the tables can't grow forever. */
+	public static function cleanup() {
+		global $wpdb;
+		self::purge_expired_packs();
+		$p = self::table( 'packs' );
+		foreach ( array( 'votes', 'installs' ) as $name ) { // of packs that are gone
+			$x = self::table( $name );
+			$wpdb->query( "DELETE FROM $x WHERE code NOT IN (SELECT code FROM $p)" ); // phpcs:ignore WordPress.DB.PreparedSQL
+		}
+		$c = self::table( 'cache' );
+		// found YouTube videos stay useful after they expire (see MusicMap_Channels::resolve)
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $c WHERE expires_gmt < %s AND type <> 'yt'", gmdate( 'Y-m-d H:i:s' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$r = self::table( 'rate' );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $r WHERE window_start < %d", time() - 2 * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		MusicMap_Sync::purge_idle();
+		MusicMap_Reports::prune();
 	}
 
 	private static function create_tables() {
@@ -305,6 +383,9 @@ class MusicMap_Store {
 	public static function save_pack( array $pack, $ip_hash, $public = false ) {
 		global $wpdb;
 		$json = wp_json_encode( $pack );
+		if ( ! is_string( $json ) || '' === $json ) {
+			return ''; // never hand out a code for something that can't be read back
+		}
 		for ( $tries = 0; $tries < 20; $tries++ ) {
 			$code = self::new_code();
 			// INSERT IGNORE + primary key = atomic claim; a taken code simply inserts 0 rows
@@ -573,16 +654,42 @@ class MusicMap_Store {
 		$t   = self::table( 'rate' );
 		$key = hash( 'sha256', $ip_hash . '|' . $action );
 		$now = time();
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT hits, window_start FROM $t WHERE rate_key = %s", $key ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		if ( ! $row || (int) $row['window_start'] < $now - $window ) {
-			$wpdb->replace( $t, array( 'rate_key' => $key, 'action' => $action, 'hits' => 1, 'window_start' => $now ), array( '%s', '%s', '%d', '%d' ) );
-			return true;
+		$old = $now - $window;
+		// count first, then look: a burst of requests at once can't all slip in under the limit
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t (rate_key,action,hits,window_start) VALUES (%s,%s,0,%d)", $key, $action, $now ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "UPDATE $t SET hits = 0, window_start = %d WHERE rate_key = %s AND window_start < %d", $now, $key, $old ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "UPDATE $t SET hits = hits + 1 WHERE rate_key = %s AND hits <= %d", $key, $max ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$hits = $wpdb->get_var( $wpdb->prepare( "SELECT hits FROM $t WHERE rate_key = %s", $key ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return null !== $hits && (int) $hits <= $max;
+	}
+
+	// ── Slots: how many slow outside lookups may run at once ────────────
+
+	/**
+	 * Take one of $max places for a slow lookup; false when all are busy. Each one holds a PHP worker while it
+	 * waits, so without this a flood of them could stop the whole site answering. Given back when the request
+	 * ends (or after two and a half minutes, if it died).
+	 */
+	public static function take_slot( $pool, $max ) {
+		global $wpdb;
+		$t     = self::table( 'cache' );
+		$token = bin2hex( random_bytes( 8 ) );
+		$now   = gmdate( 'Y-m-d H:i:s' );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE type = 'slot' AND expires_gmt < %s", $now ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		for ( $i = 0; $i < $max; $i++ ) {
+			$key = 'slot:' . $pool . ':' . $i;
+			$ok  = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t (cache_key,type,value,created_gmt,expires_gmt) VALUES (%s,'slot',%s,%s,%s)", $key, wp_json_encode( $token ), $now, gmdate( 'Y-m-d H:i:s', time() + 150 ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $ok ) {
+				register_shutdown_function(
+					function () use ( $t, $key, $token ) {
+						global $wpdb;
+						$wpdb->delete( $t, array( 'cache_key' => $key, 'value' => wp_json_encode( $token ) ), array( '%s', '%s' ) );
+					}
+				);
+				return true;
+			}
 		}
-		if ( (int) $row['hits'] >= $max ) {
-			return false;
-		}
-		$wpdb->query( $wpdb->prepare( "UPDATE $t SET hits = hits + 1 WHERE rate_key = %s", $key ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return true;
+		return false;
 	}
 
 	public static function rate_summary() {

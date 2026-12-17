@@ -1,6 +1,6 @@
 <?php
 /**
- * MusicMap Share API — v1.29.2
+ * MusicMap Share API — v1.29.3
  * ===========================
  * Add via PHP Snippets / WPCode using the "Run Everywhere" or "Auto Run" option.
  * Requires PHP 7.4+.
@@ -22,7 +22,7 @@ if ( empty($mm_action) ) {
 }
 
 // ── CONFIG ────────────────────────────────────────────────────────────────
-$MM_API_VERSION = '1.29.2';
+$MM_API_VERSION = '1.29.3';
 $DATA_DIR  = WP_CONTENT_DIR . '/uploads/musicmap_packs/';
 $CODE_LEN  = 6;
 $MAX_BYTES = 400 * 1024;   // 400 KB
@@ -119,6 +119,23 @@ function mm_handle_save(
         mm_error('tracks and biomes must be arrays', 400);
     }
 
+    // Every track and biome has to be an object, or the pack would break
+    // the app that opens it
+    foreach ( array_merge($pack['tracks'], $pack['biomes']) as $x ) {
+        if ( ! is_array($x) ) {
+            mm_error('That pack is damaged and can\'t be shared', 400);
+        }
+    }
+
+    // Places switched off before sharing: app versions before 1.29.3 left
+    // their coordinates in "pins"
+    if ( isset($pack['_customLocs']) ) {
+        $pack['_customLocs'] = array_values(array_filter(
+            is_array($pack['_customLocs']) ? $pack['_customLocs'] : [],
+            fn($l) => is_array($l) && isset($l['lat'], $l['lon'])
+        ));
+    }
+
     // ── Sanitise strings ──
     // Strip tags only. wp_kses() was used before, but it also rewrites "&"
     // into "&amp;", which corrupted titles like "Rock & Roll". The app
@@ -167,6 +184,10 @@ function mm_handle_save(
 function mm_handle_load(string $dir, int $max_age): void {
 
     $raw_code = $_GET['code'] ?? '';
+
+    if ( ! is_string($raw_code) ) {
+        mm_error('Invalid code format', 400);
+    }
 
     $code = strtoupper(
         preg_replace('/[^A-Za-z0-9]/', '', $raw_code)

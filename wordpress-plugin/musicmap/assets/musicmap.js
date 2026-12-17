@@ -1045,10 +1045,91 @@ const PACK_EMOJIS = [
 // PERSISTENCE
 // ═══════════════════════════════════════════
 const STORE_KEY = 'geovibes_v4';
-function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch(e){return{}}}
-function saveStore(d){try{localStorage.setItem(STORE_KEY,JSON.stringify(d))}catch(e){}}
-function gs(k,def){const s=loadStore();return s[k]!==undefined?s[k]:def}
+const plainObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function loadStore(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');return plainObj(s)?s:{}}catch(e){return{}}}
+let storeFullToldAt=0;
+function saveStore(d){
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(d)); return true; }
+  catch(e){ // full, or blocked by the browser: say so (once in a while) instead of losing changes silently
+    if(Date.now()-storeFullToldAt>60000){ storeFullToldAt=Date.now(); setTimeout(()=>{ try{ spotifyShowSnack('Couldn’t save: this browser’s storage for MusicMap is full or turned off. Removing a pack you don’t use can help.'); }catch(e){} },0); }
+    return false;
+  }
+}
+// A saved value of the wrong kind (edited by hand, or from a damaged copy) counts as not set: lists stay lists, objects stay objects
+function gs(k,def){
+  const s=loadStore(), v=Object.prototype.hasOwnProperty.call(s,k)?s[k]:undefined;
+  if(v===undefined||(Array.isArray(def)&&!Array.isArray(v))||(plainObj(def)&&!plainObj(v))) return def;
+  return v;
+}
 function ss(k,v){const s=loadStore(),before=s[k];s[k]=v;saveStore(s);syncNoteChange(k,before,v)} // linked devices get the change
+
+// ── Checking packs and places that came from somewhere else ──
+// Shared codes, public packs, pasted JSON and linked devices can hold anything. These put every field the app
+// reads into the shape it expects, so a damaged pack can't stop the app from starting. A bad track becomes an
+// empty one (not removed): biome lists point at tracks by number.
+const cleanText=(v,max)=>typeof v==='string'?v.slice(0,max):typeof v==='number'&&Number.isFinite(v)?String(v):'';
+const cleanNum=(v,def)=>{ const n=typeof v==='string'&&v.trim()?Number(v):v; return typeof n==='number'&&Number.isFinite(n)&&n>=0?n:def; };
+const cleanIdxs=a=>(Array.isArray(a)?a:[]).filter(i=>Number.isInteger(i)&&i>=0);
+const CSS_CLASS_OK=/^biome-[a-z]{1,20}$/;
+function cleanTrack(t){
+  if(!plainObj(t)) return {title:'Untitled',start:0,dur:0};
+  const out={...t, title:cleanText(t.title,300)||'Untitled', start:cleanNum(t.start,0), dur:cleanNum(t.dur,0)};
+  for(const k of ['videoId','spotifyUri','soundcloudUrl']) if(k in out&&out[k]!==null&&typeof out[k]!=='string') out[k]=null;
+  return out;
+}
+function cleanIdxMap(m){ const out={}; if(plainObj(m)) for(const k of Object.keys(m)) if(Array.isArray(m[k])) out[k]=cleanIdxs(m[k]); return out; }
+function cleanOverrides(m){
+  const out={}; if(!plainObj(m)) return out;
+  for(const k of Object.keys(m)){ const o=m[k]; if(!plainObj(o)) continue; const n=cleanText(o.name,80), e=cleanText(o.emoji,16); out[k]={...(n?{name:n}:{}),...(e?{emoji:e}:{})}; }
+  return out;
+}
+// null when there's nothing usable
+function cleanPack(p){
+  if(!plainObj(p)||!Array.isArray(p.biomes)||!(Array.isArray(p.tracks)||Array.isArray(p.videos))) return null;
+  const out={...p, name:cleanText(p.name,80)||'Untitled pack', icon:cleanText(p.icon,16), subtitle:cleanText(p.subtitle,120), source:cleanText(p.source,120)};
+  if('videoId' in out&&typeof out.videoId!=='string') out.videoId=null;
+  out.tracks=(Array.isArray(p.tracks)?p.tracks:[]).map(cleanTrack);
+  if(Array.isArray(p.videos)) out.videos=p.videos.filter(plainObj).map(v=>({...v, tracks:(Array.isArray(v.tracks)?v.tracks:[]).map(cleanTrack)}));
+  else delete out.videos;
+  const seen=new Set();
+  out.biomes=p.biomes.filter(b=>plainObj(b)&&typeof b.id==='string'&&b.id&&b.id.length<=64&&!(b.id in {})&&!seen.has(b.id)&&seen.add(b.id)).map(b=>({...b,
+    name:cleanText(b.name,80)||b.id, emoji:cleanText(b.emoji,16)||'📍', cssClass:CSS_CLASS_OK.test(b.cssClass||'')?b.cssClass:'biome-custom',
+    keywords:(Array.isArray(b.keywords)?b.keywords:[]).filter(k=>typeof k==='string'), defaultTracks:cleanIdxs(b.defaultTracks)}));
+  if('_biomeOverrides' in out) out._biomeOverrides=cleanOverrides(p._biomeOverrides);
+  if('_locTracks' in out) out._locTracks=cleanIdxMap(p._locTracks);
+  return out;
+}
+function cleanCustomLoc(l){
+  if(!plainObj(l)||typeof l.id!=='string'||!l.id||l.id in {}) return null; // ("__proto__" and the like aren't ids)
+  const spot=x=>{ const lat=cleanCoord(x.lat,90), lon=cleanCoord(x.lon,180); return lat===null||lon===null?null:{lat,lon,radius:cleanNum(x.radius,200)||200}; };
+  const at=spot(l), out={...l, name:cleanText(l.name,80)||'Place', emoji:cleanText(l.emoji,16)||'📍', cssClass:CSS_CLASS_OK.test(l.cssClass||'')?l.cssClass:'biome-custom',
+    lat:at?at.lat:null, lon:at?at.lon:null, radius:cleanNum(l.radius,200)||200};
+  if('pins' in l) out.pins=(Array.isArray(l.pins)?l.pins:[]).filter(plainObj).map(spot).filter(Boolean);
+  if('defaultTracks' in l) out.defaultTracks=cleanIdxs(l.defaultTracks);
+  return out;
+}
+function cleanCoord(v,max){ const n=typeof v==='string'&&v.trim()?Number(v):v; return typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=max?n:null; }
+// Puts right whatever is saved on this device. Run when the app opens and after linked devices send something.
+function repairStore(s){
+  let fixed=false;
+  const set=(k,v)=>{ if(JSON.stringify(v)!==JSON.stringify(s[k])){ s[k]=v; fixed=true; } };
+  if(s.userPacks!==undefined){
+    const ids=new Set(BUILTIN_PACKS.map(p=>p.id));
+    const tidy=p=>{ // tidying isn't editing: a pack that matched the one it came from still does
+      const q=cleanPack(p); if(!q||JSON.stringify(q)===JSON.stringify(p)) return q;
+      for(const k of ['_sig','_mySig']) if(p[k]) try{ if(packSig(p)===p[k]) q[k]=packSig(q); }catch(e){}
+      return q;
+    };
+    set('userPacks',(Array.isArray(s.userPacks)?s.userPacks:[]).map(tidy).filter(p=>p&&typeof p.id==='string'&&p.id&&!ids.has(p.id)&&ids.add(p.id)));
+  }
+  if(s.customLocs!==undefined) set('customLocs',(Array.isArray(s.customLocs)?s.customLocs:[]).map(cleanCustomLoc).filter(Boolean));
+  for(const k of Object.keys(s)){
+    if(/^pack_.+_locTracks$/.test(k)) set(k,cleanIdxMap(s[k]));
+    else if(/^pack_.+_biomeOverrides$/.test(k)) set(k,cleanOverrides(s[k]));
+    else if(/^pack_.+_deletedBiomes$/.test(k)) set(k,(Array.isArray(s[k])?s[k]:[]).filter(x=>typeof x==='string'));
+  }
+  return fixed;
+}
 
 // pack id
 function getActivePackId(){return gs('activePackId','hoenn')}
@@ -1871,9 +1952,14 @@ async function init(){
   if(qs.has('state') && (qs.has('code')||qs.has('error')) && sessionStorage.getItem('sp_state')){
     await handleSpotifyCallback();
   }
-  renderPacksList();
-  renderLocGrid();
-  loadLocation('beach',false,false);
+  const stored=loadStore(); if(repairStore(stored)) saveStore(stored);
+  try{ renderPacksList(); renderLocGrid(); loadLocation('beach',false,false); }
+  catch(e){ // whatever is wrong with this pack, still open: nothing is deleted, the first default pack plays instead
+    console.error(e);
+    setActivePackId(BUILTIN_PACKS[0].id); ss(REMOVED_DEFAULTS_KEY,getRemovedDefaults().filter(id=>id!==BUILTIN_PACKS[0].id));
+    try{ renderPacksList(); renderLocGrid(); loadLocation('beach',false,false); }catch(e2){ console.error(e2); }
+    setTimeout(()=>spotifyShowSnack('That pack couldn’t be opened, so you’re on '+BUILTIN_PACKS[0].name+'.'),600);
+  }
   if(packSetupId&&!getUserPacks().some(p=>p.id===packSetupId)){ packSetupId=null; ss('packSetupId',null); } // that pack is gone
   renderSetupBanner();
   updateCacheStatus();
@@ -1952,7 +2038,9 @@ async function resumeAfterScreenOff(){
 
 // code: the share code it came from (server codes only), kept so the pack can be rated and counted as installed
 function importSharedPack(pack, silent, code){
-  if(!pack||!Array.isArray(pack.tracks)||!Array.isArray(pack.biomes)) return false; // it gets a fresh id below
+  const given=pack; pack=cleanPack(pack); // shared packs are untrusted: only known shapes get in
+  if(!pack) return false; // it gets a fresh id below
+  if(plainObj(given)) given.name=pack.name; // (callers show it)
   const existing=getUserPacks();
   // Assign a fresh id to avoid collision with existing packs
   const freshId='imported_'+Date.now();
@@ -1973,6 +2061,7 @@ function importSharedPack(pack, silent, code){
   if(hasCode) toSave._sig=packSig(toSave); // as it arrived: changing it later counts as "edited"
   existing.push(toSave);
   saveUserPacks(existing);
+  if(!getUserPacks().some(p=>p.id===freshId)) return false; // storage is full
   if(!silent){
     setActivePackId(freshId);
     renderPacksList();
@@ -2600,14 +2689,14 @@ function renderPackEmojiPicker(){
     style="flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:5px 9px;color:#fff;font-size:16px;outline:none;min-width:0"
     oninput="if(this.value.trim()){selectedPackEmoji=this.value.trim();renderPackEmojiPicker()}"/>
   <button type="button" class="emoji-opt sel" style="flex-shrink:0;min-width:40px;font-size:16px"
-    onclick="document.getElementById('customPackEmojiInput').focus()">${selectedPackEmoji}</button>`;
+    onclick="document.getElementById('customPackEmojiInput').focus()">${esc(selectedPackEmoji)}</button>`;
   p.appendChild(wrap);
 }
 // saveNewPack merged into savePackEdit
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.29.2';
+const MM_VERSION = '1.29.3';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -2616,6 +2705,7 @@ const API_URL = typeof MM_CONFIG.shareApi==='string' && /^https?:\/\//.test(MM_C
 // Swap ShareBackend.encode/decode for PHP fetch calls when backend is ready.
 // Everything else in the UI stays identical.
 // ═══════════════════════════════════════════
+async function serverJson(r){ let j=null; try{ j=await r.json(); }catch(e){} return plainObj(j)?j:{error:'The MusicMap server had a problem. Try again in a moment.'}; }
 const ShareBackend = {
   // ── LOCAL (code-based) ──
   encode(packObj){
@@ -2633,7 +2723,7 @@ const ShareBackend = {
       const b64=code.slice(3);
       const json=decodeURIComponent(Array.from(atob(b64),
         c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
-      return JSON.parse(json);
+      return cleanPack(JSON.parse(json));
     }catch(e){return null;}
   },
 
@@ -2644,16 +2734,18 @@ const ShareBackend = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(packObj)
     });
-    const d = await r.json();
+    const d = await serverJson(r);
     if (!r.ok || !d.code) throw new Error(d.error || 'Save failed');
     return d.code;
   },
   async loadFromServer(code) {
     const r = await fetch(API_URL + 'load&code=' + encodeURIComponent(code));
-    const d = await r.json();
+    const d = await serverJson(r);
     if (!r.ok || !d.pack) throw new Error(d.error || 'Not found');
-    if (d.pack && typeof d.pack === 'object') d.pack.__isPublic = d.public === true;
-    return d.pack;
+    const pack = cleanPack(d.pack);
+    if (!pack) throw new Error('That pack is damaged and can’t be opened.');
+    pack.__isPublic = d.public === true;
+    return pack;
   },
 };
 
@@ -2775,13 +2867,8 @@ async function confirmShare(){
     if((cb&&!cb.checked)||(isPublic&&personal)) excluded.add(loc.id);
   });
 
-  const allLocs=getAllCustomLocs().map(loc=>{
-    if(excluded.has(loc.id)){
-      const {lat,lon,radius,...rest}=loc;
-      return rest;
-    }
-    return loc;
-  });
+  // switched off means not sent at all: no name, no pins
+  const allLocs=locs.filter(l=>!excluded.has(l.id));
 
   const shareable={
     ...pack,
@@ -3715,7 +3802,7 @@ function renderLocEmojiPicker(){
     style="flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:5px 9px;color:#fff;font-size:16px;outline:none;min-width:0"
     oninput="if(this.value.trim()){selectedLocEmoji=this.value.trim();renderLocEmojiPicker()}"/>
   <button type="button" class="emoji-opt sel" style="flex-shrink:0;min-width:40px;font-size:16px"
-    onclick="document.getElementById('customLocEmojiInput').focus()">${selectedLocEmoji}</button>`;
+    onclick="document.getElementById('customLocEmojiInput').focus()">${esc(selectedLocEmoji)}</button>`;
   p.appendChild(wrap);
 }
 function fillCurrentCoords(){ addCurrentLocationPin(); } // legacy alias
@@ -4259,6 +4346,7 @@ function syncMerge(doc,joining){
     if(!mine||d.t>mine.t) syncState.devices[id]={n:String(d.n||'Device').slice(0,40),t:d.t,...(d.gone?{gone:1}:{})};
   }
   if(!syncState.devices[deviceId()]||syncState.devices[deviceId()].gone) push=true; // let the others see this device
+  if(changed) repairStore(s); // from another device, maybe an older version
   s.syncMeta=meta;
   saveStore(s);
   return {changed,push};
@@ -8433,9 +8521,13 @@ const COMMONS_OK=/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[^
 async function mmApi(path){
   const base=typeof MM_CONFIG.restBase==='string'&&/^https?:\/\//.test(MM_CONFIG.restBase)?MM_CONFIG.restBase:'';
   if(!base){ const e=new Error('This channel needs the MusicMap server (the WordPress plugin).'); e.code='no_server'; throw e; }
-  const r=await fetch(base+path,{credentials:'omit'});
+  let r;
+  try{ r=await fetch(base+path,{credentials:'omit'}); }
+  catch(e){ throw Object.assign(new Error('Can’t reach the MusicMap server. Check your connection and try again.'),{code:'offline'}); }
   let j=null; try{ j=await r.json(); }catch(e){}
-  if(!r.ok||!j||j.ok===false){ const e=new Error(j?.error||'Request failed'); e.code=j?.code||('http_'+r.status); e.status=r.status; throw e; }
+  if(!r.ok||!j||j.ok===false){ const e=new Error(typeof j?.error==='string'&&j.error?j.error:'The MusicMap server had a problem. Try again in a moment.'); e.code=j?.code||('http_'+r.status); e.status=r.status; throw e; }
+  // lists the app walks through: always lists, and only of objects
+  for(const [k,route] of [['songs','chart?'],['artists','made?'],['items','ytplaylist?'],['packs','public?']]) if(k in j||path.startsWith(route)) j[k]=(Array.isArray(j[k])?j[k]:[]).filter(plainObj);
   return j;
 }
 async function getChart(cc){
