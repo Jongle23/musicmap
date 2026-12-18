@@ -4,10 +4,30 @@
 **Release date:** 2026-12-18
 
 ### New
-- **The live-location marker is a little car** in Biome Beats (Local Listening keeps the plain dot). It idles with a gentle bounce when you're parked, and shakes and puffs exhaust while it's driving, turned to face the way you're heading.
-- A short engine sound plays when it starts and stops moving. Turn it off in Settings with "Car sounds while driving".
-- **Trips to a newly-detected biome are paced to the song that's playing** — the car drives over, rather than jumping, timed to pull in right as the track ends and the biome switches.
-- Easter egg: driving through a city, town or shopping biome sometimes sets off a tiny explosion near the car. Purely visual, no sound.
+- **Traverse,** beside the biome in Biome Beats and under the place in Local Listening. It moves you somewhere new every few songs, like scanning a radio:
+  - Three songs play at each stop. During the fourth, you travel on the map, and the new place's music starts when that song ends. On Radio, each stop lasts about 3 minutes.
+  - **Biome Beats:** a pixel-art car drives (or a boat sails, for oceans and ports) to a real place nearby: a beach, a mall, a park, a town. It picks the biome you haven't heard for longest, so biomes don't repeat back to back, and it wanders further over time. If no real place turns up, it takes a short drive to that biome anyway.
+  - **Local Listening:** a plane circles the pin, then flies to a random city in another country. Usually that's a nearby country, and about one trip in four goes somewhere far away it hasn't visited lately. It only flies where the channel you're on (Popular, Homegrown or Radio) has something to play.
+  - Tapping Traverse opens a small control panel (tap it again to fold the panel away; the trip keeps going):
+    - **Go back** returns to the last stop and holds there, still playing its music.
+    - **Hold** stays at this place until you tap **Go**.
+    - **Skip** goes to the next place now, with a quick trip on the map.
+    - **✕** ends the trip and puts the car or plane away. The music keeps playing.
+  - Picking a biome or moving the pin yourself carries the trip on from there. Live location turns Traverse off.
+  - With live location off, Biome Beats' trip starts where the map is showing.
+- **Your live location is a little pixel-art car** in Biome Beats (yellow; Traverse's car is red). Local Listening keeps the plain dot.
+  - It turns left, right, up or down to face the way you're heading, and puffs exhaust while you're on the move.
+  - It drives to each new reading in a couple of seconds, so the map always shows where you really are.
+  - Easter egg: driving through a city, town or shopping biome sometimes sets off a tiny explosion near the car. Purely visual, no sound.
+- **Travel sounds:** one short, quiet sound when the car or boat sets off and stops, and when the plane takes off and arrives. Nothing plays in between. Turn them off in Settings with "Travel sounds".
+- The car and boat puff exhaust while they travel.
+- Biome Beats' live location can now use two backup servers when OpenStreetMap's main map search is busy.
+
+### Changed
+- Local Listening: Move pin sits in a row under the place name with Traverse, so long place names keep the full width.
+
+### Fixes
+- Wide screens: the logo and the top of the player are no longer cut off when the player is taller than the window.
 
 ## v1.29.3
 **Release date:** 2026-12-17

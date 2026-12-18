@@ -59,6 +59,8 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **5 built-in game music packs** with verified track timestamps, plus the PachiPatch Spotify pack
 - **Spotify (optional)** — play Spotify tracks in the browser with Premium, import your own playlists as packs
 - **OSM-powered biome detection** — uses real map data, not just address guessing
+- **Traverse** — a road trip: three songs at each stop, then the car (or a boat, for the water) drives to a real nearby place of a biome you haven't heard lately, while the fourth song plays. Tapping Traverse opens its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, **Skip** (a quick trip to the next place) and **✕** to end the trip
+- **Live-location car** — your marker is a pixel-art car that faces the way you're heading, with short start and stop sounds (Settings → Travel sounds)
 - **Custom location pins** — drop multiple pins per location with individual proximity radii
 - **Pack builder** — add YouTube videos/playlists and Spotify playlists/albums/tracks to a custom pack
 - **Timestamp importer** — paste YouTube chapter lists to populate tracks instantly
@@ -164,6 +166,8 @@ Pick a channel from the sub-menu at the top of the **Channels** tab:
 - **Popular** — the country's top songs (Apple Music charts) plus the same chart split into genre mixes (Pop, Country, Hip-Hop/Rap…). Tap the top songs or a genre to open it: it shuffles and starts playing
 - **Homegrown** — well-known artists born or formed near the pin, most famous first
 - **Radio** — live stations broadcasting near the pin; keeps playing with the screen off
+
+**Traverse** scans the world like a radio dial: a plane circles the pin for three songs (about 3 minutes on Radio), then flies to a random city in another country while the fourth plays. It's usually a nearby country, and now and then somewhere far away it hasn't been for a while. It only lands where the channel you're on has something to play. The same controls work here: Go back, Hold, Skip and end.
 
 Songs and artists play through YouTube by default (the video shows while it plays, as YouTube requires), or on Spotify or Apple Music for visitors who connected one: **Settings → Connections → Preferred player** picks which, and the small buttons on each row play it on the others. Each channel has a **Shuffle** button (Homegrown starts shuffled), and while a Homegrown artist plays, the player shows the song. Every row has a **share** button: the link opens MusicMap at the same spot, on the same channel, with that item ready to play. The ⓘ on an artist opens their **About** window: years, a Wikipedia summary, genres, members, labels and honors, when they're on record. Favorite stations and spots go in the **Saved** tab.
 

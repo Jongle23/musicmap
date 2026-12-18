@@ -64,6 +64,8 @@
     </div>
     <div class="hero-biome-right">
       <div class="loc-status" id="locStatus" role="status" aria-live="polite"></div>
+      <div class="travel-actions"><button class="local-pin-btn travel-btn" type="button" aria-expanded="false" onclick="toggleTravel()" title="Travel somewhere new every few songs"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="travel-btn-label">Traverse</span></button></div>
+      <div class="travel-panel" role="group" aria-label="Traverse controls" hidden><div class="travel-ctls"><button class="travel-ctl travel-back" type="button" onclick="travelBack()" title="Back to the last place, and stay there"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Go back</span></button><button class="travel-ctl travel-hold" type="button" onclick="travelHold()" aria-pressed="false"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span>Hold</span></button><button class="travel-ctl travel-skip" type="button" onclick="travelSkip()" title="Go to the next place now"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span>Skip</span></button><button class="travel-ctl travel-end" type="button" onclick="travelEnd()" title="End the trip" aria-label="End the trip"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div><div class="travel-status" role="status" aria-live="polite"></div></div>
     </div>
   </div>
   <!-- LOCAL LISTENING ROW: where the listening pin is + channels -->
@@ -73,7 +75,9 @@
     <div class="local-place-sub" id="localPlaceSub" role="status" aria-live="polite"></div>
     <div class="local-pin-actions">
       <button class="local-pin-btn" type="button" onclick="openLocalPinOnMap()"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg> Move pin</button>
+      <button class="local-pin-btn travel-btn" type="button" aria-expanded="false" onclick="toggleTravel()" title="Travel somewhere new every few songs"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="travel-btn-label">Traverse</span></button>
     </div>
+    <div class="travel-panel local-travel-panel" role="group" aria-label="Traverse controls" hidden><div class="travel-ctls"><button class="travel-ctl travel-back" type="button" onclick="travelBack()" title="Back to the last place, and stay there"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Go back</span></button><button class="travel-ctl travel-hold" type="button" onclick="travelHold()" aria-pressed="false"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span>Hold</span></button><button class="travel-ctl travel-skip" type="button" onclick="travelSkip()" title="Go to the next place now"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span>Skip</span></button><button class="travel-ctl travel-end" type="button" onclick="travelEnd()" title="End the trip" aria-label="End the trip"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div><div class="travel-status" role="status" aria-live="polite"></div></div>
   </div>
   <!-- DIVIDER -->
   <div class="hero-divider"></div>
@@ -332,10 +336,10 @@
       <label class="settings-inline" for="modeSoundToggle" style="margin-top:10px">Sound when switching modes
         <input type="checkbox" id="modeSoundToggle" onchange="setModeSound(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
       </label>
-      <label class="settings-inline" for="carSoundToggle" style="margin-top:10px">Car sounds while driving
+      <label class="settings-inline" for="carSoundToggle" style="margin-top:10px">Travel sounds
         <input type="checkbox" id="carSoundToggle" onchange="setCarSound(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
       </label>
-      <div class="conn-hint">A little engine sound when live location starts and stops moving on the Biome Beats map.</div>
+      <div class="conn-hint">A short sound when the car, boat or plane on the map sets off and arrives.</div>
     </div>
     <!-- Credits: every service and tool MusicMap uses (rendered on first open; logos load from each site) -->
     <div class="section" id="creditsSection" style="margin-top:20px">
