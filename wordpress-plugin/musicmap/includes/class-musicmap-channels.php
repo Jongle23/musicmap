@@ -845,7 +845,7 @@ class MusicMap_Channels {
 	 *
 	 * @param array $list songs (artist + title) or artists (name)
 	 */
-	private static function with_known_videos( $list, $artists = false ) {
+	public static function with_known_videos( $list, $artists = false ) {
 		$keys = array();
 		foreach ( (array) $list as $i => $x ) {
 			$keys[ $i ] = $artists ? self::yt_key( (string) ( $x['name'] ?? '' ), '' ) : self::yt_key( (string) ( $x['artist'] ?? '' ), (string) ( $x['title'] ?? '' ) );

@@ -95,7 +95,7 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .section{margin-bottom:22px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .map-legend{flex-direction:row;flex-wrap:wrap;gap:10px 18px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .map-legend .legend-item{flex:1 1 220px}
-.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide #leafletMap{height:min(55vh,460px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide #leafletMap{height:min(44vh,400px)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .local-list,.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .track-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;align-items:start}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .local-list>.local-note,.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .local-list>.local-back,.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .local-list>.skel-row{grid-column:1/-1}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .local-list>.skel-row{margin-top:0}
@@ -327,6 +327,12 @@
 .musicmap-root:not(#mm-scope) .about-credit{font-size:10px;color:var(--muted);margin-top:8px}
 .musicmap-root:not(#mm-scope) .mi-add-note{font-size:12px;color:var(--muted);line-height:1.5;padding:10px 12px;border:1px solid var(--border2);border-radius:10px;margin:4px 0 14px}
 .musicmap-root:not(#mm-scope) .mi-add-note b{color:var(--text)}
+.musicmap-root:not(#mm-scope) .mi-more{margin:0 0 14px;font-size:12px;color:var(--muted)}
+.musicmap-root:not(#mm-scope) .mi-more summary{cursor:pointer;padding:6px 0;list-style:none}
+.musicmap-root:not(#mm-scope) .mi-more summary::-webkit-details-marker{display:none}
+.musicmap-root:not(#mm-scope) .mi-more summary u{color:var(--accent2);text-underline-offset:3px}
+.musicmap-root:not(#mm-scope) #miIconNow{font-size:18px;vertical-align:-2px;margin:0 4px}
+.musicmap-root:not(#mm-scope) #miUrlInput:disabled{opacity:.6}
 .musicmap-root:not(#mm-scope) .pack-badge{flex-shrink:0;font-size:9px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:6px;border:1px solid var(--border2);color:var(--muted);line-height:1.3}
 .musicmap-root:not(#mm-scope) .pack-badge.b-default{color:#cbd5e1;border-color:rgba(203,213,225,.35)}
 .musicmap-root:not(#mm-scope) .pack-badge.b-public{color:#4ade80;border-color:rgba(74,222,128,.4)}
@@ -497,7 +503,34 @@
 .musicmap-root:not(#mm-scope) .travel-ctls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .musicmap-root:not(#mm-scope) .travel-ctl{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;font-size:12px;cursor:pointer}
 .musicmap-root:not(#mm-scope) .travel-ctl:disabled{opacity:.4;cursor:default}
-.musicmap-root:not(#mm-scope) .travel-end{padding:5px 8px}
+.musicmap-root:not(#mm-scope) #geovibes-app:not(.mm-mapview) :is(.local-pin-actions,.travel-actions,.local-row .travel-panel,.hero-biome-row .travel-panel){display:none}
+.musicmap-root:not(#mm-scope) .travel-deck{padding-top:16px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-wide .travel-deck{padding-top:4px}
+.musicmap-root:not(#mm-scope) .travel-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.musicmap-root:not(#mm-scope) .travel-btns .hero-btn{min-width:0;width:100%;margin:0}
+.musicmap-root:not(#mm-scope) .mode-packs .travel-btns .pack-eyebrow-name{grid-column:1/-1}
+.musicmap-root:not(#mm-scope) .mm-wide .travel-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
+.musicmap-root:not(#mm-scope) .mm-wide.mode-packs .travel-btns{grid-template-columns:repeat(3,minmax(0,1fr))}
+.musicmap-root:not(#mm-scope) .mm-wide.mode-packs .travel-btns .pack-eyebrow-name{grid-column:auto}
+.musicmap-root:not(#mm-scope) .deck-panel{margin-bottom:12px}
+.musicmap-root:not(#mm-scope) .map-legend[hidden]{display:none}
+@media (max-width:480px){.musicmap-root:not(#mm-scope) .travel-btns .hero-btn{padding:8px 9px;gap:7px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-packs .travel-btns .hero-btn-text{font-size:7px;letter-spacing:0}}
+.musicmap-root:not(#mm-scope) #heroTravelBtn.on{background:rgba(255,209,102,.18);border-color:#ffd166;color:#ffd166}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroTravelBtn.on{background:#c8381c;border-color:#8f2410;color:#fff}
+.musicmap-root:not(#mm-scope) .travel-set{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:12px}
+.musicmap-root:not(#mm-scope) .travel-set label{display:inline-flex;align-items:center;gap:6px}
+.musicmap-root:not(#mm-scope) .travel-set select{min-height:32px;padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:#14142a;color:#fff;font:inherit;max-width:190px}
+.musicmap-root:not(#mm-scope) .mode-packs .travel-set{font-family:var(--pixel);font-size:8px}
+.musicmap-root:not(#mm-scope) .mode-packs .travel-set select{border-radius:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-set{justify-content:flex-start;color:var(--ink);font-weight:600}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-set select{border-color:var(--ink);background:#fffdf4;color:var(--ink)}
+.musicmap-root:not(#mm-scope) .travel-foot{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.musicmap-root:not(#mm-scope) .travel-share{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 4px;border:0;background:none;color:inherit;font:600 12px/1 var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mode-packs .travel-share{color:#fff;font:8px/1 var(--pixel);text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .mode-local .travel-share{color:var(--ink)}
+.musicmap-root:not(#mm-scope) .mode-local .travel-foot{justify-content:space-between}
+.musicmap-root:not(#mm-scope) .mm-idle .travel-share{display:none}
 .musicmap-root:not(#mm-scope) .travel-status{font-size:12px;line-height:1.3;text-align:center}
 .musicmap-root:not(#mm-scope) .travel-status:empty{display:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-packs .travel-btn{font-family:var(--pixel);font-size:8px;letter-spacing:.5px;text-transform:uppercase;border-radius:4px;min-height:32px;padding:5px 10px}
@@ -506,7 +539,7 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-packs .travel-ctl{font-family:var(--pixel);font-size:8px;letter-spacing:.5px;text-transform:uppercase;border-radius:4px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-packs .travel-hold[aria-pressed=true]{border-color:#ffd166;color:#ffd166}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-packs .travel-status{color:rgba(255,255,255,.85);font-family:var(--pixel);font-size:8px;line-height:1.6;letter-spacing:.3px}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .local-travel-panel{grid-column:1/-1;align-items:flex-start;margin-top:8px;border-radius:6px;border:1px solid var(--ink);background:#fbf6e4}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local :is(.local-travel-panel,.deck-panel){grid-column:1/-1;align-items:flex-start;margin-top:8px;border-radius:6px;border:1px solid var(--ink);background:#fbf6e4}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-ctls{justify-content:flex-start}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-ctl{border:1px solid var(--ink);background:none;color:var(--ink);font-weight:600}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-ctl:not(:disabled):hover{background:#f4f7f5}
@@ -520,15 +553,159 @@
 .musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=e]>.v-side,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=w]>.v-side,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=n]>.v-up,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=s]>.v-down{display:block}
 .musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=w]>.v-side{transform:scaleX(-1)}
 .musicmap-root:not(#mm-scope) .mm-driving .mm-car svg,.musicmap-root:not(#mm-scope) .mm-driving .mm-boat svg{animation:mmBob .35s steps(2) infinite}
+.musicmap-root:not(#mm-scope) .mm-pop{animation:mmSwapIn .5s .24s cubic-bezier(.25,.8,.4,1) backwards}
+.musicmap-root:not(#mm-scope) .mm-out .mm-pop{animation:mmSwapOut .26s ease-in forwards!important}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-pop{animation-timing-function:steps(6)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-out .mm-pop{animation-timing-function:steps(4)!important}
+.musicmap-root:not(#mm-scope) .mm-up{--so:1.15;--si:.6}
+.musicmap-root:not(#mm-scope) .mm-down{--so:.7;--si:1.3}
+@keyframes mmSwapOut{40%{transform:perspective(170px) translateY(-5px) rotateY(20deg)}to{transform:perspective(170px) translateY(-12px) scale(var(--so,1)) rotateY(90deg)}}
+@keyframes mmSwapIn{from{transform:perspective(170px) translateY(-12px) scale(var(--si,1)) rotateY(-90deg)}60%{transform:perspective(170px) translateY(-3px) scale(1.12) rotateY(14deg)}80%{transform:perspective(170px) scale(.96) rotateY(-6deg)}}
+.musicmap-root:not(#mm-scope) .mm-jet{left:0;top:-6px;width:0;height:0;filter:drop-shadow(0 14px 0 rgba(27,27,47,.3))}
+.musicmap-root:not(#mm-scope) .mm-jet>span{position:absolute;left:0;top:0}
+.musicmap-root:not(#mm-scope) .mm-jet svg{display:block;position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
+.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=ne]>.v-diag,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=se]>.v-diag,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=sw]>.v-diag,.musicmap-root:not(#mm-scope) .mm-vehicle[data-dir=nw]>.v-diag{display:block}
+.musicmap-root:not(#mm-scope) .mm-jet[data-dir=e]>.v-up,.musicmap-root:not(#mm-scope) .mm-jet[data-dir=s]>.v-up,.musicmap-root:not(#mm-scope) .mm-jet[data-dir=w]>.v-up{display:block}
+.musicmap-root:not(#mm-scope) .mm-jet[data-dir=e]>span,.musicmap-root:not(#mm-scope) .mm-jet[data-dir=se]>span{transform:rotate(90deg)}
+.musicmap-root:not(#mm-scope) .mm-jet[data-dir=s]>span,.musicmap-root:not(#mm-scope) .mm-jet[data-dir=sw]>span{transform:rotate(180deg)}
+.musicmap-root:not(#mm-scope) .mm-jet[data-dir=w]>span,.musicmap-root:not(#mm-scope) .mm-jet[data-dir=nw]>span{transform:rotate(270deg)}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-jet{animation:mmHoverJet .96s steps(2) infinite}
+@keyframes mmHoverJet{50%{transform:translateY(-4px)}}
+.musicmap-root:not(#mm-scope) .tshare-text{font-size:13px;line-height:1.6;color:var(--muted)}
+.musicmap-root:not(#mm-scope) .tshare-text:empty{display:none}
+.musicmap-root:not(#mm-scope) .tshare-now{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;font-size:14px;line-height:1.5;color:var(--text)}
+.musicmap-root:not(#mm-scope) .tshare-edit{display:grid;gap:8px;margin-bottom:12px}
+.musicmap-root:not(#mm-scope) .tshare-edit[hidden],.musicmap-root:not(#mm-scope) .tshare-edit label[hidden]{display:none}
+.musicmap-root:not(#mm-scope) .tshare-edit label{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+.musicmap-root:not(#mm-scope) .tshare-btns{display:grid;gap:8px;margin-top:12px}
+.musicmap-root:not(#mm-scope) .tshare-btns>*{width:100%;min-height:42px;justify-content:center}
+.musicmap-root:not(#mm-scope) .tshare-btns>[hidden]{display:none}
+.musicmap-root:not(#mm-scope) .local-list-head{margin:14px 0 4px}
+.musicmap-root:not(#mm-scope) .mm-passer{position:absolute;left:0;top:0;z-index:650;display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:210px;padding:4px;border:0;background:none;color:inherit;cursor:pointer;will-change:transform}
+.musicmap-root:not(#mm-scope) .mm-bubble{position:relative;display:flex;flex-direction:column;gap:3px;padding:8px 11px;text-align:center;background:#fffdf4;color:#14231f;border:1.5px solid #14231f;border-radius:12px;font:600 13px/1.25 var(--sans);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.musicmap-root:not(#mm-scope) .mm-bubble b{font-weight:700}
+.musicmap-root:not(#mm-scope) .mm-bubble small{font-size:11px;opacity:.75}
+.musicmap-root:not(#mm-scope) .mm-bubble::after{content:'';position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:inherit;border:solid #14231f;border-width:0 1.5px 1.5px 0;transform:translateX(-50%) rotate(45deg)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-bubble{border:2px solid #1b1b2f;border-radius:0;color:#1b1b2f;font:8px/1.5 var(--pixel);box-shadow:4px 4px 0 rgba(27,27,47,.35)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-bubble small{font-size:7px}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-bubble::after{width:8px;height:8px;bottom:-8px;border-width:0 2px 2px;transform:translateX(-50%)}
+.musicmap-root:not(#mm-scope) .mm-passplane{position:relative;display:block;width:44px;height:40px}
+.musicmap-root:not(#mm-scope) .mm-passplane>span{display:block}
+.musicmap-root:not(#mm-scope) .mm-passplane .mm-jet{left:22px;top:18px}
+.musicmap-root:not(#mm-scope) .mm-told{pointer-events:none}
+.musicmap-root:not(#mm-scope) .mm-told .mm-bubble{opacity:0;transition:opacity .3s}
+.musicmap-root:not(#mm-scope) .mm-passer:focus-visible .mm-bubble,.musicmap-root:not(#mm-scope) .mm-passer:hover .mm-bubble{background:#ffe9a8}
+.musicmap-root:not(#mm-scope) .mm-toy{position:absolute;left:-22px;top:-22px;width:44px;height:44px;perspective:150px}
+.musicmap-root:not(#mm-scope) .mm-toy svg{display:block;overflow:visible}
+.musicmap-root:not(#mm-scope) .mm-toyshade{position:absolute;left:0;top:0;opacity:.26;transform:translate(4px,6px)}
+.musicmap-root:not(#mm-scope) .mm-rock{position:relative;width:44px;height:44px;transform-style:preserve-3d}
+.musicmap-root:not(#mm-scope) .mm-rock svg{position:absolute;left:0;top:0}
+.musicmap-root:not(#mm-scope) .mm-rock .l0{transform:translateZ(-7px)}
+.musicmap-root:not(#mm-scope) .mm-rock .l1{transform:translateZ(-3.5px)}
+.musicmap-root:not(#mm-scope) .mm-rock .l3{transform:translateZ(5px)}
+.musicmap-root:not(#mm-scope) .mm-wake{opacity:0;transition:opacity .4s}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-wake{opacity:1}
+.musicmap-root:not(#mm-scope) .mm-travel .mm-turn{transition:transform .4s}
+.musicmap-root:not(#mm-scope) .mm-fly .mm-turn{transition:none}
+.musicmap-root:not(#mm-scope) .mm-travel>.mm-pop{transition:translate .4s}
+.musicmap-root:not(#mm-scope) .mm-beside>.mm-pop{translate:40px -14px}
+.musicmap-root:not(#mm-scope) .mm-rock{--lean:34deg}
+.musicmap-root:not(#mm-scope) .mm-toyboat .mm-rock{animation:mmSway 3.84s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-toycar .mm-rock{animation:mmRockCar 1.92s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-toyboat .mm-rock{animation:mmRockBoat 1.92s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-toycar .mm-rock{animation:mmRumble .32s ease-in-out infinite}
+@keyframes mmRockCar{0%,50%,100%{transform:scale(1.04,.95)}25%,75%{transform:scale(1.04,.95)}
+12.5%{transform:translateX(1.5px) scale(1.13) rotateY(13deg) rotate(4deg)}37.5%{transform:translateX(1.5px) scale(1.09) rotateY(9deg) rotate(3deg)}
+62.5%{transform:translateX(-1.5px) scale(1.13) rotateY(-13deg) rotate(-4deg)}87.5%{transform:translateX(-1.5px) scale(1.09) rotateY(-9deg) rotate(-3deg)}}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-shade-car{animation:mmHopShade .48s ease-in-out infinite}
+@keyframes mmHopShade{50%{transform:translate(8px,12px);opacity:.18}}
+@keyframes mmRockBoat{0%,50%,100%{transform:rotateX(0)}25%{transform:rotateX(9deg) rotateY(var(--lean)) rotate(-7deg)}75%{transform:rotateX(-9deg) rotateY(calc(var(--lean)*-1)) rotate(7deg)}}
+@keyframes mmSway{0%,100%{transform:rotateY(-9deg)}50%{transform:rotateY(9deg)}}
+@keyframes mmRumble{50%{transform:scale(1.03) rotateY(5deg)}}
 .musicmap-root:not(#mm-scope) .mm-you{pointer-events:auto;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-car svg{transform-origin:50% 100%;animation:mmDance 1.92s infinite}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-boat svg{transform-origin:50% 85%;animation:mmRock 1.92s infinite}
+@keyframes mmDance{0%,12.5%,25%,37.5%,50%,62.5%,75%,100%{transform:none;animation-timing-function:ease-out}
+6%{transform:translateY(-5px) rotate(-7deg)}18.5%{transform:translateY(-5px) rotate(7deg)}31%{transform:translateY(-5px) rotate(-7deg)}43.5%{transform:translateY(-5px) rotate(7deg)}
+56%{transform:scale(1.1,.82)}68.5%{transform:scale(1.1,.82)}81%{transform:translateY(-10px) scale(.94,1.08)}90%{transform:scale(1.12,.8)}}
+@keyframes mmRock{0%,50%,100%{transform:none}12.5%,37.5%{transform:translateY(-2px) rotate(-8deg)}62.5%,87.5%{transform:translateY(-2px) rotate(8deg)}25%,75%{transform:translateY(1px)}}
 @keyframes mmBob{50%{transform:translateY(-1.5px)}}
-.musicmap-root:not(#mm-scope) .mm-plane{width:26px;height:26px;margin:-13px 0 0 -13px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
-.musicmap-root:not(#mm-scope) .mm-plane svg{display:block}
-.musicmap-root:not(#mm-scope) .mm-orbit{top:-24px;animation:mmOrbit 9s linear infinite}
-.musicmap-root:not(#mm-scope) .mm-orbit .mm-plane{left:36px;transform:rotate(180deg)}
-@keyframes mmOrbit{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .mm-orbit{animation:none}
-.musicmap-root:not(#mm-scope) .mm-driving .mm-car svg,.musicmap-root:not(#mm-scope) .mm-driving .mm-boat svg{animation:none}}
+.musicmap-root:not(#mm-scope) .mm-turn{position:absolute;left:0;top:0;transform:rotate(var(--hdg,0deg))}
+.musicmap-root:not(#mm-scope) .mm-plane{position:absolute;left:-22px;top:-22px;width:44px;height:44px;perspective:150px;transform:scale(calc(.85 + var(--alt,.5)*.25))}
+.musicmap-root:not(#mm-scope) .mm-plane svg{display:block;overflow:visible}
+.musicmap-root:not(#mm-scope) .mm-shade{position:absolute;left:0;top:0;opacity:.24;transform:translate(calc(var(--alt,.5)*16px),calc(var(--alt,.5)*24px))}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-fly .mm-bank{animation:mmBank 1.92s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-fly :is(.mm-loop,.mm-bank){position:relative;width:44px;height:44px;transform-style:preserve-3d}
+.musicmap-root:not(#mm-scope) .mm-bank svg{position:absolute;left:0;top:0;backface-visibility:hidden}
+.musicmap-root:not(#mm-scope) .mm-bank .mm-belly{transform:rotateY(180deg)}
+.musicmap-root:not(#mm-scope) .mm-bank .mm-side{transform:rotateY(90deg);backface-visibility:visible}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-fly .mm-loop{animation:mmRoll 15.36s linear infinite}
+@keyframes mmBank{0%,50%,100%{transform:rotateY(0)}25%{transform:rotateY(42deg)}75%{transform:rotateY(-42deg)}}
+@keyframes mmRoll{0%,87.5%{transform:scale(1) rotateY(0);animation-timing-function:ease-in}93.75%{transform:scale(1.25) rotateY(180deg);animation-timing-function:ease-out}100%{transform:scale(1) rotateY(360deg)}}
+.musicmap-root:not(#mm-scope) .mm-prop{transform-box:fill-box;transform-origin:50% 50%;animation:mmProp .16s steps(2) infinite}
+@keyframes mmProp{50%{transform:scaleX(.35)}}
+.musicmap-root:not(#mm-scope) .mm-trail{transform:rotate(var(--hdg,0deg))}
+.musicmap-root:not(#mm-scope) .mm-trail i{position:absolute;top:12px;width:5px;height:9px;border-radius:3px;background:#fff;box-shadow:0 0 2px rgba(20,35,31,.45);animation:mmTrail var(--life,3s) ease-out forwards}
+.musicmap-root:not(#mm-scope) .mm-trail i:first-child{left:-10px}
+.musicmap-root:not(#mm-scope) .mm-trail i:last-child{left:5px}
+@keyframes mmTrail{from{opacity:.95;transform:none}to{opacity:0;transform:scale(1.9,1.2)}}
+.musicmap-root:not(#mm-scope) .mm-cloud svg{filter:drop-shadow(0 4px 3px rgba(20,35,31,.22));animation:mmCloudIn .5s ease-out}
+.musicmap-root:not(#mm-scope) .mm-cloud.hit{animation:mmCloudDrift 7s linear forwards}
+.musicmap-root:not(#mm-scope) .mm-cloud.hit svg{animation:mmCloudHit .4s ease-out,mmCloudOut 2.5s 4s ease-in forwards}
+@keyframes mmCloudDrift{to{transform:translate(var(--dx,0),var(--dy,0))}}
+@keyframes mmCloudIn{from{opacity:0}}
+@keyframes mmCloudHit{35%{transform:translate(-50%,-50%) scale(1.14,1.06)}}
+@keyframes mmCloudOut{to{opacity:0}}
+.musicmap-root:not(#mm-scope) .mm-stamp{position:absolute;left:0;top:9px;width:max-content;max-width:104px;transform:translateX(-50%) rotate(var(--tilt,0deg));padding:4px 9px 5px;border:1.5px solid #f5e9bd;border-radius:6px;background:var(--ink2);color:#fff8e1;text-align:center;font-family:var(--sans);box-shadow:0 0 0 2px var(--tint),0 3px 6px 1px rgba(20,35,31,.4);animation:mmStamp .45s cubic-bezier(.2,1.5,.5,1) both}
+.musicmap-root:not(#mm-scope) .mm-stamp b{display:block;font-size:11px;line-height:1.15;letter-spacing:.4px;text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .mm-stamp small{display:block;margin-top:1px;font-size:8.5px;line-height:1.15;letter-spacing:.6px;text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .mm-stamp.s1{border-radius:999px;padding:5px 16px 6px}
+.musicmap-root:not(#mm-scope) .mm-stamp.s2{border-radius:14px 3px}
+.musicmap-root:not(#mm-scope) .mm-stamp.s3{border-style:dashed;border-radius:3px}
+.musicmap-root:not(#mm-scope) .mm-stamp.s4{border-radius:20px 20px 5px 5px}
+.musicmap-root:not(#mm-scope) .mm-stamp.s5{border-style:double;border-width:3px;border-radius:3px}
+.musicmap-root:not(#mm-scope) #passportBtn{padding-left:10px;padding-right:10px}
+.musicmap-root:not(#mm-scope) .passport-page{flex:1 1 auto;min-height:0;padding:16px 12px;border-radius:5px 5px 0 0;background:#f7efd6 repeating-radial-gradient(circle at 50% 120%,rgba(31,111,104,.09) 0 1px,transparent 1px 11px);color:#14231f;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:14px 8px;align-items:center;align-content:start;overflow-y:auto}
+.musicmap-root:not(#mm-scope) #geovibes-app #passportOverlay .passport-book{display:flex;flex-direction:column;max-width:480px;padding:16px;overflow:hidden;background:#1d2f52;border:1px solid #d9bd78;border-radius:12px;box-shadow:inset 0 0 0 4px #1d2f52,inset 0 0 0 5px rgba(217,189,120,.45),0 12px 34px rgba(0,0,0,.4);color:#ecd79c}
+.musicmap-root:not(#mm-scope) .passport-cover{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex:none}
+.musicmap-root:not(#mm-scope) .passport-cover>div{flex:1;min-width:0}
+.musicmap-root:not(#mm-scope) .passport-cover .modal-close{align-self:flex-start;color:#ecd79c}
+.musicmap-root:not(#mm-scope) .passport-crest{width:46px;height:46px;flex:none}
+.musicmap-root:not(#mm-scope) .passport-title{font:800 30px/1 var(--pixel);letter-spacing:3px;text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .passport-mrz{flex:none;padding:8px 10px;overflow:hidden;border-top:1px dashed rgba(20,35,31,.35);border-radius:0 0 5px 5px;background:#efe4c2;color:#14231f;font:600 11px/1.5 ui-monospace,Consolas,Menlo,monospace;letter-spacing:1px;white-space:pre}
+.musicmap-root:not(#mm-scope) .passport-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex:none}
+.musicmap-root:not(#mm-scope) .passport-save{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:1px solid #ecd79c;border-radius:6px;background:#ecd79c;color:#1d2f52;font:700 14px/1 var(--sans);cursor:pointer}
+.musicmap-root:not(#mm-scope) .passport-save:hover{background:#f7e8bd}
+.musicmap-root:not(#mm-scope) .passport-save[hidden]{display:none}
+.musicmap-root:not(#mm-scope) #passportOverlay.docked{display:block;inset:72px 16px 24px auto;width:344px;padding:0;background:none;pointer-events:none;z-index:4}
+.musicmap-root:not(#mm-scope) #geovibes-app #passportOverlay.docked .passport-book{max-height:100%;pointer-events:auto;animation:ppDock .35s ease-out}
+.musicmap-root:not(#mm-scope) #passportOverlay.docked .passport-page{grid-template-columns:repeat(2,1fr);gap:12px 6px;padding:14px 8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:has(#passportOverlay.docked) .leaflet-top.leaflet-left{right:366px}
+.musicmap-root:not(#mm-scope) #passportOverlay .pp-fly{position:absolute;z-index:2;margin:0;background:#f7efd6;pointer-events:none}
+@keyframes ppDock{from{transform:translateX(40px);opacity:0}}
+.musicmap-root:not(#mm-scope) .passport-page.empty{display:block;text-align:center;font-size:13px;line-height:1.6;padding:30px 20px}
+.musicmap-root:not(#mm-scope) .pp-stamp{justify-self:center;max-width:100%;box-sizing:border-box;padding:8px 12px 9px;border:2px solid var(--ink2);outline:1px solid var(--tint);outline-offset:-5px;border-radius:7px;color:var(--ink2);text-align:center;transform:rotate(var(--tilt,0deg));overflow-wrap:anywhere}
+.musicmap-root:not(#mm-scope) .pp-stamp.s1{border-radius:999px;padding:10px 22px 12px}
+.musicmap-root:not(#mm-scope) .pp-stamp.s2{border-radius:20px 4px}
+.musicmap-root:not(#mm-scope) .pp-stamp.s3{border-style:dashed;border-radius:3px}
+.musicmap-root:not(#mm-scope) .pp-stamp.s4{border-radius:40px 40px 6px 6px;padding-top:11px}
+.musicmap-root:not(#mm-scope) .pp-stamp.s5{border-style:double;border-width:5px;outline:0;border-radius:4px}
+.musicmap-root:not(#mm-scope) .mm-country{display:block;margin:0 auto 2px;fill:currentColor;stroke:currentColor;stroke-width:5;stroke-linejoin:round}
+.musicmap-root:not(#mm-scope) .mm-stamp .mm-country{width:24px;height:24px}
+.musicmap-root:not(#mm-scope) .pp-mark{margin-bottom:4px}
+.musicmap-root:not(#mm-scope) .pp-mark .mm-country{width:46px;height:46px;stroke:var(--tint);stroke-width:8}
+.musicmap-root:not(#mm-scope) .pp-stamp b{display:block;font-size:13px;line-height:1.2;letter-spacing:.5px;text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .pp-stamp small{display:block;font-size:10px;line-height:1.35;letter-spacing:.6px}
+.musicmap-root:not(#mm-scope) .pp-stamp small.cap{text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .pp-flag{width:38px;height:4px;margin:5px auto 4px;background:linear-gradient(90deg,var(--ink2) 50%,var(--tint) 50%)}
+.musicmap-root:not(#mm-scope) .pp-stamp time{display:block;font-size:11px;line-height:1.3;font-weight:600}
+.musicmap-root:not(#mm-scope) .passport-sum{margin-top:5px;min-height:15px;font-size:12px;color:#c9d2e2}
+.musicmap-root:not(#mm-scope) .passport-clear{padding:6px 2px;background:none;border:0;color:#c9d2e2;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+@keyframes mmStamp{from{opacity:0;transform:translateX(-50%) rotate(calc(var(--tilt,0deg) - 14deg)) scale(2.1)}}
+@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-bank,.mm-loop,.mm-prop,.mm-stamp){animation:none}
+.musicmap-root:not(#mm-scope) #geovibes-app #passportOverlay.docked .passport-book{animation:none}
+.musicmap-root:not(#mm-scope) .mm-pop,.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-rock,.mm-shade-car),.musicmap-root:not(#mm-scope) .mm-playing .mm-jet,.musicmap-root:not(#mm-scope) .mm-driving .mm-car svg,.musicmap-root:not(#mm-scope) .mm-driving .mm-boat svg{animation:none}
+.musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-vehicle svg{animation:none}}
 .musicmap-root:not(#mm-scope) .mm-marker{display:flex;align-items:center;justify-content:center;font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));cursor:pointer}
 .musicmap-root:not(#mm-scope) .mm-user-marker{width:22px;height:22px;border-radius:50%;background:#FFD700;border:3px solid #fff;box-shadow:0 0 0 3px rgba(255,215,0,.35),0 3px 8px rgba(0,0,0,.4)}
 .musicmap-root:not(#mm-scope) .mm-fx{position:relative;width:0;height:0;pointer-events:none}
@@ -536,6 +713,11 @@
 .musicmap-root:not(#mm-scope) .mm-puff svg{animation:mmPuff 1s steps(5) forwards}
 @keyframes mmPuff{from{opacity:.85;transform:translate(-50%,-50%) scale(.6)}to{opacity:0;transform:translate(-50%,-150%) scale(1.4)}}
 .musicmap-root:not(#mm-scope) .mm-boom svg{animation:mmBoom .6s steps(4) forwards}
+.musicmap-root:not(#mm-scope) .mm-fire{opacity:0;animation:mmBurn 10s .35s forwards}
+.musicmap-root:not(#mm-scope) .mm-fire svg{transform:translate(-50%,-85%);animation:mmFlicker .36s steps(1) infinite}
+.musicmap-root:not(#mm-scope) .mm-fire svg+svg{animation-delay:-.18s}
+@keyframes mmBurn{0%,80%{opacity:1}100%{opacity:0}}
+@keyframes mmFlicker{0%{visibility:visible}50%,100%{visibility:hidden}}
 @keyframes mmBoom{from{opacity:1;transform:translate(-50%,-50%) scale(.4)}to{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
 .musicmap-root:not(#mm-scope) #privacyModalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:600;display:none;align-items:center;justify-content:center;padding:16px}
 .musicmap-root:not(#mm-scope) #privacyModalOverlay.open{display:flex}
@@ -747,6 +929,7 @@
 .musicmap-root:not(#mm-scope) .local-item-sub{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .musicmap-root:not(#mm-scope) .settings-inline{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--text)}
 .musicmap-root:not(#mm-scope) .credits-intro{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.musicmap-root:not(#mm-scope) .credits-intro a{color:inherit;text-decoration:underline}
 .musicmap-root:not(#mm-scope) .credits-list{display:grid;grid-template-columns:1fr;gap:6px}
 .musicmap-root:not(#mm-scope) .credit{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none}
 .musicmap-root:not(#mm-scope) .credit:hover{border-color:var(--border2)}
@@ -910,8 +1093,9 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-btn{border-radius:6px;border:1px solid var(--ink);background:#f4f7f5;color:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 3px 0 #7f9f94;min-height:50px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .hero-btn:hover{background:#fff;transform:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectBtn.tracking{background:#17693a;color:#fff;border-color:#0d4022}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectLabel{font-size:19px;font-weight:800;line-height:1;letter-spacing:.3px!important}
-.musicmap-root:not(#mm-scope) #geovibes-app.mode-local #heroDetectSub{font-size:13px!important;line-height:1.1;opacity:.8!important;font-weight:500}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-btns .hero-btn-text>:first-child{font-size:19px;font-weight:800;line-height:1;letter-spacing:.3px!important}
+@media (max-width:480px){.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-btns .hero-btn-text>:first-child{font-size:17px;white-space:nowrap}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-btns .hero-btn-sub{font-size:13px!important;line-height:1.1;opacity:.8!important;font-weight:500}
 .musicmap-root:not(#mm-scope) .world-dial{width:100%;height:132px;position:relative;border-radius:4px;background:#12332f;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;
   box-shadow:0 0 0 2px #14231f,0 0 0 5px #d6e8e1;margin:4px 0 8px;touch-action:pan-x pan-y}
 .musicmap-root:not(#mm-scope) .world-dial::-webkit-scrollbar{display:none}
@@ -996,3 +1180,67 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local #footerVersion{font-size:14px!important}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .app-footer div{color:var(--muted)!important}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .app-footer a{color:var(--accent2)!important}
+.musicmap-root:not(#mm-scope) #leafletMap{isolation:isolate}
+.musicmap-root:not(#mm-scope) .leaflet-marker-icon.mm-tucked{visibility:hidden;pointer-events:none!important}
+.musicmap-root:not(#mm-scope) .mm-more{position:absolute;right:-9px;bottom:-9px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;border:1.5px solid #fff;background:#14231f;color:#fff;font:700 11px/17px var(--sans,sans-serif);text-align:center;pointer-events:auto;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mm-marker{position:relative}
+.musicmap-root:not(#mm-scope) #biomeToast:not(.show) #biomeToastInner{box-shadow:none}
+.musicmap-root:not(#mm-scope) .hero-full-btn{right:52px!important;display:flex;align-items:center;justify-content:center}
+.musicmap-root:not(#mm-scope) .map-head-btns{display:flex;gap:8px;align-items:center}
+.musicmap-root:not(#mm-scope) .mapview-bar{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-full.mm-full{position:fixed;inset:0;z-index:100000;width:100%;max-width:none;height:100%;margin:0;border-radius:0;overflow:hidden auto;box-shadow:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-full>*{flex-shrink:0}
+@media (max-height:640px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-full.mm-wide #heroBanner{min-height:0;height:calc(100vh - 40px)}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-full.mm-wide{justify-content:center;grid-template-columns:minmax(380px,430px) minmax(0,1180px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mm-full{display:block;overflow:hidden;padding:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(#heroBanner,#mainContent,#travelDeck){display:contents!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #heroBanner::before,.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #heroBanner::after{display:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.mode-switch,.app-footer,.tab-bar,.map-hint,.map-legend,.hero-divider,.world-dial,#mapSection>.section-header),.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #heroBanner>:not(.hero-player,.hero-biome-row,.local-row),.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #mainContent>:not(#travelDeck),.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #travelDeck>:not(#mapSection){display:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #mapSection{position:absolute;inset:0;margin:0;padding:0;border:0;background:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #mapBody{height:100%}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #leafletMap{width:100%;height:100%!important;border:0;border-radius:0;isolation:isolate}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .leaflet-top.leaflet-left{left:auto;right:6px;top:62px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-player,.hero-biome-row,.local-row,.map-search,.map-search-results,.mapview-bar){position:absolute;z-index:3;margin:0;box-sizing:border-box;transition:opacity .5s}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{left:16px;bottom:24px;width:min(380px,calc(100% - 32px));max-width:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-packs .hero-player,.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-packs .hero-biome-row{background:rgba(16,16,34,.9)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-biome-row,.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-row{left:16px;top:16px;right:auto;width:auto;max-width:min(380px,calc(100% - 32px));padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-local .local-row{background:#e6efea;border-color:var(--ink);border-radius:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-pin-actions>:not(.travel-btn,#passportBtn){display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mapview-bar{display:flex;gap:8px;top:16px;right:16px}
+.musicmap-root:not(#mm-scope) .mapview-bar button{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(16,16,34,.9);color:#fff;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mapview-bar button:hover{background:#2b2b52}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mapview-bar button{border-radius:6px;border-color:var(--ink);background:#f4f7f5;color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mapview-bar button:hover{background:#fff}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search{top:16px;left:50%;width:min(340px,30vw);transform:translateX(-50%)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search-results{top:66px;left:50%;width:min(340px,90vw);transform:translateX(-50%);max-height:50vh;overflow-y:auto}
+@media (max-width:1000px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search{left:16px;right:16px;width:auto;transform:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-biome-row,.local-row){top:70px;max-width:calc(100% - 88px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mapview-bar{top:70px;flex-direction:column}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .leaflet-top.leaflet-left{top:262px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{left:12px;bottom:22px;width:min(380px,calc(100% - 24px))}}
+@media (max-height:500px) and (orientation:landscape){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview{--side:clamp(230px,38vw,340px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #heroBanner{display:flex!important;flex-direction:column;position:absolute!important;inset:0 auto auto 0!important;z-index:3;width:var(--side);height:100%!important;max-height:none!important;min-height:0;margin:0!important;padding:8px!important;gap:8px;box-sizing:border-box;border:0;border-right:1px solid var(--border,rgba(255,255,255,.14));border-radius:0!important;box-shadow:none;overflow:hidden auto;scrollbar-width:thin}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-local #heroBanner{border-right-color:var(--ink)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #mapSection{left:var(--side)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-biome-row,.local-row,.hero-player){position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;max-width:none;flex:none;padding:8px 12px;box-shadow:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{margin-top:auto}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-place{font-size:22px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-place span{-webkit-line-clamp:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-biome-row{gap:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-biome-emoji{font-size:24px;line-height:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-panel{margin-top:6px;padding:6px;gap:4px;font-size:11px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-ctls{flex-wrap:nowrap;gap:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-set{flex-wrap:nowrap;gap:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-set label>span{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-set select{max-width:120px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .travel-ctl{min-height:32px;padding:3px 7px;gap:4px;white-space:nowrap}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-packs .travel-ctl{padding:3px 4px;font-size:7px;letter-spacing:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search{top:8px;left:8px;right:56px;width:auto;transform:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search-results{top:58px;left:8px;right:56px;width:auto;transform:none;max-height:calc(100% - 70px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mapview-bar{top:8px;right:8px;flex-direction:column;gap:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .leaflet-top.leaflet-left{top:auto;bottom:18px;right:0}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle,.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle #leafletMap{cursor:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.map-search,.mapview-bar,.leaflet-control-zoom){opacity:0;pointer-events:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.hero-controls,.cast-wrap,.travel-ctls,.travel-set,.travel-actions,.local-pin-actions,.loc-status){display:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .hero-progress{margin-bottom:0}
+.musicmap-root:not(#mm-scope) .leaflet-control-zoom{transition:opacity .5s}

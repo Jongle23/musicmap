@@ -139,7 +139,7 @@ class MusicMap_Admin_Data {
 
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 20 );
-		foreach ( array( 'delete_packs', 'purge_packs', 'clear_cache', 'clear_rate', 'migrate_files', 'delete_files' ) as $a ) {
+		foreach ( array( 'delete_packs', 'purge_packs', 'clear_cache', 'clear_rate', 'migrate_files', 'delete_files', 'forget_popular' ) as $a ) {
 			add_action( 'admin_post_musicmap_' . $a, array( __CLASS__, 'handle_' . $a ) );
 		}
 	}
@@ -211,6 +211,14 @@ class MusicMap_Admin_Data {
 		self::done( 'rate', sprintf( _n( 'Cleared %d rate-limit record.', 'Cleared %d rate-limit records.', $n, 'musicmap' ), $n ) );
 	}
 
+	public static function handle_forget_popular() {
+		self::guard( 'musicmap_forget_popular' );
+		$kind = isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : '';
+		$item = isset( $_POST['item'] ) ? sanitize_text_field( wp_unslash( $_POST['item'] ) ) : '';
+		MusicMap_Popular::forget( $kind, $item );
+		self::done( 'popular', __( 'Removed from the counts.', 'musicmap' ) );
+	}
+
 	public static function handle_migrate_files() {
 		self::guard( 'musicmap_migrate_files' );
 		$n = MusicMap_Store::migrate_legacy_files();
@@ -236,6 +244,7 @@ class MusicMap_Admin_Data {
 			'packs'  => __( 'Share codes', 'musicmap' ) . ' (' . MusicMap_Store::count( 'packs' ) . ')',
 			'cache'  => __( 'Cache', 'musicmap' ) . ' (' . MusicMap_Store::count( 'cache' ) . ')',
 			'rate'   => __( 'Rate limits', 'musicmap' ) . ' (' . MusicMap_Store::count( 'rate' ) . ')',
+			'popular' => __( 'Popular', 'musicmap' ) . ' (' . MusicMap_Store::count( 'popular' ) . ')',
 			'legacy' => __( 'Old snippet files', 'musicmap' ) . ' (' . MusicMap_Store::legacy_file_count() . ')',
 		);
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'packs'; // phpcs:ignore WordPress.Security.NonceVerification
@@ -361,6 +370,22 @@ class MusicMap_Admin_Data {
 		echo '<table class="widefat striped" style="max-width:700px"><thead><tr><th>' . esc_html__( 'Action', 'musicmap' ) . '</th><th>' . esc_html__( 'Visitors', 'musicmap' ) . '</th><th>' . esc_html__( 'Hits', 'musicmap' ) . '</th><th>' . esc_html__( 'Latest window', 'musicmap' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			echo '<tr><td><code>' . esc_html( $r['action'] ) . '</code></td><td>' . (int) $r['visitors'] . '</td><td>' . (int) $r['hits'] . '</td><td>' . esc_html( wp_date( 'Y-m-d H:i', (int) $r['latest'] ) ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	private static function render_popular() {
+		echo '<p>' . esc_html__( 'What people save and share in Local Listening, counted anonymously per week and kept for 12 weeks. Items counted at least twice show in the app as Popular on MusicMap.', 'musicmap' ) . '</p>';
+		self::post_button( 'forget_popular', __( 'Clear all counts', 'musicmap' ), array(), __( 'Delete every count and start over?', 'musicmap' ) );
+		echo '<table class="widefat striped" style="max-width:800px"><thead><tr><th>' . esc_html__( 'Kind', 'musicmap' ) . '</th><th>' . esc_html__( 'Item', 'musicmap' ) . '</th><th>' . esc_html__( 'Count', 'musicmap' ) . '</th><th></th></tr></thead><tbody>';
+		foreach ( array( 'song', 'artist', 'station' ) as $kind ) {
+			foreach ( MusicMap_Popular::top( $kind, 50, 1 ) as $r ) {
+				$l    = (array) json_decode( $r['label'], true );
+				$name = 'song' === $kind ? ( $l['title'] ?? '' ) . ' — ' . ( $l['artist'] ?? '' ) : ( $l['name'] ?? $r['item'] );
+				echo '<tr><td>' . esc_html( $kind ) . '</td><td>' . esc_html( $name ) . '</td><td>' . (int) $r['hits'] . '</td><td>';
+				self::post_button( 'forget_popular', __( 'Remove', 'musicmap' ), array( 'kind' => $kind, 'item' => $r['item'] ) );
+				echo '</td></tr>';
+			}
 		}
 		echo '</tbody></table>';
 	}

@@ -25,6 +25,8 @@ window.mmLog=[];
 // Emoji are reserved for pack + biome identity, not used here.
 // ═══════════════════════════════════════════
 const ICONS = {
+  maximize:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  minimize:'<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
   more:       '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
   plus:       '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
   x:          '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
@@ -1300,7 +1302,7 @@ let progressTimer=null, progressSeconds=0, lastLat=null, lastLon=null;
 // ── TRACKING STATE ──
 let trackingActive=false, trackingTimer=null, lastPollLat=null, lastPollLon=null;
 let leafletMap=null, userMarker=null, customPinMarkers=[], radiusCircles=[];
-let carMoving=false, carSmokeTimer=null, carMarkerMode=null, carDir='e', carTravelRaf=null, carOnTheMove=false; // the live-location car (Biome Beats only)
+let carMoving=false, carSmokeTimer=null, userIconLook='', liveKind='car', liveHdg=90, carDir='e', carTravelRaf=null, carOnTheMove=false; // the live-location vehicle
 const MOVE_THRESHOLD=50;    // metres — considered "driving" if exceeded
 const POLL_FAST=30000;      // 30s when moving fast
 const POLL_SLOW=180000;     // 3min when stationary
@@ -1459,13 +1461,14 @@ async function scReadLink(link){
 }
 async function miAddSoundCloud(link){
   const status=document.getElementById('miUrlStatus');
-  if(miVideos.find(v=>v.type==='soundcloud'&&v.url===link.url)){ status.textContent='Already added'; return; }
+  if(miVideos.find(v=>v.type==='soundcloud'&&v.url===link.url)){ status.textContent='That one is already added.'; document.getElementById('miUrlInput').value=''; return; }
   busyText(status,'Reading SoundCloud '+(link.kind==='set'?'playlist':'track')+'…'); status.className='url-status';
+  const into=miVideos;
   try{
     const got=await scReadLink(link);
+    if(into!==miVideos) return;
     miVideos.push({type:'soundcloud', kind:link.kind, url:link.url, title:String(got.title).slice(0,80), tracks:got.tracks, previews:got.previews});
-    const nameEl=document.getElementById('miPackName');
-    if(!nameEl.value.trim()) nameEl.value=String(got.title).slice(0,32);
+    miFillName(got.title);
     document.getElementById('miUrlInput').value='';
     status.textContent='✓ Added '+got.tracks.length+' song'+(got.tracks.length!==1?'s':'')+' from SoundCloud'
       +(got.previews?'. Note: '+got.previews+' of them only play a 30-second preview (SoundCloud Go+).':'');
@@ -1536,6 +1539,8 @@ const TOUR=[
   {title:'Listen to World', target:'#heroDetectBtn',
     text:'Tap this and MusicMap follows you, changing the music as you move. It only asks for your location when you tap it.',
     enter:async()=>{ switchTab('player'); }},
+  {title:'Traverse', target:'#heroTravelBtn',
+    text:'Prefer to wander? Traverse takes you somewhere new every few songs, by car, boat or plane. You choose how long to stay and how far to go. Tap it again to stop.'},
   {title:'Local Listening', target:'#modeBtnLocal',
     text:'The second mode is a radio for the whole world: hits, local artists and live stations from wherever it’s tuned. Tap a city on the dial to listen there. Tap Next to take a look.'},
   {title:'Popular', target:'#localList',
@@ -1763,15 +1768,77 @@ function fitWideLayout(){
 if(window.ResizeObserver){ const app=document.getElementById('geovibes-app'); if(app) new ResizeObserver(fitWideLayout).observe(app); }
 window.addEventListener('resize',fitWideLayout);
 
+// ── FULL SCREEN ── 'app': everything, without the site around it. 'map': the map fills the screen with the player
+// floating over it; leave it alone for a few seconds and only the map, the place and the track stay (the idle view).
+// Nothing moves in the page, only its styles change, so the music and video carry on.
+let fullKind='', fullFrom='', fullIdleTimer=0, fullWake=null, fullScrollY=0, fullSwallow=false;
+function setFull(kind){
+  const app=document.getElementById('geovibes-app'); if(!app||kind===fullKind) return;
+  if(!fullKind) fullScrollY=window.scrollY;
+  if(kind==='map'){ fullFrom=fullKind; switchTab('player'); if(!mapShown()) setMapShown(true); }
+  const was=fullKind; fullKind=kind;
+  app.classList.toggle('mm-full',!!kind); app.classList.toggle('mm-mapview',kind==='map'); app.classList.remove('mm-idle');
+  // set here, not in the styles: the plugin's styles only reach inside the app, and this is the page around it
+  if(kind) document.documentElement.style.setProperty('overflow','hidden','important'); else document.documentElement.style.removeProperty('overflow');
+  const b=document.getElementById('appFullBtn'), label=kind?'Leave full screen':'Full screen';
+  if(b){ b.innerHTML=ic(kind?'minimize':'maximize','ic-sm'); b.title=label; b.setAttribute('aria-label',label); }
+  if(kind&&!document.fullscreenElement) app.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); // iPhones don't have it: the app fills the page instead
+  if(!kind&&document.fullscreenElement===app) document.exitFullscreen().catch(()=>{});
+  document.getElementById('heroBanner').scrollTop=0;
+  if(!kind) window.scrollTo(0,fullScrollY);
+  document.getElementById('passportOverlay')?.classList.remove('docked');
+  fitWideLayout(); refreshMap(); fullIdle(); fullKeepAwake();
+  document.getElementById(kind==='map'?'mapViewExit':was==='map'?'mapFullBtn':'appFullBtn')?.focus({preventScroll:true});
+}
+function toggleFull(){ setFull(fullKind?'':'app'); }
+function closeMapView(){ setFull(fullFrom); }
+function fullIdle(){ // something was touched: show the controls, and start counting again
+  const app=document.getElementById('geovibes-app');
+  clearTimeout(fullIdleTimer); app.classList.remove('mm-idle');
+  if(fullKind!=='map') return;
+  fullIdleTimer=setTimeout(()=>{
+    const busy=app.querySelector('.modal-overlay.open,.leaflet-popup,#mapSearchResults:not([hidden]),.dislike-menu,#castMenu:not([hidden])')||document.activeElement?.matches?.('input,select,textarea')||tourAt>=0;
+    if(busy) fullIdle(); else app.classList.add('mm-idle');
+  },5000);
+}
+async function fullKeepAwake(){ // the screen stays on while the map view is up
+  try{
+    if(fullKind==='map'&&!document.hidden){ if(!fullWake&&navigator.wakeLock){ const w=await navigator.wakeLock.request('screen'); w.addEventListener('release',()=>{ if(fullWake===w) fullWake=null; }); if(fullKind==='map') fullWake=w; else w.release(); } }
+    else if(fullWake){ const w=fullWake; fullWake=null; await w.release(); }
+  }catch(e){}
+}
+function mapViewCenter(){
+  const at=appMode==='local'?localPoint:travelHere();
+  if(at) travelFocus(at);
+}
+(()=>{
+  const app=document.getElementById('geovibes-app'); if(!app) return;
+  let mx=-1,my=-1;
+  app.addEventListener('pointermove',e=>{ if(fullKind!=='map'||(e.screenX===mx&&e.screenY===my)) return; mx=e.screenX; my=e.screenY; fullIdle(); },{passive:true});
+  // waking the idle view with a tap shouldn't also move your pin
+  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer'); fullIdle(); },true);
+  app.addEventListener('click',e=>{ if(fullSwallow){ fullSwallow=false; e.stopPropagation(); e.preventDefault(); } },true);
+  app.addEventListener('wheel',()=>{ if(fullKind==='map') fullIdle(); },{passive:true});
+  document.addEventListener('keydown',e=>{
+    if(!fullKind) return; fullIdle();
+    if(e.key==='Escape'&&document.getElementById('passportOverlay')?.classList.contains('docked')){ closePassport(); return; }
+    if(e.key==='Escape'&&!document.fullscreenElement&&!app.querySelector('.modal-overlay.open')&&tourAt<0) fullKind==='map'?closeMapView():setFull('');
+  },true);
+  let real=false; // (leaving the video's own full screen isn't leaving ours)
+  document.addEventListener('fullscreenchange',()=>{ if(document.fullscreenElement===app) real=true; else if(!document.fullscreenElement&&real){ real=false; if(fullKind) setFull(''); } }); // Esc, or the browser's own button
+  document.addEventListener('visibilitychange',fullKeepAwake);
+})();
+
 // ── LOCATION CHIMES ──
 // A soft ping when a new place is noticed, and a gentle two-note chime when the music switches to it.
 // Made with Web Audio (no sound files). Browsers only allow sound after a tap, so the first tap unlocks it.
 let chimeCtx=null;
 function chimesOn(){ return gs('locationChimes',true)!==false; }
 function unlockChimes(){
-  try{ chimeCtx=chimeCtx||new (window.AudioContext||window.webkitAudioContext)(); if(chimeCtx.state==='suspended') chimeCtx.resume(); }catch(e){}
+  try{ chimeCtx=chimeCtx||new (window.AudioContext||window.webkitAudioContext)(); if(chimeCtx.state!=='running') chimeCtx.resume().catch(()=>{}); }catch(e){}
 }
-document.addEventListener('pointerdown',unlockChimes,{once:true,capture:true});
+// Phones only allow sound from the moment a finger lifts, and may switch it off again (a call, the lock screen), so every tap checks
+['pointerdown','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(chimeCtx?.state!=='running') unlockChimes(); },{capture:true,passive:true}));
 function chime(kind){ // 'notice' | 'switch'
   if(!chimesOn()||!chimeCtx) return;
   try{
@@ -1863,67 +1930,104 @@ function buildModeSound(ctx,out,mode,t0){
 function setModeSound(on){ ss('modeSound',!!on); if(on) modeSound(appMode); }
 function pickMode(mode){ if(mode===appMode) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
 
-// ── CAR (the live-location marker, Biome Beats only — Local Listening keeps the plain dot) ──
+// ── YOUR VEHICLE WHILE LIVE LOCATION IS ON ── a car, a boat on the water, or a plane for a very long jump
 // Parked until your real position moves; then it drives there, puffing exhaust for as long as you're on the move.
 function setCarMotion(moving){
-  if(!userMarker||!carMarkerMode) moving=false;
+  if(!userMarker) moving=false;
   userMarker?.getElement()?.querySelector('.mm-you')?.classList.toggle('mm-driving',moving);
   if(moving===carMoving) return;
   carMoving=moving;
-  if(carMarkerMode) travelSound('car',moving?'start':'stop');
+  if(userMarker) travelSound(liveKind,moving?'start':'stop');
   clearInterval(carSmokeTimer); carSmokeTimer=null;
   if(moving) carSmokeTimer=setInterval(()=>{
-    const p=userMarker?.getLatLng(); if(!p) return;
+    const p=userMarker?.getLatLng(); if(!p||liveKind==='plane') return;
     vehiclePuff(p,carDir,2);
     // Easter egg: driving through buildings and busy streets sometimes sets off a tiny explosion. No sound.
-    if(['city','town','shopping'].includes(currentLocId)&&Math.random()<0.15) mapFx(p,Math.random()*60-30,Math.random()*60-40,'mm-boom',FX_PIX.boom,2,650);
+    if(liveKind==='car'&&(appMode==='local'||['city','town','shopping'].includes(currentLocId))&&Math.random()<0.15) carBoom(p,2);
   },1500);
 }
 // A short-lived pixel drawing on the map, dx/dy screen pixels from a spot
 const FX_PIX={
   puff:['.SSS..','SSSSS.','SSPSSS','.SSSS.','..SS..'],
+  fire:[['...O....','...OO...','.O.OYO..','.OOYYO.O','OOYYYOOO','OYYWYYYO','OYWWWWYO','.OYWWYO.'],
+    ['....O...','..O.O...','..OYOO..','O.OYYOO.','OOOYYYOO','OYYYWYYO','OYWWWWYO','.OYWWYO.']],
+  splash:['..B...B..','B...B...B','.B.BWB.B.','..BWWWB..','.BWWWWWB.'],
   boom:['O...O...O','.O.OYO.O.','..OYYYO..','.OYYWYYO.','OYYWWWYYO','.OYYWYYO.','..OYYYO..','.O.OYO.O.','O...O...O']
 };
+// Local Listening's versions: printed-tin smoke, a comic-book burst and a little fire
+const FX_TOY={
+  splash:['<svg viewBox="0 0 60 60" width="60" height="60"><circle cx="30" cy="30" r="19" fill="none" stroke="#fffdf4" stroke-width="4"/><circle cx="30" cy="30" r="19" fill="none" stroke="#27456b" stroke-width="1.200" stroke-dasharray="7 5"/>'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+' 30 30)" d="M30 1.500c2.200 3 3 4.600 3 6.200a3 3 0 0 1-6 0c0-1.600.8-3.200 3-6.200z" fill="#a9cbd6" stroke="#14231f" stroke-width="1.200"/>').join('')+'</svg>'],
+  puff:['<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 18a5 5 0 0 1-.5-9.500A6 6 0 0 1 17 7.500a5.300 5.300 0 0 1 1 10.500z" fill="#fffdf4" stroke="#8fa39d" stroke-width="1.500"/></svg>'],
+  boom:['<svg viewBox="0 0 60 60" width="54" height="54"><path d="M30 2l5.500 13L48 7l-3 14 14 1-11 9 10 10-14-.5 2 14-11.500-8.500L29 58l-6-12.500L10 53l4-13.500L1 37l11.500-8L4 17.500l13.500 1.500L17 5.500l9 9z" fill="#c8381c" stroke="#14231f" stroke-width="1.800" stroke-linejoin="round"/><path d="M30 13l3.500 9 8-4-2 9 8.500 2.500-8 4.500 4 8-9-2-3 9-4.500-8-8 4 2-9-9-2.500 8-4.500-4.500-7.500 9 1.500z" fill="#f2b705"/><circle cx="30" cy="30" r="6.500" fill="#fffdf4"/></svg>'],
+  fire:[0,1].map(f=>'<svg viewBox="0 0 24 28" width="24" height="28"><g'+(f?' transform="matrix(-1 0 0 1 24 0)"':'')+'><path d="M12 1c1 5 8 8 8 16a8 8 0 0 1-16 1c0-4 2.500-5 3-9 2 1 2.500 2.500 2.500 4C12 10 12.500 6 12 1z" fill="#c8381c" stroke="#14231f" stroke-width="1.400" stroke-linejoin="round"/><path d="M12.500 12c.5 3 3.800 4 3.800 7.500a4.200 4.200 0 0 1-8.400.3c0-2.300 1.600-2.800 2-4.800 1 .5 1.300 1.200 1.500 2 1-1.300 1.300-3 1.100-5z" fill="#f2b705"/></g></svg>')
+};
 function mapFx(at,dx,dy,cls,rows,px,ms){
+  const toy=appMode==='local'?(rows===FX_PIX.splash?FX_TOY.splash:FX_TOY[cls.slice(3)]):null;
+  if(appMode==='local'&&!toy) return;
   if(!leafletMap||typeof L==='undefined'||document.hidden||!mapShown()||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const ll=leafletMap.layerPointToLatLng(leafletMap.latLngToLayerPoint(at).add([dx,dy]));
-  const m=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="mm-fx '+cls+'">'+travelPixelSvg(rows,px)+'</div>'}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(leafletMap);
+  const m=L.marker(ll,{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="mm-fx '+cls+'">'+(toy||(Array.isArray(rows[0])?rows:[rows]).map(f=>travelPixelSvg(f,px))).join('')+'</div>'}),interactive:false,keyboard:false,zIndexOffset:cls==='mm-boom'?3000:900}).addTo(leafletMap);
   setTimeout(()=>m.remove(),ms);
 }
 function vehiclePuff(at,dir,px){ // behind the vehicle, whichever way it faces
   const [dx,dy]={e:[-9,-2],w:[9,-2],n:[4,1],s:[-4,-11]}[dir]||[-9,-2];
   mapFx(at,dx*px,dy*px,'mm-puff',FX_PIX.puff,px,1000);
 }
+function rideTrail(t,odds){ // smoke behind a car or boat on its way; a car drives straight through whatever's in the way
+  const now=Date.now(); if(t.vehicle==='plane'||!travelMarker||now-(t.puffAt||t.start)<(t===rideHop?500:1200)) return;
+  t.puffAt=now; const p=travelMarker.getLatLng(); vehiclePuff(p,/^[ewns]$/.test(travelDir)?travelDir:'e',3);
+  if(t.vehicle!=='boat'&&Math.random()<odds) carBoom(p,3);
+}
+function carBoom(at,px){ // a tiny explosion right on the route: over the car, then a fire in its place as it drives on
+  mapFx(at,0,0,'mm-fire',FX_PIX.fire,px,10400);
+  mapFx(at,0,0,'mm-boom',FX_PIX.boom,px,650);
+}
 // Screen direction of travel: the nearest of right, left, up and down
-function mapDir(from,to){
+function mapDir(from,to,eight){ // eight: the plane also has diagonals
   const a=leafletMap.latLngToLayerPoint(from), b=leafletMap.latLngToLayerPoint(to), dx=b.x-a.x, dy=b.y-a.y;
+  if(eight) return dir8(Math.atan2(dx,-dy)*180/Math.PI);
   return Math.abs(dx)>=Math.abs(dy)?(dx<0?'w':'e'):(dy<0?'n':'s');
 }
+const dir8=deg=>['n','ne','e','se','s','sw','w','nw'][Math.round(((deg%360)+360)%360/45)%8];
+function mapHeading(from,to){ const a=leafletMap.latLngToLayerPoint(from), b=leafletMap.latLngToLayerPoint(to); return Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI; }
+const turnTo=(was,to)=>was+(((to-was)%360+540)%360)-180; // the short way round
+const sideways=(kind,dir)=>kind==='boat'&&!/^[ew]$/.test(dir)?'e':dir; // the pixel boat is only drawn from the side
 function carSoundOn(){ return gs('carSound',true)!==false; }
 function setCarSound(on){ ss('carSound',!!on); if(on) travelSound('car','start'); }
-// One brief, quiet sound as a vehicle sets off ('start') or arrives ('stop'). Synthesized; never loops.
+// One brief sound as a vehicle sets off ('start') or arrives ('stop'). Synthesized; never loops.
+// Loud enough to hear over the music, and with plenty above 500 Hz: phone speakers can't play a low rumble.
 function travelSound(kind,phase){
-  if(!carSoundOn()||!chimeCtx) return; // the first tap anywhere unlocks sound (see unlockChimes)
+  if(!carSoundOn()) return;
+  unlockChimes(); if(!chimeCtx) return;
   try{
-    const ctx=chimeCtx; if(ctx.state==='suspended') ctx.resume();
-    const t0=ctx.currentTime+0.02, up=phase==='start';
-    const tone=(type,f0,f1,at,len,vol,cutoff)=>{
-      const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter();
-      o.type=type; lp.type='lowpass'; lp.frequency.value=cutoff;
-      o.frequency.setValueAtTime(f0,t0+at); o.frequency.exponentialRampToValueAtTime(f1,t0+at+len);
-      g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(vol,t0+at+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+len);
-      o.connect(lp); lp.connect(g); g.connect(ctx.destination); o.start(t0+at); o.stop(t0+at+len+0.02);
-    };
-    if(kind==='plane'){
-      // propeller: quick pulses that speed up on the way out and slow down on the way in
-      let at=0; const n=12;
-      for(let i=0;i<n;i++){ const k=up?i/(n-1):1-i/(n-1); tone('sawtooth',80+k*70,70+k*60,at,0.07,0.035,600); at+=0.1-k*0.05; }
-      if(!up){ tone('sine',880,880,at,0.35,0.03,3000); tone('sine',660,660,at+0.16,0.45,0.03,3000); } // cabin bell
-    } else if(kind==='boat'){
-      if(up){ tone('square',165,160,0,0.14,0.035,700); tone('square',165,155,0.2,0.28,0.035,700); } // toot-toot
-      else tone('square',165,120,0,0.32,0.035,600);
-    } else tone('sawtooth',up?90:260,up?260:70,0,0.26,0.05,1200);
+    const ctx=chimeCtx, out=ctx.createDynamicsCompressor(); out.connect(ctx.destination); // evens out the peaks
+    buildTravelSound(ctx,out,kind,phase==='start',ctx.currentTime+0.02);
+    setTimeout(()=>out.disconnect(),6000);
   }catch(e){}
+}
+function buildTravelSound(ctx,out,kind,up,t0){
+  const tone=(type,f0,f1,at,len,vol,cutoff)=>{
+    const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter(), hold=Math.max(0.02,len*0.6);
+    o.type=type; lp.type='lowpass'; lp.frequency.value=cutoff;
+    o.frequency.setValueAtTime(f0,t0+at); o.frequency.exponentialRampToValueAtTime(f1,t0+at+len);
+    g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(vol,t0+at+0.015); g.gain.setValueAtTime(vol,t0+at+hold); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+len);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t0+at); o.stop(t0+at+len+0.02);
+  };
+  if(kind==='plane'){
+    // propeller: quick pulses that speed up on the way out and slow down on the way in
+    let at=0; const n=14;
+    for(let i=0;i<n;i++){ const k=up?i/(n-1):1-i/(n-1); tone('sawtooth',170+k*150,150+k*130,at,0.08,0.34,2800); at+=0.11-k*0.05; }
+    if(!up){ tone('sine',1046.5,1046.5,at,0.55,0.16,6000); tone('sine',784,784,at+0.2,0.8,0.16,6000); } // cabin bell
+  } else if(kind==='boat'){
+    const toot=(at,len)=>{ tone('square',330,322,at,len,0.13,2400); tone('square',415,405,at,len,0.1,2400); };
+    if(up){ toot(0,0.16); toot(0.24,0.4); } // toot-toot
+    else { toot(0,0.45); }
+  } else if(up){ // the engine revs, then beep-beep
+    tone('sawtooth',130,420,0,0.34,0.2,2800);
+    tone('square',784,784,0.4,0.09,0.13,5000); tone('square',784,784,0.53,0.13,0.13,5000);
+  } else { // a little brake chirp as the engine winds down
+    tone('sawtooth',380,120,0,0.34,0.2,2600); tone('square',1400,1050,0.06,0.16,0.07,5000);
+  }
 }
 
 // ── TOAST ──
@@ -2043,14 +2147,21 @@ async function init(){
   const lf=gs('lastFix',null);
   if(lf&&Number.isFinite(lf.lat)&&Number.isFinite(lf.lon)&&Math.abs(lf.lat)<=90&&Math.abs(lf.lon)<=180&&Date.now()-(Number(lf.t)||0)<7*864e5){ lastLat=lf.lat; lastLon=lf.lon; }
   const packLinkCode=readPackLink();
-  const fromShare=readShareLink()||!!packLinkCode;
+  const travelLink=readTravelLink();
+  let fromShare=readShareLink()||!!packLinkCode;
   if(fromShare){ appMode='local'; ss('appMode','local'); applyModeUI(); }
+  else if(travelLink){
+    fromShare=true; appMode=travelLink.mode; ss('appMode',appMode); applyModeUI(); switchTab('player');
+    setTimeout(()=>openTravelLink(travelLink.mode,travelLink),300);
+  }
   if(appMode==='local'){
     // opening in Local Listening: start on the channel list (the default Packs tab doesn't apply)
     if(document.getElementById('tab-packs')?.classList.contains('active')) switchTab('player');
     enterLocalMode(false);
     if(pendingShare?.ch==='song'){ document.getElementById('localListTitle').textContent='SHARED WITH YOU'; renderChannelTabs(); applyPendingShare(); }
   }
+  if(mapShown()) refreshMap();
+  passportCount();
   // live location was on last time: turn it back on, but only if the browser already allows it (never prompt
   // on page load), and not when a shared link chose the spot
   // Live location starts only from a tap on Listen to World (never by itself when the page opens)
@@ -2149,7 +2260,7 @@ function goToPacks(){
 
 function switchTab(id){
   const order=isLocalMode()?['player','saved','settings']:['player','packs','settings'];
-  const toMap=id==='map'; if(toMap) id='player'; // the map lives at the top of Channels / Biomes
+  if(id==='map'){ setMapShown(true,true); return; } // the map is above the tabs, whichever one is open
   if(isLocalMode()&&id==='packs') id='saved';      // Packs don't apply in Local Listening
   if(!isLocalMode()&&id==='saved') id='packs';
   document.querySelectorAll('.tab-btn').forEach((b,i)=>{
@@ -2161,7 +2272,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2172,13 +2283,20 @@ function switchTab(id){
     if(APPLE_MUSIC_ON&&!isAppleConnected()) amLoad().catch(()=>{});
   }
   if(id==='player'){
-    if(toMap) setMapShown(true,true);
-    else if(mapShown()) refreshMap();
+    if(mapShown()) refreshMap();
   }
   if(id==='packs')renderPacksList();
   if(id==='saved')renderSavedList();
 }
-// ── The map, at the top of Channels / Biomes (hide it with its toggle; remembered) ──
+// Tapped low on the screen, a tab comes up to the top so you can see what's in it
+document.querySelector('#geovibes-app .tab-bar')?.addEventListener('click',e=>{
+  const bar=e.currentTarget; if(!e.target.closest('.tab-btn')||bar.getBoundingClientRect().top<innerHeight*.45) return;
+  bar.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
+});
+function toggleMapKey(){
+  const el=document.getElementById('mapLegend'); el.hidden=!el.hidden; document.getElementById('mapKeyBtn').setAttribute('aria-expanded',!el.hidden);
+}
+// ── The map, with the buttons that work on it (hide it with its toggle; remembered) ──
 let mapCenterOnPin=false; // set by a shared link to a place: the map opens on it instead of the state view
 function mapShown(){ return gs('mapShown',true)!==false; }
 function refreshMap(){
@@ -2280,6 +2398,7 @@ function renderSavedMarkers(){
     m.bindPopup(()=>savedPopup(g.items,m),{closeButton:true});
     savedLayer.addLayer(m);
   });
+  groupMarkers();
 }
 // Popup (built from text, never HTML strings): one item = its name and a button; several = a list to pick from
 function savedPopup(items,marker){
@@ -2716,6 +2835,7 @@ async function addPublicPack(code,btn){
     if(!importSharedPack(pack,false,code)) throw new Error('That pack couldn’t be added.');
     btn.textContent='Added ✓';
     spotifyShowSnack('Added '+(pack.name||'the pack')+' and switched to it.');
+    return true;
   }catch(e){ btn.disabled=false; btn.textContent='Add'; spotifyShowSnack(e.message||'That pack couldn’t be added.'); }
 }
 
@@ -2760,7 +2880,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.30';
+const MM_VERSION = '1.37';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4273,7 +4393,7 @@ function restoreTrack(locId,tIdx){
 // ═══════════════════════════════════════════
 // What syncs. Sign-ins, location, what's playing and per-screen layout stay on each device.
 const SYNC_KEYS=new Set(['userPacks','removedDefaultPacks','starredPacks','packFavs','dislikes','localSaved','packRatings',
-  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','carSound','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen']);
+  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','carSound','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen','passport','travelSongs','travelRange','passingPlanes','countSaves']);
 const SYNC_PACK_KEY=/^pack_.+_(biomeOverrides|locTracks|pins|deletedBiomes)$/;
 const syncable=k=>SYNC_KEYS.has(k)||SYNC_PACK_KEY.test(k);
 const SYNC_CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I to mix up
@@ -4483,7 +4603,8 @@ function syncRefreshUI(fromOther){
   try{ if(isLocalMode()) renderSavedList(); }catch(e){}
   syncState.applying=false;
   const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
+  passportCount(); if(passportShown()) renderPassport();
   if(fromOther) syncState.note='Updated with changes from your other devices.';
   renderSyncUI();
 }
@@ -4700,14 +4821,20 @@ function initLeafletMap(){
   if(leafletMap) return; // already initialised
   const el=document.getElementById('leafletMap');
   if(!el||typeof L==='undefined') return;
+  if(!el.clientWidth) return; // still hidden: it can't fit its first view yet, so it's made when it shows
 
   leafletMap=L.map('leafletMap',{zoomControl:true, attributionControl:true, zoomSnap:0.25}); // quarter steps: the state fits snugly
   leafletMap.fitBounds(START_BOUNDS,{padding:[8,8]}); // all of Florida; live tracking zooms in to you
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom:19
+    maxZoom:19, crossOrigin:true // lets mapWater() read the tiles' colors
   }).addTo(leafletMap);
+
+  leafletMap.on('zoomanim',()=>{ mapZooming=true; });
+  leafletMap.on('zoomend',()=>{ mapZooming=false; groupMarkers(); });
+  leafletMap.on('zoom',groupMarkers);
+  leafletMap.getContainer().addEventListener('click',openMarkerGroup,true);
 
   // Click to drop a pin
   leafletMap.on('click', e=>{
@@ -4721,7 +4848,8 @@ function initLeafletMap(){
 
   // Live tracking: go to you. Otherwise stay on the state view (pins still show where they are)
   if(lastLat!==null) updateMapPin(lastLat,lastLon,trackingActive);
-  renderListenPin();
+  renderListenPin(); renderTravel();
+  if(!travelTimer) travelTimer=setInterval(travelTick,250);
 }
 
 // Accent colours per biome cssClass for radius circles
@@ -4783,54 +4911,92 @@ function renderCustomPins(){
     marker.bindPopup(popupDiv);
     customPinMarkers.push(marker);
   });
+  groupMarkers();
+}
+
+// Stickers, saved hearts and saved places that would overlap are tucked behind one of them, with a "+3". They come
+// back as you zoom in; tapping a grouped one zooms to the group.
+let groupQueued=0;
+function groupMarkers(){ if(!groupQueued) groupQueued=requestAnimationFrame(()=>{ groupQueued=0; groupNow(); }); }
+function groupNow(){
+  if(!leafletMap||!leafletMap.getContainer().clientWidth) return;
+  const apart=leafletMap.getZoom()>=17; // as close as it gets: show everything
+  const sets=[travelStamps.map(x=>x.m).reverse(), savedLayer?savedLayer.getLayers():[], customPinMarkers]; // newest sticker on top
+  sets.forEach((list,kind)=>{
+    const leads=[];
+    for(const m of list){
+      const el=m.getElement?.(); if(!el) continue;
+      const p=leafletMap.latLngToLayerPoint(m.getLatLng()), tag=kind?null:el.querySelector('.mm-stamp');
+      const w=tag?(tag.offsetWidth||90)+6:30, h=tag?(tag.offsetHeight||34)+6:30, y=tag?p.y+9+h/2:p.y;
+      const over=apart?null:leads.find(o=>Math.abs(o.x-p.x)<(o.w+w)/2&&Math.abs(o.y-y)<(o.h+h)/2);
+      el.classList.toggle('mm-tucked',!!over); el.mmGroup=null;
+      if(over) over.all.push(m.getLatLng()); else leads.push({el,tag,x:p.x,y,w,h,all:[m.getLatLng()]});
+    }
+    for(const o of leads){
+      let more=o.el.querySelector('.mm-more'); const n=o.all.length-1;
+      if(!n){ more?.remove(); continue; }
+      o.el.mmGroup=o.all;
+      if(!more){ more=document.createElement('span'); more.className='mm-more'; (o.tag||o.el.firstElementChild||o.el).append(more); }
+      more.textContent='+'+n; more.title=n+' more here. Tap to zoom in.';
+    }
+  });
+}
+function openMarkerGroup(e){
+  const g=e.target.closest?.('.leaflet-marker-icon')?.mmGroup; if(!g) return;
+  e.stopPropagation(); e.preventDefault();
+  const b=L.latLngBounds(g), z=Math.min(17,Math.max(leafletMap.getZoom()+1.5,leafletMap.getBoundsZoom(b.pad(.3))));
+  if(calm()) leafletMap.setView(b.getCenter(),z,{animate:false}); else leafletMap.flyTo(b.getCenter(),z,{duration:.8});
 }
 
 function closeAllPopups(){
   if(leafletMap) leafletMap.closePopup();
 }
 
-// Your marker: a pixel car in Biome Beats (yellow, so it isn't mistaken for Traverse's red one), a dot in Local Listening
-function userIcon(wantCar){
-  return wantCar?L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],popupAnchor:[0,-20],html:'<div class="mm-travel mm-you'+(carMoving?' mm-driving':'')+'">'+vehicleHtml('car',carDir,2,TRAVEL_YELLOW)+'</div>'})
-    :L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:'<div class="mm-user-marker"></div>'});
+// Your marker while live location is on (yellow, so it isn't mistaken for the red one that travels without you)
+function userIcon(){
+  const was=kindOf(userIconLook||liveKind), fresh=!userMarker;
+  userIconLook=appMode+liveKind;
+  return L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],popupAnchor:[0,-20],html:'<div class="mm-travel mm-you'+(appMode==='local'?' mm-beside':'')+(carMoving?' mm-driving':'')+(fresh?'':swapClass(was,liveKind))+'" style="--hdg:'+liveHdg+'deg"><div class="mm-pop"'+(fresh?' style="animation:none"':'')+'>'+vehicleHtml(liveKind,carDir,2,TRAVEL_YELLOW)+'</div></div>'});
 }
-function syncUserIcon(){ // the mode tab changed since the marker was made
-  const wantCar=appMode==='packs';
-  if(!userMarker||wantCar===carMarkerMode) return;
-  if(!wantCar) setCarMotion(false);
-  carMarkerMode=wantCar; userMarker.setIcon(userIcon(wantCar));
-}
+function syncUserIcon(){ if(userMarker&&userIconLook!==appMode+liveKind){ vehicleSwap(userMarker,kindOf(userIconLook),liveKind); userMarker.setIcon(userIcon()); } } // another mode, or another vehicle
+function setLiveKind(kind){ if(kind!==liveKind){ liveKind=kind; syncUserIcon(); } }
+function dropUserMarker(){ cancelAnimationFrame(carTravelRaf); carTravelRaf=null; setCarMotion(false); if(userMarker){ userMarker.remove(); userMarker=null; liveKind='car'; } }
 function updateMapPin(lat,lon,flyTo){
+  if(!trackingActive){ dropUserMarker(); if(leafletMap) renderTravel(); return; } // no live location: the parked vehicle stands for it
+  const was=rideAt(); travelPos={lat,lon};
   if(!leafletMap) return;
-  if(!userMarker){
-    carMarkerMode=appMode==='packs';
-    userMarker=L.marker([lat,lon],{icon:userIcon(carMarkerMode),zIndexOffset:1000}).addTo(leafletMap);
+  if(!userMarker){ // it sets off from wherever the vehicle was parked
+    const at=was||{lat,lon};
+    liveKind=rideKind()==='boat'?'boat':'car'; rideHop=null;
+    userMarker=L.marker([at.lat,at.lon],{icon:userIcon(),zIndexOffset:1000}).addTo(leafletMap);
     userMarker.bindPopup('<b>'+ic('mapPin','ic-sm')+' You are here</b>');
-  } else {
-    syncUserIcon();
-    const from=userMarker.getLatLng(), moved=dist(from.lat,from.lng,lat,lon);
-    cancelAnimationFrame(carTravelRaf); carTravelRaf=null;
-    if(carMarkerMode&&moved>3&&moved<50000&&!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches) driveUserCar(from,{lat,lng:lon},moved);
-    else { userMarker.setLatLng([lat,lon]); setCarMotion(carOnTheMove); }
-  }
+    renderTravel();
+  } else syncUserIcon();
+  const from=userMarker.getLatLng(), moved=dist(from.lat,from.lng,lat,lon);
+  cancelAnimationFrame(carTravelRaf); carTravelRaf=null;
+  if(moved>3&&!document.hidden&&mapShown()&&!calm()) driveUserCar(from,{lat,lng:lon},moved);
+  else { userMarker.setLatLng([lat,lon]); if(liveKind==='plane') setLiveKind('car'); setCarMotion(carOnTheMove); }
   if(flyTo||trackingActive){
     const zoom=leafletMap.getZoom()<10?13:leafletMap.getZoom();
     leafletMap.flyTo([lat,lon],zoom,{duration:1.2});
   }
 }
-// Drive to your new position in a couple of seconds: the map always shows where you really are
+// Travel to your new position in a couple of seconds: the map always shows where you really are
 function driveUserCar(from,to,moved){
   if(moved>MOVE_THRESHOLD){ // (less is GPS drift: slide over quietly)
-    carDir=mapDir(from,to);
-    const v=userMarker.getElement()?.querySelector('.mm-vehicle'); if(v) v.dataset.dir=carDir;
+    const far=moved>RIDE_FAR; setLiveKind(far?'plane':liveKind==='plane'?'car':liveKind);
+    carDir=mapDir(from,to,far); liveHdg=turnTo(liveHdg,mapHeading(from,to));
+    const el=userMarker.getElement()?.querySelector('.mm-you'), v=el?.querySelector('.mm-vehicle'); if(v) v.dataset.dir=sideways(liveKind,carDir);
+    el?.style.setProperty('--hdg',liveHdg+'deg');
     setCarMotion(true);
   }
   const t0=performance.now();
   const step=now=>{
+    if(!userMarker) return;
     const p=Math.max(0,Math.min(1,(now-t0)/2000));
     userMarker.setLatLng([from.lat+(to.lat-from.lat)*p, from.lng+(to.lng-from.lng)*p]);
     if(p<1) carTravelRaf=requestAnimationFrame(step);
-    else { carTravelRaf=null; setCarMotion(carOnTheMove); } // keeps driving until a reading says you've stopped
+    else { carTravelRaf=null; setCarMotion(carOnTheMove); if(liveKind==='plane'){ carDir='e'; setLiveKind('car'); } } // keeps driving until a reading says you've stopped
   };
   carTravelRaf=requestAnimationFrame(step);
 }
@@ -4863,6 +5029,7 @@ function startTracking(opts){
   }
   if(travelOn||travelStops.length) travelReset();
   trackingActive=true; ss('liveLocation',true);
+  renderMapLegend();
   locatingNow=true; setPlayerBusy(true); // until your location comes back (or fails)
   setTrackingUI(true,'Finding you…','locating');
   if(appMode==='local') renderLocalHeader();
@@ -4882,7 +5049,8 @@ function stopTracking(){
   trackingActive=false; ss('liveLocation',false);
   clearTimeout(trackingTimer);
   setTrackingUI(false,'');
-  carOnTheMove=false; setCarMotion(false);
+  carOnTheMove=false; if(userMarker) rideParked=liveKind==='boat'?'boat':'car';
+  dropUserMarker(); renderTravel(); renderMapLegend();
   if(appMode==='local'&&localPoint?.source==='gps'){ localPoint.source='pin'; ss('localPoint',localPoint); renderLocalHeader(); }
 }
 function saveFix(lat,lon){ lastLat=lat; lastLon=lon; ss('lastFix',{lat:+lat.toFixed(5),lon:+lon.toFixed(5),t:Date.now()}); }
@@ -5608,9 +5776,9 @@ function openMakeImportModal(){
   renderMiVideoList();
   document.getElementById('miTabs').hidden=false; miSortPackId=null; miSortRange=null; miAddTarget=null;
   document.getElementById('miModalTitle').textContent='MAKE OR IMPORT PACK';
-  document.getElementById('miGuide').hidden=false; document.getElementById('miPackFields').hidden=false; document.getElementById('miAddNote').hidden=true;
+  document.getElementById('miGuide').hidden=false; document.querySelectorAll('#mi-make details').forEach(d=>{ d.open=false; }); document.getElementById('miAddNote').hidden=true;
   document.getElementById('miSaveBtn').textContent='Save Pack →';
-  miRenderSourceNote();
+  renderMiVideoList(); miSetBusy(false); miBusy=null;
   miSwitchTab('make');
   document.getElementById('makeImportOverlay').classList.add('open');
 }
@@ -5623,7 +5791,7 @@ function openAddToPack(packId){
   miAddTarget=packId;
   document.getElementById('miModalTitle').textContent='ADD SONGS TO '+String(pack.name).toUpperCase();
   document.getElementById('miTabs').hidden=true;
-  document.getElementById('miGuide').hidden=true; document.getElementById('miPackFields').hidden=true;
+  document.getElementById('miGuide').hidden=true;
   const src=miPackSource(), note=document.getElementById('miAddNote');
   note.hidden=false; note.innerHTML='';
   const b=document.createElement('b'); b.textContent=pack.name;
@@ -5649,6 +5817,7 @@ function miSwitchTab(tab){
 function renderMiEmojiPicker(){
   const p = document.getElementById('miEmojiPicker');
   if(!p) return;
+  document.getElementById('miIconNow').textContent=miSelectedEmoji;
   p.innerHTML = '';
   PACK_EMOJIS.forEach(em=>{
     const b=document.createElement('button');
@@ -5761,7 +5930,7 @@ function miOnUrlInput(){
   if(!miCheckSameSource(raw,status)) return;
   const sc=parseSoundCloudLink(raw);
   if(sc){
-    status.textContent='SoundCloud '+(sc.kind==='set'?'playlist':'track')+' detected. Click Add. Note: songs play in SoundCloud’s own player; some only allow a 30-second preview (SoundCloud Go+) and some can’t be embedded (those are skipped).';
+    status.textContent='SoundCloud '+(sc.kind==='set'?'playlist':'track')+' found. Songs play in SoundCloud’s own player; some only allow a 30-second preview (SoundCloud Go+) and some can’t be embedded (those are skipped).';
     status.className='url-status warn';
     return;
   }
@@ -5772,7 +5941,7 @@ function miOnUrlInput(){
   const sp=parseSpotifyLink(raw);
   if(sp){
     if(isSpotifyConnected()){
-      status.textContent='✓ Spotify '+sp.kind+' detected. Click Add to bring in its songs.';
+      status.textContent='✓ Spotify '+sp.kind+' found.';
       status.className='url-status ok';
     } else {
       status.textContent='Spotify '+sp.kind+' detected. Spotify songs only play with Spotify Premium and a Spotify developer Client ID.';
@@ -5783,7 +5952,7 @@ function miOnUrlInput(){
   const vid=miExtractVideoId(raw);
   const pid=miExtractPlaylistId(raw);
   if(pid){
-    status.textContent='✓ Playlist detected — click Add to resolve tracks';
+    status.textContent='✓ Playlist found.';
     status.className='url-status ok';
   } else if(vid){
     status.textContent='✓ Video ID: '+vid;
@@ -5825,11 +5994,57 @@ function miRenderSourceNote(){
   const b=document.createElement('b'); b.textContent=SOURCE_LABELS[src];
   el.append('This pack uses ',b,' · '+miVideos.length+' link'+(miVideos.length!==1?'s':'')+(tracks?' · '+tracks+' track'+(tracks!==1?'s':''):'')+'. Paste another '+SOURCE_LABELS[src]+' link to add more.');
 }
-async function miAddUrl(){
-  const raw=document.getElementById('miUrlInput').value.trim();
+// A link loads as soon as it's pasted; Add and Enter do the same for one that was typed. One at a time: the box
+// waits while a link is being read, and Save waits for it too.
+let miBusy=null;
+function miSetBusy(on){
+  ['miUrlInput','miAddBtn','miSaveBtn'].forEach(id=>{ document.getElementById(id).disabled=on; });
+}
+function miAddUrl(links){
+  if(miBusy) return miBusy;
+  const input=document.getElementById('miUrlInput'), all=Array.isArray(links)?links:[input.value.trim()], into=miVideos;
+  if(!all[0]) return Promise.resolve();
+  miSetBusy(true);
+  const job=miBusy=(async()=>{
+    try{ for(const raw of all){ if(into!==miVideos) return; await miAddLink(raw); } }
+    finally{ if(miBusy===job||into===miVideos){ miBusy=null; miSetBusy(false); } }
+  })();
+  return job;
+}
+const miLinksIn=text=>(String(text||'').match(/(?:https?:\/\/|spotify:)(?:(?!https?:\/\/|spotify:(?:track|album|playlist):)\S)+/g)||[]).filter(miSourceOfLink);
+// A MusicMap share code, pack link or pasted JSON ('' if it isn't one)
+function miCodeIn(text){
+  const t=String(text||'').trim(), link=/[?&]mm_pack=([A-Za-z0-9]{4,12})(?:[&#]|$)/.exec(t);
+  return link?link[1].toUpperCase():/^MM-\S{8,}$/.test(t)||/^\{[\s\S]*\}$/.test(t)||/^(?=.*\d)[A-Z0-9]{6}$/.test(t)||builtinFromCode(t)?t:'';
+}
+function miOnPaste(e){
+  const text=e.clipboardData?.getData('text')||'';
+  setTimeout(()=>{ // once it's in the box
+    miOnUrlInput();
+    const links=miLinksIn(text), raw=document.getElementById('miUrlInput').value.trim();
+    if(links.length>1) miAddUrl(links); // e.g. several songs copied from Spotify's desktop app
+    else if(miSourceOfLink(raw)||miCodeIn(raw)) miAddUrl();
+  },30);
+}
+function miPastedImport(e){ // a music link in the share-code box belongs on the other tab
+  const links=miLinksIn(e.clipboardData?.getData('text'));
+  if(links.length) setTimeout(()=>miLinksFromImport(links),30);
+}
+function miLinksFromImport(links){
+  document.getElementById('miImportInput').value=''; document.getElementById('miImportPreview').classList.remove('visible');
+  miSwitchTab('make'); document.getElementById('miUrlInput').value=links[0];
+  return miAddUrl(links);
+}
+async function miAddLink(raw){
   const status=document.getElementById('miUrlStatus');
   if(!raw) return;
+  const code=miAddTarget?'':miCodeIn(raw);
+  if(code){ // a share code: over to the Import tab
+    document.getElementById('miUrlInput').value=''; status.textContent='';
+    document.getElementById('miImportInput').value=code; miSwitchTab('import'); miPreviewImport(); return;
+  }
   if(!miCheckSameSource(raw,status)) return;
+  const into=miVideos; // closed or started over meanwhile: drop what comes back
 
   const sp=parseSpotifyLink(raw);
   if(sp) return miAddSpotify(sp, raw);
@@ -5843,7 +6058,7 @@ async function miAddUrl(){
 
   if(pid){
     // Playlist: every video in it becomes a track (the whole video), read from YouTube
-    if(miVideos.find(v=>v.playlistId===pid)){status.textContent='Already added';return;}
+    if(miVideos.find(v=>v.playlistId===pid)){status.textContent='That one is already added.'; document.getElementById('miUrlInput').value=''; return;}
     const entry={type:'playlist',rawUrl:raw,playlistId:pid,videoId:null,title:'Loading…',trackCount:0,tracks:[]};
     miVideos.push(entry);
     renderMiVideoList();
@@ -5851,36 +6066,47 @@ async function miAddUrl(){
     busyText(status,'Reading the playlist…'); status.className='url-status';
     try{
       const pl=await readYouTubePlaylist(pid);
+      if(into!==miVideos) return;
       entry.title=pl.title||'YouTube playlist';
       entry.videoId=pl.items[0].id;
       const names=tidyPlaylistTitles(pl.items.map(v=>v.title||'Untitled'));
       entry.tracks=pl.items.map((v,i)=>({title:names[i], start:0, dur:Math.max(0,Math.min(36000,Number(v.dur)||0)), videoId:v.id, whole:true}));
       status.textContent='✓ '+entry.tracks.length+' video'+(entry.tracks.length!==1?'s':'')+' added as tracks'+(pl.capped?' (the first 200)':'')+'.';
       status.className='url-status ok';
+      miFillName(pl.title);
     }catch(e){
+      if(into!==miVideos) return;
       miVideos.splice(miVideos.indexOf(entry),1);
       status.textContent='✗ '+(e.message||'Couldn’t read that playlist.');
       status.className='url-status err';
     }
     renderMiVideoList();
   } else {
-    if(miVideos.find(v=>v.videoId===vid)){status.textContent='Already added';return;}
+    if(miVideos.find(v=>v.videoId===vid)){status.textContent='That one is already added.'; document.getElementById('miUrlInput').value=''; return;}
     const entry={type:'video',rawUrl:raw,videoId:vid,title:'Loading…',trackCount:0,tracks:[]};
     miVideos.push(entry);
     renderMiVideoList();
     document.getElementById('miUrlInput').value='';
     status.textContent='';status.className='url-status';
     // its full title (a video with no timestamps pasted becomes one track with this name)
-    entry.title=(await ytOembedTitle(vid))||vid;
+    const title=await ytOembedTitle(vid); if(into!==miVideos) return;
+    entry.title=title||vid; miFillName(title);
     renderMiVideoList();
   }
 }
 
+// Suggest a name and subtitle from the first link, if they're still empty
+function miFillName(title,owner){
+  const n=document.getElementById('miPackName'), sub=document.getElementById('miSubtitle');
+  if(!n.value.trim()) n.value=String(title||'').trim().slice(0,32).trim();
+  if(!sub.value.trim()&&owner) sub.value=String(owner).trim().slice(0,60).trim();
+}
 function renderMiVideoList(){
   const list=document.getElementById('miVideoList');
   if(!list) return;
   list.innerHTML='';
   miRenderSourceNote();
+  document.getElementById('miPackFields').hidden=!!miAddTarget||!miVideos.length; // a name and icon come once there's something to name
   miVideos.forEach((v,vi)=>{
     const sec=document.createElement('div');
     sec.className='pe-video-section';
@@ -5985,20 +6211,20 @@ function defaultPackBiomes(){
   ];
 }
 
-function miSavePack(){
-  if(miAddTarget) return miAddToPack();
-  const firstSp=miVideos.find(v=>v.type==='spotify'||v.type==='soundcloud');
-  const name=document.getElementById('miPackName').value.trim()||(firstSp?String(firstSp.title).slice(0,32):'');
-  const subtitle=document.getElementById('miSubtitle').value.trim()||(firstSp?String(firstSp.owner||'').slice(0,60):'');
-  if(!name){alert('Please enter a pack name.');return;}
-  if(miVideos.length===0){alert('Please add at least one YouTube, Spotify or SoundCloud link.');return;}
-
-  // Check URL input for any unregistered video
-  const rawUrl=document.getElementById('miUrlInput').value.trim();
-  if(rawUrl){
-    const vid=miExtractVideoId(rawUrl);
-    if(vid&&!miVideos.find(v=>v.videoId===vid)) miVideos.push({type:'video',videoId:vid,title:vid,tracks:[]});
+async function miSavePack(){
+  const status=document.getElementById('miUrlStatus'), nameEl=document.getElementById('miPackName'), into=miVideos;
+  const say=msg=>{ status.textContent=msg; status.className='url-status err'; status.scrollIntoView({block:'center'}); };
+  if(miBusy||document.getElementById('miUrlInput').value.trim()){ // a link still in the box counts: read it first
+    await miAddUrl();
+    if(into!==miVideos||document.getElementById('miUrlInput').value.trim()) return; // it couldn't be added, and the reason is showing
   }
+  if(!document.getElementById('mi-make').classList.contains('active')) return; // it was a share code
+  if(miAddTarget) return miAddToPack();
+  if(!miVideos.length){ say('Paste a YouTube, Spotify or SoundCloud link first.'); document.getElementById('miUrlInput').focus(); return; }
+  const firstSp=miVideos.find(v=>v.type==='spotify'||v.type==='soundcloud');
+  const name=nameEl.value.trim();
+  const subtitle=document.getElementById('miSubtitle').value.trim();
+  if(!name){ say('Give your pack a name.'); nameEl.focus(); return; }
 
   // Build flat tracks array across all videos
   const videos=miBuildVideos();
@@ -6024,6 +6250,7 @@ function miSavePack(){
   };
   // biomes start empty: the whole pack plays everywhere until it's sorted (next step)
   saveUserPacks([...getUserPacks(),newPack]);
+  if(!getUserPacks().some(p=>p.id===newPack.id)){ say('Couldn’t save: this browser’s storage for MusicMap is full. Remove a pack you don’t use, then try again.'); return; }
   activatePack(newPack.id);
   miShowSortStep(newPack.id);
 }
@@ -6039,7 +6266,7 @@ function miBuildVideos(){
 }
 function miAddToPack(){
   const status=document.getElementById('miUrlStatus');
-  if(!miVideos.length){ status.textContent='Paste a link first, then tap Add.'; status.className='url-status err'; return; }
+  if(!miVideos.length){ status.textContent='Paste a link first.'; status.className='url-status err'; return; }
   if(miVideos.some(v=>v.title==='Loading…')){ status.textContent='Still reading a link: one moment.'; status.className='url-status'; return; }
   const id=ensurePackEditable(miAddTarget); // a default pack gets its own copy first
   const ups=getUserPacks(), pi=ups.findIndex(p=>p.id===id); if(pi<0) return;
@@ -6193,6 +6420,8 @@ async function miDoImport(){
   const raw=document.getElementById('miImportInput').value.trim();
   const flash=document.getElementById('miImportFlash');
   if(!raw){flash.textContent='Paste a code or JSON first.';return;}
+  const links=raw.startsWith('{')||miCodeIn(raw)?[]:miLinksIn(raw);
+  if(links.length){ flash.textContent=''; miLinksFromImport(links); return; } // a playlist, not a code
   busyText(flash,'Loading…');
   let pack=null;
 
@@ -7234,25 +7463,26 @@ async function miAddSpotify(sp, raw){
     openSpotifyNeeded('link');
     return;
   }
-  if(miVideos.find(v=>v.type==='spotify'&&v.spotifyId===sp.id)){ status.textContent='Already added'; return; }
-  const token=await getValidSpotifyToken();
+  if(miVideos.find(v=>v.type==='spotify'&&v.spotifyId===sp.id)){ status.textContent='That one is already added.'; document.getElementById('miUrlInput').value=''; return; }
+  const into=miVideos, token=await getValidSpotifyToken();
   if(!token){ status.textContent='Your Spotify sign-in expired. Reconnect in Settings.'; status.className='url-status err'; return; }
   busyText(status,'Reading Spotify '+sp.kind+'…'); status.className='url-status';
   try{
-    const got=await spotifyFetchLink(sp,token,n=>{ busyText(status,'Reading Spotify '+sp.kind+'… '+n+' songs'); });
+    const got=await spotifyFetchLink(sp,token,n=>{ if(into===miVideos) busyText(status,'Reading Spotify '+sp.kind+'… '+n+' songs'); });
+    if(into!==miVideos) return; // closed or started over meanwhile
     if(!got.tracks.length){ status.textContent='No playable songs found in that link.'; status.className='url-status err'; return; }
-    miVideos.push({type:'spotify', kind:sp.kind, spotifyId:sp.id, title:String(got.title).slice(0,80), owner:String(got.owner||'').slice(0,60), tracks:got.tracks});
-    const nameEl=document.getElementById('miPackName');
-    if(!nameEl.value.trim()) nameEl.value=String(got.title).slice(0,32);
+    miVideos.push({type:'spotify', kind:sp.kind, spotifyId:sp.id, title:String(got.title).trim().slice(0,80), owner:String(got.owner||'').slice(0,60), tracks:got.tracks});
+    miFillName(got.title,got.owner);
     if(miSelectedEmoji==='🎵'){ miSelectedEmoji='🎧'; renderMiEmojiPicker(); }
     document.getElementById('miUrlInput').value='';
     status.textContent='✓ Added '+got.tracks.length+' song'+(got.tracks.length!==1?'s':'')+(got.tracks.length>=SPOTIFY_IMPORT_MAX?' (limit reached)':'');
     status.className='url-status ok';
     renderMiVideoList();
   }catch(e){
+    if(into!==miVideos) return;
     status.className='url-status err';
     status.textContent = e.status===403 ? (sp.kind==='playlist'
-        ? 'Spotify only shares playlists you own or collaborate on.'
+        ? 'Spotify won’t let MusicMap read this one because it isn’t yours. In Spotify, copy its songs into a playlist of your own, then paste that link.'
         : 'Spotify refused this request for your account.')
       : e.status===404 ? 'Not found. It may be private or the link is wrong.'
       : e.status===401 ? 'Your Spotify sign-in expired. Reconnect in Settings.'
@@ -7266,7 +7496,7 @@ function resumePendingSpotifyLink(){
   if(!raw || !isSpotifyConnected() || !parseSpotifyLink(raw)) return;
   openMakeImportModal();
   document.getElementById('miUrlInput').value=raw;
-  miOnUrlInput();
+  miAddUrl();
 }
 
 // Spotify tracks can go in a user's own Spotify pack (one service per pack; YouTube packs keep tracks per video)
@@ -7375,8 +7605,9 @@ function spotifyShowSnack(msg){
     snack=document.createElement('div');
     snack.id='spSnack';
     snack.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(10,10,24,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 18px;font-size:12px;color:#fff;z-index:9999;pointer-events:none;transition:opacity .3s;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;backdrop-filter:blur(8px)';
-    document.body.appendChild(snack);
   }
+  const host=fullKind?document.getElementById('geovibes-app'):document.body; // only what's inside the app shows in full screen
+  if(snack.parentNode!==host) host.appendChild(snack);
   snack.textContent=msg;
   snack.style.opacity='1';
   clearTimeout(snack._t);
@@ -7409,10 +7640,11 @@ const LOCAL_CHANNELS=[
   {id:'radio',   label:'Radio', what:'Live stations'},
 ];
 let chanOverview=false; // Popular's front page is showing (the list that's playing stays loaded behind it)
+const CHART_LOVED='__mm'; // what MusicMap listeners save and share
 const CHART_TOP='__top'; // the "Top N" list inside Popular (the others are genre names)
 const chartCountry=()=>localPoint?.place?.country||'this country';
-function mixLabel(m){ return m.genre===CHART_TOP?'Top '+m.list.length+' in '+chartCountry():m.genre+' mix'; }
-function mixTitle(m){ return (m.genre===CHART_TOP?'Top '+m.list.length:m.genre+' mix')+' · '+chartCountry(); }
+function mixLabel(m){ return m.genre===CHART_LOVED?'Popular on MusicMap':m.genre===CHART_TOP?'Top '+m.list.length+' in '+chartCountry():m.genre+' mix'; }
+function mixTitle(m){ return m.genre===CHART_LOVED?'Popular on MusicMap':(m.genre===CHART_TOP?'Top '+m.list.length:m.genre+' mix')+' · '+chartCountry(); }
 
 function placeLabel(pl){ return pl?[pl.city,pl.region].filter(Boolean).join(', ')||pl.country||'':''; }
 
@@ -7439,7 +7671,7 @@ async function setAppMode(mode){
   mode=mode==='local'?'local':'packs';
   if(mode===appMode) return;
   appMode=mode; ss('appMode',mode);
-  travelReset(); syncUserIcon();
+  rideHop=null; rideWet=null; dropPasser(); travelReset(); syncUserIcon();
   applyModeUI();
   const onPacksTab=document.getElementById('tab-packs')?.classList.contains('active')||document.getElementById('tab-saved')?.classList.contains('active');
   if(onPacksTab) switchTab(mode==='local'?'saved':'packs');
@@ -7524,6 +7756,7 @@ function setListenPoint(lat,lon,source,opts){
     if(appMode==='local' && (far || !localStations.length || opts?.force)){
       await loadLocalChannel(opts);
       if(appMode!=='local'||!localPoint?.place) return;
+      if(opts?.visit&&localPoint===pt) passportVisit(pt,prev?.place); // (a spot with nothing to play put the pin back)
       // the lists now match the new place: the same pop-up as a biome change (and a chime for live location)
       const now=placeLabel(localPoint.place);
       if(newPlace&&now===label) announceLocalPlace(source==='gps', !opts?.switchNow&&(chanPlaying||localPlaying));
@@ -7542,21 +7775,27 @@ function announceLocalPlace(fromGps,sticky){
   if(fromGps) chime('switch');
 }
 function moveListenPinTo(lat,lon,city){
+  const you=userMarker?.getLatLng(), was=you?{lat:you.lat,lon:you.lng}:rideAt();
   travelUserMoved();
   if(trackingActive){ stopTracking(); spotifyShowSnack('Live tracking off. Listening from the pin.'); }
   const prev=localPoint?{...localPoint}:null;
   setPlayerBusy(true); // your input is being processed (cleared when the new spot plays or turns out empty)
+  // the ride shows the way there, so the pin needn't snap the map to itself
+  if(rideTo(was,{lat,lon},{frame:true})&&rideHop.framed) listenShownAt=+lat.toFixed(5)+','+(+lon.toFixed(5));
   // switchNow: play the new spot straight away, or explain and put the pin back if nothing is there
-  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev, city});
+  setListenPoint(lat,lon,'pin',{force:true, switchNow:true, prev, city, visit:true});
 }
 function revertListenPoint(prev){
   if(!prev) return;
+  const was=rideAt();
   localPoint=prev; ss('localPoint',prev);
+  if(appMode==='local'&&rideTo(was,prev,{frame:true,quiet:true})&&rideHop.framed) listenShownAt=prev.lat+','+prev.lon;
   renderListenPin(); renderLocalHeader(); updateSaveSpotBtn();
 }
 let listenShownAt='';
 function renderListenPin(fly){
   if(!leafletMap||typeof L==='undefined') return;
+  setTimeout(renderTravel,0); // its vehicle goes with it
   if(appMode!=='local'||!localPoint){ if(listenMarker){ leafletMap.removeLayer(listenMarker); listenMarker=null; } return; }
   if(!listenMarker){
     const icon=L.divIcon({className:'',iconSize:[38,38],iconAnchor:[19,38],
@@ -7830,16 +8069,223 @@ const TRAVEL_WORDS={
 const TRAVEL_BOAT=new Set(['ocean','port']);
 let travelOn=false, travelTrip=null, travelSeq=0, travelCount=0, travelRadioSec=0, travelTickAt=0, travelTimer=null;
 let travelStops=[];   // where it has stopped, oldest first: {lat,lon,label,biome?,city?,cc?,boat?}
-let travelPos=null;   // Biome Beats: where the car is parked
+let travelPos=null;   // Biome Beats: where the vehicle is parked
 let travelMarker=null, travelLine=null, travelMarkerKind='', travelDir='e';
 const travelSeen={biomes:[], countries:[]}; // most recent last
 
 function travelHere(){
   if(appMode==='local') return localPoint?{lat:localPoint.lat,lon:localPoint.lon}:null;
   if(travelPos) return travelPos;
-  if(lastLat!==null) return {lat:lastLat,lon:lastLon};                                    // where you last were
-  const c=leafletMap&&mapShown()?leafletMap.getCenter():null; if(c) return {lat:c.lat,lon:c.lng}; // else where you're looking
+  if(lastLat!==null) return {lat:lastLat,lon:lastLon}; // where you last were
   return {lat:DEFAULT_SPOT.latlng[0],lon:DEFAULT_SPOT.latlng[1]};
+}
+// ── THE RIDE ── one vehicle, always on the map in both modes: parked where you are, or on its way. Short trips go
+// by car, or by boat over water; long ones fly. rideHop: a quick trip because you moved (the music doesn't wait for it).
+const RIDE_FAR=300000; // meters
+let rideHop=null, rideParked='car', rideHdg=90, rideRaf=0, rideLookAt=0, rideWet=null;
+const rideTrip=()=>travelTrip?.state==='moving'?travelTrip:rideHop;
+const rideKind=()=>rideTrip()?.vehicle||rideParked;
+const rideFrac=t=>Math.max(0,Math.min(1,(Date.now()-t.start)/t.dur));
+function rideAt(){ const t=rideTrip(); return t?travelAt(t,rideFrac(t)):travelHere(); }
+const rideSuits=(a,b,boat)=>dist(a.lat,a.lon,b.lat,b.lon)>RIDE_FAR?'plane':boat?'boat':'car';
+const nearLon=(lon,to)=>{ while(lon-to>180) lon-=360; while(to-lon>180) lon+=360; return lon; }; // across the date line when that's shorter
+// opts.quiet: no sound; opts.frame: show the whole way when an end of it is off the map
+function rideTo(from,to,opts){
+  travelClearSky(rideHop); rideHop=null;
+  if(trackingActive||!from||!to||dist(from.lat,from.lon,to.lat,to.lon)<30) return false;
+  const kind=rideSuits(from,to,rideParked==='boat');
+  if(!leafletMap||!mapShown()||!leafletMap.getContainer().clientWidth||calm()||document.hidden){ rideParked=kind; rideWet=null; renderTravel(); return false; }
+  const view=leafletMap.getBounds(), seen=view.contains([from.lat,from.lon])&&view.contains([to.lat,to.lon]);
+  const start={lat:from.lat,lon:from.lon};
+  const hop={mode:appMode, from:start, home:start, to:{lat:to.lat,lon:seen?to.lon:nearLon(to.lon,from.lon)}, vehicle:kind, start:Date.now(), born:Date.now(), dur:kind==='plane'?5000:3200};
+  if(kind==='plane') hop.curve=flightCurve(start,hop.to);
+  if(opts?.frame&&!seen){ hop.framed=true; rideFrame(hop); }
+  rideHop=hop;
+  if(!opts?.quiet) travelSound(kind,'start');
+  renderTravel(); rideGlide();
+  return true;
+}
+// ── PASSING PLANES ── now and then another plane crosses the map with a speech bubble about a famous scene somewhere.
+// Tap it and you travel there. Each scene: what's going on | city | country | code | lat | lon | Biome Beats biome
+const SCENES=`Neon lights and late-night ramen|Tokyo|Japan|jp|35.69|139.70|city
+Carnival drums in the street|Rio de Janeiro|Brazil|br|-22.91|-43.18|beach
+Sunset surf at Bondi|Sydney|Australia|au|-33.89|151.27|beach
+Midnight tango in San Telmo|Buenos Aires|Argentina|ar|-34.62|-58.37|city
+A jazz band on Bourbon Street|New Orleans|United States|us|29.96|-90.07|city
+Camel ride at golden hour|Marrakesh|Morocco|ma|31.63|-7.99|desert
+Northern lights over the harbor|Reykjavík|Iceland|is|64.15|-21.94|ocean
+Café morning by the Seine|Paris|France|fr|48.86|2.35|town
+Gondolas in the fog|Venice|Italy|it|45.44|12.33|port
+First chair on fresh powder|Innsbruck|Austria|at|47.27|11.40|mountain
+Haggling in the Grand Bazaar|Istanbul|Türkiye|tr|41.01|28.97|shopping
+Reggae on the sand|Montego Bay|Jamaica|jm|18.47|-77.92|beach
+Classic cars along the Malecón|Havana|Cuba|cu|23.14|-82.38|ocean
+A walk under the redwoods|San Francisco|United States|us|37.77|-122.42|forest
+Rooftop views over Manhattan|New York|United States|us|40.75|-73.99|city
+Honky-tonk hopping on Broadway|Nashville|United States|us|36.16|-86.78|town
+Cherry blossoms by the temple|Kyoto|Japan|jp|35.01|135.77|forest
+Tuk-tuks and night markets|Bangkok|Thailand|th|13.76|100.50|shopping
+Dawn over Table Mountain|Cape Town|South Africa|za|-33.93|18.42|mountain
+Safari at sunrise|Nairobi|Kenya|ke|-1.29|36.82|forest
+A ferry across the harbor|Hong Kong|Hong Kong|hk|22.29|114.17|port
+Desert skyline after dark|Dubai|United Arab Emirates|ae|25.20|55.27|desert
+Trad session by the pub fire|Galway|Ireland|ie|53.27|-9.05|town
+Christmas market and mulled wine|Vienna|Austria|at|48.21|16.37|shopping
+Warehouse party till dawn|Berlin|Germany|de|52.51|13.43|city
+Bikes along the canals|Amsterdam|Netherlands|nl|52.37|4.90|town
+Fado in a hillside alley|Lisbon|Portugal|pt|38.71|-9.13|town
+Flamenco on a warm night|Seville|Spain|es|37.39|-5.99|city
+Island sunset with the fishing boats|Santorini|Greece|gr|36.42|25.43|ocean
+Hiking the fjords|Bergen|Norway|no|60.39|5.32|mountain
+Skating the old canal|Ottawa|Canada|ca|45.42|-75.69|town
+Whales off the coast|Vancouver|Canada|ca|49.28|-123.12|ocean
+Mariachi in the plaza|Guadalajara|Mexico|mx|20.67|-103.35|town
+Salsa till the sun comes up|Cali|Colombia|co|3.45|-76.53|city
+Monsoon evening on Marine Drive|Mumbai|India|in|18.94|72.82|ocean
+K-pop and street food in Hongdae|Seoul|South Korea|kr|37.56|126.92|city
+Containers and cranes at first light|Rotterdam|Netherlands|nl|51.92|4.48|port
+Stargazing in the Outback|Alice Springs|Australia|au|-23.70|133.88|desert`.split('\n').map(l=>{ const [text,city,country,cc,lat,lon,biome]=l.split('|'); return {text,city,country,cc,lat:+lat,lon:+lon,biome}; });
+const passerWait=()=>(5+Math.random()*5)*60000; // a treat, not a distraction: 5 to 10 minutes apart, the first one included
+let passer=null, passerNext=Date.now()+passerWait(), passerBusy=false, passerPubs={at:0,list:[]}; const passerSeen=[];
+const passersOn=()=>gs('passingPlanes',true)!==false;
+function setPassers(on){ ss('passingPlanes',!!on); if(on) passerNext=Date.now()+passerWait(); else dropPasser(); }
+function dropPasser(){ if(passer){ passer.anim.cancel(); passer.el.remove(); passer=null; } }
+// When each pack was last playing (this device only), so a plane can bring back one you haven't heard in a while
+function notePackHeard(now){
+  if(appMode!=='packs'||!isPlaying) return;
+  const id=getActivePackId(), all=gs('packHeard',{})||{}; if(!id||now-(all[id]||0)<3600000) return;
+  const keep=new Set(getAllPacks().map(p=>p.id));
+  ss('packHeard',Object.fromEntries(Object.entries({...all,[id]:now}).filter(([k,v])=>keep.has(k)&&Number.isFinite(v))));
+}
+// What the next plane is about: {key, text, small, label, go}
+async function passerPick(){
+  const fresh=l=>l.filter(x=>!passerSeen.includes(x.key)), any=l=>l[Math.floor(Math.random()*l.length)], local=appMode==='local', here=rideAt();
+  const scenes=SCENES.filter(s=>!here||dist(here.lat,here.lon,s.lat,s.lon)>200000)
+    .map(s=>({key:s.city,text:s.text,small:s.city+' · Tap to go',label:s.text+', '+s.city+', '+s.country+'. Travel there.',go:()=>goToScene(s)}));
+  let extra=[];
+  if(local){ if(localChannel!=='radio') extra=(await getLoved()).songs.flatMap(x=>{ // a song listeners save, in a country where it's on the chart
+    const c=TRAVEL_CITIES.find(c=>c.cc===x.cc); if(!c) return [];
+    const at=any(c.cities), say=(s,n)=>s.length>n?s.slice(0,n-1).trim()+'…':s;
+    return [{key:'s:'+x.title,text:'“'+say(x.title,40)+'” by '+say(x.artist,30),small:'Popular on MusicMap · '+at.name+' · Tap to go',label:x.title+' by '+x.artist+' is popular on MusicMap. Travel to '+at.name+' and play it.',
+      go:()=>{ if(localChannel==='radio') return goToScene({...at,city:at.name}); localChannel='popular'; ss('localChannel','popular'); chanGenre=CHART_TOP; chanFirst=itemKey({kind:'song',...x}); renderChannelTabs(); goToScene({...at,city:at.name}); }}];
+  }); }
+  else {
+    if(publicPacksOn()&&Date.now()-passerPubs.at>3600000){
+      passerPubs.at=Date.now();
+      try{ passerPubs.list=(await mmApi('public?sort=popular&page=1')).packs.filter(p=>/^[A-Z0-9]{4,12}$/.test(String(p.code||''))&&p.tracks>0); }catch(e){}
+    }
+    const mine=getAllPacks(), codes=new Set(mine.flatMap(p=>[p._code,p._myCode])), heard=gs('packHeard',{})||{}, now=Date.now();
+    const name=p=>(String(p.icon||'').slice(0,8)+' '+String(p.name||'Untitled pack').slice(0,50)).trim();
+    extra=[...passerPubs.list.filter(p=>!codes.has(p.code)).map(p=>({key:'p:'+p.code,text:name(p),small:'A public pack you haven’t tried · Tap to listen',label:'Public pack: '+p.name+'. Add it and set off.',
+        go:async()=>{ if(await addPublicPack(p.code,{})) goWithPack(); }})),
+      ...mine.filter(p=>p.id!==getActivePack()?.id&&now-(heard[p.id]||0)>7*86400000&&getAllPackTracks(p).length).map(p=>({key:'p:'+p.id,text:name(p),small:(heard[p.id]?'You haven’t heard this in a while':'One of your packs')+' · Tap to listen',label:'Your pack '+p.name+'. Switch to it and set off.',
+        go:()=>{ activatePack(p.id); goWithPack(); }}))];
+  }
+  const e=fresh(extra), s=fresh(scenes);
+  return e.length&&(!s.length||Math.random()<(local?.5:.8))?any(e):any(s);
+}
+function goWithPack(){ // off to somewhere that suits the pack that's on now
+  const has=new Set((getActivePack()?.biomes||[]).map(b=>b.id)), here=rideAt();
+  const list=SCENES.filter(s=>has.has(s.biome)&&(!here||dist(here.lat,here.lon,s.lat,s.lon)>200000));
+  switchTab('player');
+  if(list.length) goToScene(list[Math.floor(Math.random()*list.length)]); else if(!isPlaying) togglePlay();
+}
+function passerTick(now){
+  notePackHeard(now);
+  if(passer){ if(!mapShown()||!leafletMap?.getContainer().clientWidth) dropPasser(); return; }
+  if(now<passerNext) return;
+  passerNext=now+4000; // not a good moment: look again shortly
+  if(!passersOn()||calm()||document.hidden||!leafletMap||!mapShown()||rideHop||travelTrip||passerBusy||tourAt>=0||document.querySelector('#geovibes-app .modal-overlay.open')) return;
+  const box=leafletMap.getContainer().getBoundingClientRect();
+  if(!box.width||box.bottom<120||box.top>innerHeight-120) return; // scrolled out of view
+  passerNext=now+passerWait(); passerBusy=true;
+  const mode=appMode;
+  passerPick().then(p=>{ if(p&&mode===appMode&&!passer&&!rideHop&&mapShown()) flyPasser(p); }).catch(()=>{}).finally(()=>{ passerBusy=false; });
+}
+const PASS_R=22; // the size of a waiting plane's circle
+function flyPasser(s){
+  const box=leafletMap.getContainer().getBoundingClientRect(); if(!box.width) return;
+  passerSeen.push(s.key); if(passerSeen.length>15) passerSeen.shift();
+  const local=appMode==='local', east=Math.random()<.5, gap=mapViewGaps(), el=document.createElement('button');
+  el.type='button'; el.className='mm-passer'; el.setAttribute('aria-label',s.label);
+  const bubble=document.createElement('span'), line=document.createElement('b'), where=document.createElement('small'); bubble.className='mm-bubble';
+  line.textContent=s.text; where.textContent=s.small; bubble.append(line,where);
+  const plane=document.createElement('span'); plane.className='mm-passplane'; plane.setAttribute('aria-hidden','true');
+  plane.innerHTML=local?'<span style="transform:rotate('+(east?90:-90)+'deg)">'+toySvg('plane').replaceAll('#c8381c','#27456b')+'</span>' // app-written markup only
+    :vehicleHtml('plane',east?'e':'w',2,{...TRAVEL_INK,R:'#4361ee'});
+  el.append(bubble,plane); leafletMap.getContainer().append(el);
+  L.DomEvent.disableClickPropagation(el);
+  const w=el.offsetWidth, h=el.offsetHeight+PASS_R*2, room=Math.max(0,box.height-gap.top-gap.bottom-h-16), y=gap.top+8+Math.random()*room*.8;
+  const at=x=>'translate('+Math.round(x)+'px,'+Math.round(y)+'px)', from=east?-w:box.width, to=east?box.width:-w;
+  const anim=el.animate([{transform:at(from)},{transform:at(to)}],{duration:Math.max(13000,(box.width+w)/42*1000),easing:'linear'});
+  const me=passer={el,anim,about:s}; let held=false, gone=false, turn=0, last=0; // turn: how far round its holding circle (radians)
+  const aim=t=>{ // flies a circle below its bubble, starting and ending on its own path
+    const step=local?1:2, snap=v=>Math.round(v/step)*step, side=east?1:-1, hdg=side*(90+t*180/Math.PI);
+    plane.style.transform=t?'translate('+snap(side*PASS_R*Math.sin(t))+'px,'+snap(PASS_R*(1-Math.cos(t)))+'px)':'';
+    if(local) plane.firstElementChild.style.transform='rotate('+hdg.toFixed(1)+'deg)'; else plane.firstElementChild.dataset.dir=dir8(hdg);
+  };
+  const circle=now=>{
+    if(passer!==me) return;
+    turn+=Math.min(100,last?now-last:16)/2600*Math.PI*2; last=now;
+    if(turn>=Math.PI*2){ turn-=Math.PI*2; if(!held){ turn=last=0; aim(0); anim.play(); return; } } // full circle: carry on
+    aim(turn); requestAnimationFrame(circle);
+  };
+  const hold=()=>{ if(gone||held) return; held=true; if(anim.playState==='running'){ anim.pause(); last=0; requestAnimationFrame(circle); } };
+  const go=()=>{ if(gone||(!el.matches(':hover')&&document.activeElement!==el)) held=false; };
+  el.addEventListener('pointerenter',hold); el.addEventListener('focus',hold); el.addEventListener('pointerleave',go); el.addEventListener('blur',go); // it circles while you aim
+  anim.onfinish=dropPasser;
+  el.onclick=()=>{ // its bubble has done its job; the plane finishes its turn and flies on
+    if(gone) return; gone=true; go();
+    el.classList.add('mm-told'); el.tabIndex=-1; el.setAttribute('aria-hidden','true'); el.blur(); anim.updatePlaybackRate(2);
+    s.go();
+  };
+}
+function goToScene(s){
+  if(appMode==='local'){ moveListenPinTo(s.lat,s.lon,s.city); return; }
+  const you=userMarker?.getLatLng(), was=you?{lat:you.lat,lon:you.lng}:rideAt(), to={lat:s.lat,lon:s.lon};
+  if(trackingActive){ stopTracking(); spotifyShowSnack('Live location is off while you travel.'); }
+  travelCancelTrip(); pendingBiomeId=null; travelPos=to;
+  if(!rideTo(was,to,{frame:true})||!rideHop.framed) travelFocus(to);
+  const has=(getActivePack()?.biomes||[]).map(b=>b.id);
+  if(has.includes(s.biome)&&s.biome!==currentLocId){ isPlaying=true; loadLocation(s.biome,false,true); }
+  else if(!isPlaying) togglePlay();
+  if(travelOn||travelStops.length){ travelCount=travelOn?1:0; travelStopHere(); travelStatus(); } // a trip carries on from here
+  renderTravel();
+}
+function rideRoute(t){ return Array.from({length:t.curve?49:2},(_,i,n=t.curve?48:1)=>{ const p=travelAt(t,i/n); return [p.lat,p.lon]; }); }
+function rideFrame(t){ // glide to the whole route
+  leafletMap.stop();
+  if(!mapShown()||!leafletMap.getContainer().clientWidth) return;
+  const side=fullKind==='map'&&innerWidth>1000?130:40, gap=mapViewGaps();
+  const view={paddingTopLeft:[side,side+gap.top],paddingBottomRight:[side,side+gap.bottom],maxZoom:t.vehicle==='plane'?6:13};
+  if(calm()) leafletMap.fitBounds(rideRoute(t),{...view,animate:false}); else leafletMap.flyToBounds(rideRoute(t),{...view,duration:1.4});
+}
+function rideLanded(){
+  const t=rideHop; if(!t) return;
+  rideHop=null; rideParked=t.vehicle; rideWet=null; travelClearSky(t); travelSound(t.vehicle,'stop');
+  renderTravel(); if(t.framed&&t.mode===appMode) travelFocus(travelHere());
+}
+function rideGlide(){ // smooth between ticks
+  cancelAnimationFrame(rideRaf); rideRaf=0;
+  const t=rideTrip(); if(!t) return;
+  if(rideHop&&t===rideHop&&rideFrac(t)>=1){ rideLanded(); return; }
+  if(travelMarkerKind!=='plane'&&mapShown()&&!mapZooming) drawTravel(); // (Local Listening's plane has its own loop)
+  rideRaf=requestAnimationFrame(rideGlide);
+}
+// Parked on the water it's a boat, on land a car. Looks when the map or the spot changes, until two looks agree.
+function rideLook(){
+  const m=userMarker||travelMarker, kind=userMarker?liveKind:rideKind();
+  if(!m||!leafletMap||rideTrip()||carTravelRaf||kind==='plane'||mapZooming||document.hidden) return;
+  const ll=m.getLatLng(), key=ll.lat.toFixed(4)+','+ll.lng.toFixed(4)+','+leafletMap.getZoom();
+  if(rideWet?.key!==key) rideWet={key,n:0,want:''};
+  if(rideWet.n>=2) return;
+  const w=mapWater(ll); if(w===null) return;
+  // zoomed out, the vehicle covers a whole coastline: only open water is certain
+  const near=leafletMap.getZoom()>=10, want=w>=(near?.7:.95)?'boat':near&&w<=.4?'car':kind;
+  rideWet.n=want===rideWet.want?rideWet.n+1:1; rideWet.want=want;
+  if(rideWet.n<2||want===kind) return;
+  if(want==='car'&&!userMarker&&appMode!=='local'&&TRAVEL_BOAT.has(currentLocId)) return; // at a port or the sea it keeps its boat
+  if(userMarker) setLiveKind(want); else { rideParked=want; renderTravel(); }
 }
 function travelStopHere(){
   const h=travelHere(); if(!h) return;
@@ -7850,12 +8296,39 @@ function travelStopHere(){
   if(stop.cc) travelSeen.countries=travelSeen.countries.filter(c=>c!==stop.cc).concat(stop.cc).slice(-20);
   if(stop.biome) travelSeen.biomes=travelSeen.biomes.filter(b=>b!==stop.biome).concat(stop.biome);
 }
-// The Traverse button opens and closes its control panel. The first time, it also sets off.
+// The Traverse button: on sets off and shows the controls, off ends the trip (the music carries on)
 let travelPanelOpen=false;
 function toggleTravel(){
-  if(travelPanelOpen){ travelPanelOpen=false; renderTravel(); return; }
-  if(!travelOn&&!travelStops.length&&!travelStart()) return;
+  if(travelPanelOpen||travelOn){ travelEnd(); return; }
+  if(!travelStart()) return;
   travelPanelOpen=true; travelStatus(); renderTravel();
+}
+// How long to stay at each stop (songs, or minutes of radio) and how far to go
+const TRAVEL_SONGS=[1,2,3,5,10];
+const TRAVEL_RANGES={mix:'anywhere', area:'explore this area', road:'road trip', world:'far and wide'};
+let travelLent=null; // {songs, range} from a Traverse link: used for that trip only, your own settings stay as they are
+const travelSongs=()=>{ const n=travelLent?.songs??gs('travelSongs',3); return TRAVEL_SONGS.includes(n)?n:3; };
+const travelRange=()=>{ const r=travelLent?.range??gs('travelRange','mix'); return Object.keys(TRAVEL_RANGES).includes(r)?r:'mix'; };
+function setTravelSongs(v){
+  const n=Number(v); if(!TRAVEL_SONGS.includes(n)) return;
+  if(travelLent) travelLent.songs=n;
+  ss('travelSongs',n); travelStatus(); renderTravel();
+}
+function setTravelRange(v){
+  if(!Object.keys(TRAVEL_RANGES).includes(v)) return;
+  if(travelLent) travelLent.range=v;
+  ss('travelRange',v); renderTravel();
+  if(travelTrip?.state==='finding') travelDepart(travelTrip.skip); // still looking: look again, the new way
+}
+function renderTravelSettings(){
+  const radio=appMode==='local'&&localChannel==='radio';
+  const fill=(cls,list,now)=>document.querySelectorAll(cls).forEach(el=>{
+    const key=list.map(x=>x[1]).join('|');
+    if(el.dataset.key!==key){ el.dataset.key=key; el.replaceChildren(...list.map(([v,t])=>new Option(t,v))); }
+    if(el.value!==String(now)) el.value=String(now);
+  });
+  fill('.travel-songs',TRAVEL_SONGS.map(n=>[n,n+(radio?' minute':' song')+(n>1?'s':'')]),travelSongs());
+  fill('.travel-range',Object.entries(TRAVEL_RANGES),travelRange());
 }
 // Hold: stay at this place (its music keeps playing) until Go
 function travelHold(){
@@ -7870,14 +8343,300 @@ function travelSkip(){
   if(t) { t.skip=true; return; } // still looking: hurry there as soon as it finds somewhere
   travelDepart(true);
 }
-const travelKind=t=>t.mode==='local'?'plane':t.dest?.boat?'boat':'car';
+const travelKind=t=>t.vehicle||'car';
+// How much of the vehicle is over water, 0 to 1, read from the colors of the map under it. null: can't tell
+// (map hidden, tiles still loading). Small ponds and narrow rivers don't fill enough of it to count.
+let waterCtx=null;
+function mapWater(at){
+  if(!leafletMap||!mapShown()) return null;
+  try{
+    waterCtx=waterCtx||Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+    const box=leafletMap.getContainer().getBoundingClientRect(), p=leafletMap.latLngToContainerPoint(at);
+    const tiles=[...leafletMap.getPane('tilePane').querySelectorAll('img.leaflet-tile-loaded')].map(img=>({img,r:img.getBoundingClientRect()}));
+    let wet=0, seen=0;
+    for(const dx of [-22,-11,0,11,22]) for(const dy of [-20,-10,0]){
+      const x=box.left+p.x+dx, y=box.top+p.y+dy;
+      const t=tiles.find(({r})=>x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom);
+      if(!t) continue;
+      const k=t.img.naturalWidth/t.r.width;
+      waterCtx.drawImage(t.img,Math.floor((x-t.r.left)*k),Math.floor((y-t.r.top)*k),1,1,0,0,1,1);
+      const [r,g,b]=waterCtx.getImageData(0,0,1,1).data;
+      seen++; if(Math.abs(r-170)<9&&Math.abs(g-211)<9&&Math.abs(b-223)<9) wet++; // OpenStreetMap's water blue
+    }
+    return seen>=10?wet/seen:null;
+  }catch(e){ return null; }
+}
+// Drive on land, sail on water: swap once two checks in a row agree, so shorelines don't make it flicker
+function travelSurface(t){
+  const w=mapWater(travelMarker.getLatLng()); if(w===null) return;
+  const want=w>=.7?'boat':w<=.4?'car':t.vehicle;
+  if(want===t.vehicle){ t.swap=0; return; }
+  t.swap=(t.swap||0)+1; if(t.swap<2) return;
+  t.swap=0; t.vehicle=want;
+  travelStatus(); // (drawTravel turns one into the other)
+}
 function travelArriveSound(t){ if(!t.arrived){ t.arrived=true; travelSound(travelKind(t),'stop'); } } // once per trip
 // A quick trip from wherever the vehicle is now, landing when it gets there
+// The plane flies a curve, like the routes on an old airline map. Worked out in the map's own flat coordinates.
+function flightCurve(from,to){
+  const P=L.CRS.EPSG3857, a=P.project(L.latLng(from.lat,from.lon)), b=P.project(L.latLng(to.lat,to.lon));
+  const side=b.x>=a.x?1:-1; // always bows toward the north
+  return {a, b, c:L.point((a.x+b.x)/2-(b.y-a.y)*.18*side, (a.y+b.y)/2+(b.x-a.x)*.18*side)};
+}
+const mix=(p,q,f)=>L.point(p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f);
+function travelAt(t,f){ // where the vehicle is, f of the way there
+  if(!t.curve) return {lat:t.from.lat+(t.to.lat-t.from.lat)*f, lon:t.from.lon+(t.to.lon-t.from.lon)*f};
+  const {a,b,c}=t.curve, ll=L.CRS.EPSG3857.unproject(mix(mix(a,c,f),mix(c,b,f),f));
+  return {lat:ll.lat,lon:ll.lng};
+}
+function flightHeading(t,f){ const {a,b,c}=t.curve, p=mix(a,c,f), q=mix(c,b,f); return Math.atan2(q.x-p.x,q.y-p.y)*180/Math.PI; }
+// The plane is always circling, even while it travels. Setting off, it eases from its circle onto the route; arriving,
+// it eases from the route into the circle around the new place. So it never stops, jumps or gets swapped for another drawing.
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const easeIO=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+const mapPx=p=>leafletMap.project([p.lat,p.lon],leafletMap.getZoom()).subtract(leafletMap.getPixelOrigin()); // unrounded, so it glides
+let planeRaf=0, planeHdg=null, planeDrawnAt=0, planeLast=null, planeSlide=null, mapZooming=false;
+function planePose(now){
+  const a=calm()?0:now%9000/9000*2*Math.PI, ring=L.point(40*Math.cos(a),-24+40*Math.sin(a));
+  const t=rideTrip()?.curve?rideTrip():null;
+  if(!t){ const at=travelHere(); return at&&{at,px:mapPx(at).add(ring),alt:.45}; }
+  const f=Math.max(0,Math.min(1,(now-t.start)/t.dur)), at=travelAt(t,f);
+  const out=easeIO((now-t.born)/1500), home=easeIO((1-f)*t.dur/2000);
+  return {at, px:mix(mapPx(t.to).add(ring),mix(mapPx(t.home).add(ring),mapPx(at),out),home), alt:.45+.55*Math.min(out,home), t, f};
+}
+function drawPlane(){
+  const el=travelMarker?.getElement()?.querySelector('.mm-fly'); if(!el) return;
+  const now=Date.now(), pose=planePose(now), next=pose&&planePose(now+40); if(!next) return;
+  if(mapZooming&&pose.t) return; // the map is mid-zoom: hold this spot on it
+  const dt=Math.min(50,now-planeDrawnAt); planeDrawnAt=now;
+  let px=pose.px, way=next.px.subtract(px);
+  if(!pose.t&&planeLast){ // sent somewhere else without a trip (Go back, a moved pin): fly over instead of jumping
+    let lon=planeLast.at.lon; while(lon-pose.at.lon>180) lon-=360; while(pose.at.lon-lon>180) lon+=360;
+    const was=mapPx({lat:planeLast.at.lat,lon}).add(planeLast.off);
+    if(!planeSlide&&!mapZooming&&was.distanceTo(px)>30) planeSlide={at:{lat:planeLast.at.lat,lon},off:planeLast.off,from:now};
+  }
+  if(pose.t) planeSlide=null;
+  if(planeSlide){
+    const k=easeIO((now-planeSlide.from)/1600), from=mapPx(planeSlide.at).add(planeSlide.off);
+    if(k>=1) planeSlide=null; else { way=mix(from,next.px,easeIO((now+40-planeSlide.from)/1600)).subtract(mix(from,px,k)); px=mix(from,px,k); }
+  }
+  const base=mapPx(pose.at), off=px.subtract(base);
+  if(!planeSlide) planeLast={at:pose.at,off};
+  const aim=calm()&&!pose.t?0:Math.atan2(way.x,-way.y)*180/Math.PI;
+  const turn=((aim-planeHdg+540)%360+360)%360-180, most=dt*.36;
+  planeHdg=planeHdg===null?aim:(planeHdg+Math.max(-most,Math.min(most,turn*(1-Math.exp(-dt/140)))))%360; // it banks round, never snaps
+  if(!mapZooming) travelMarker.setLatLng([pose.at.lat,pose.at.lon]); // (Leaflet puts it on a whole pixel; the rest is added here)
+  el.style.transform='translate('+(off.x+base.x-Math.round(base.x)).toFixed(2)+'px,'+(off.y+base.y-Math.round(base.y)).toFixed(2)+'px)';
+  el.style.setProperty('--hdg',planeHdg.toFixed(1)+'deg'); el.style.setProperty('--alt',pose.alt.toFixed(3));
+  if(pose.t&&pose.f<1&&!mapZooming) planeSky(pose.t,pose.f,px);
+}
+function planeLoop(){
+  if(travelMarkerKind!=='plane'||!travelMarker){ planeRaf=0; planeHdg=planeLast=planeSlide=null; return; }
+  if(mapShown()&&leafletMap.getContainer().clientWidth) drawPlane();
+  planeRaf=requestAnimationFrame(planeLoop);
+}
+function skyMarker(at,cls,html,z,style){
+  return L.marker([at.lat,at.lon],{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="mm-fx '+cls+'" style="'+(style||'')+'">'+html+'</div>'}),interactive:false,keyboard:false,zIndexOffset:z}).addTo(leafletMap);
+}
+// The trails behind the plane, and sometimes a cloud in its way
+function planeSky(t,f,px){
+  if(calm()) return;
+  const len=mapPx(t.home).distanceTo(mapPx(t.to));
+  if(!t.trailAt||mapPx(t.trailAt).distanceTo(px)>=8){
+    const ll=leafletMap.layerPointToLatLng(px); t.trailAt={lat:ll.lat,lon:ll.lng};
+    const life=Math.round(Math.max(1200,Math.min(15000,80*t.dur/Math.max(1,len)))); // about 80 pixels of trail at any speed
+    const m=skyMarker(t.trailAt,'mm-trail','<i></i><i></i>',800,'--hdg:'+planeHdg.toFixed(1)+'deg;--life:'+life+'ms');
+    setTimeout(()=>m.remove(),life);
+  }
+  if(!t.cloud&&f>.06&&f<.4&&len>190) t.cloud=Math.random()<.65?{f:.52+Math.random()*.13, from:f}:{done:true};
+  const c=t.cloud; if(!c||c.done) return;
+  // The cloud drifts across the route and gets to the crossing just as the plane does
+  if(!c.marker){
+    const side=Math.random()<.5?1:-1, h=flightHeading(t,c.f)*Math.PI/180;
+    c.at=travelAt(t,c.f); c.way=L.point(Math.cos(h)*side,Math.sin(h)*side); c.marker=skyMarker(c.at,'mm-cloud',cloudSvg(),3200); // over the plane, until it bursts out
+  }
+  const left=(c.f-f)/(c.f-c.from)*80, el=c.marker.getElement()?.querySelector('.mm-cloud');
+  if(f<c.f){ if(el) el.style.transform='translate('+(c.way.x*left).toFixed(1)+'px,'+(c.way.y*left).toFixed(1)+'px)'; return; }
+  c.done=true; c.marker.remove();
+  const on=-80/((c.f-c.from)*t.dur)*7000; // keeps drifting at the same speed
+  const m=skyMarker(c.at,'mm-cloud hit',cloudSvg(flightHeading(t,c.f)),1500,'--dx:'+(c.way.x*on).toFixed(0)+'px;--dy:'+(c.way.y*on).toFixed(0)+'px');
+  setTimeout(()=>m.remove(),6600);
+}
+function travelClearSky(t){ if(t?.cloud?.marker&&!t.cloud.done) t.cloud.marker.remove(); }
+let travelStamps=[]; // luggage stickers, one per city landed in on this trip
+function travelStamp(dest){
+  if(!leafletMap||typeof L==='undefined') return;
+  const old=travelStamps.findIndex(s=>s.label===dest.label); if(old>=0) travelStamps.splice(old,1)[0].m.remove();
+  const look=stampLook(dest.cc||''), tilt=(Math.random()*16-8).toFixed(1);
+  travelStamps.push({label:dest.label,m:skyMarker(dest,'','<div class="mm-stamp s'+look.shape+'" style="--tilt:'+tilt+'deg;--ink2:'+look.ink+';--tint:'+look.tint+'">'+look.svg+'<b>'+esc(dest.city)+'</b><small>'+esc(dest.label.split(', ').pop())+'</small></div>',700)});
+  if(travelStamps.length>12) travelStamps.shift().m.remove();
+  groupMarkers();
+}
+// Each country's stamp: ink and second color after its flag
+const STAMP_LOOKS=Object.fromEntries(`us 3c3b6e b22234|ca b3121d b3121d|mx 006341 ce1126|gt 1f6a9c 4997d0|hn 0b6299 4997d0|sv 0f47af 4997d0|ni 0a63a5 4997d0|cr 002b7f ce1126|pa 0a4c9c d21034|cu 002a8f cf142b|jm 00703c c99700|ht 00209f d21034|do 002d62 ce1126|pr b5121b 0050b0|tt b3101c 2d2926|bb 00267f c98a00|bs 00677f c98a00|co 003893 ce1126|ve 00247d cf142b|ec 034ea2 ed1c24|pe b3121d b3121d|bo 00702f d52b1e|br 00702d c98a00|py b5231c 0038a8|uy 0038a8 c98a00|ar 2a6996 c98a00|cl 0039a6 d52b1e
+is 02529c dc1e35|ie 007046 e06a1c|gb 012169 c8102e|pt 046a38 da291c|es aa151b c98a00|fr 0055a4 ef4135|be 2d2926 c8102e|nl 21468b ae1c28|lu 0a6685 c8102e|de 2d2926 dd0000|ch c21a13 c21a13|at c01030 c01030|it 007038 cd212a|mt b3121d 8a8a8a|dk b3102e b3102e|no b0122a 00205b|se 005293 c98a00|fi 003580 4997d0|ee 0062a0 2d2926|lv 8e2f38 8e2f38|lt 006a44 c1272d|pl c01433 c01433|cz 11457e d7141a|sk 0b4ea2 ee1c25|hu 2f6b45 cd2a3e|si 005da4 ed1c24|hr 171796 e01010|ba 002395 c98a00|rs 0c4076 c6363c|me b80308 b8860b|al b8001a 2d2926|mk b5121b c98a00|gr 0d5aa7 0d5aa7|bg 006f52 d62612|ro 002b7f ce1126|md 0046ae cc092f|ua 0054b0 c98a00|by 007038 ce1720|ru 0039a6 d52b1e|tr b80815 b80815|cy 944d00 4e5b31|ge c01030 c01030|am b3121d 0033a0|az 006782 c8102e
+il 0038b8 0038b8|lb b3121d 007038|jo 006b38 ce1126|iq 2d2926 ce1126|sa 00612e 00612e|ae 006b2c ce1126|qa 8a1538 8a1538|kw 006b38 ce1126|bh b00c2d b00c2d|om b3121d 007038|ir 1f6b36 da0000|kz 006575 c98a00|uz 00647b 1e9a36|kg c01030 c98a00|mn b5121f 015197|pk 01411c 01411c|in 0b2a7a e06a1c|np b3122f 003893|bd 006a4e f42a41|lk 8d2029 c98a00|mm 1f6b2e ea2839|th 2d2a4a a51931|la 002868 ce1126|kh 032ea1 e00025|vn b81420 c98a00|my 010066 cc0001|sg c01030 c01030|id b80d1f b80d1f|ph 0038a8 ce1126|tw 000095 c8102e|hk c01030 c01030|cn bd1e18 c98a00|kr 0f3b82 cd2e3a|jp b3002b b3002b|au 00247d c98a00|nz 00247d c8102e|pg 2d2926 ce1126|fj 005f8a c8102e
+ma b02428 006233|dz 006233 d21034|tn b80a1c b80a1c|eg 2d2926 ce1126|sn 007038 c98a00|ml 126b20 ce1126|gn 006a42 ce1126|ci 9c4e00 009e60|gh 006b3f ce1126|tg 006a4e c98a00|bj 006f47 e8112d|ng 006f47 006f47|cm 006a51 ce1126|cd 005c9c ce1021|cg 007038 c98a00|ao 2d2926 cc092f|et 06702a da121a|ke 005f00 bb0000|ug 2d2926 d90000|rw 00607f c98a00|tz 14690f 0090b8|mz 006b62 d21034|zm 156800 ef7d00|zw 006400 d40000|mw 2d2926 ce1126|mg 006f3a fc3d32|bw 2b658c 2d2926|na 003580 d21034|za 00693f 001489`.split(/[|\n]/).map(r=>{ const [cc,ink,tint]=r.split(' '); return [cc,{ink:'#'+ink,tint:'#'+tint}]; }));
+// Each country's outline, in a 48 x 48 square: "cc path". Natural Earth's public-domain borders, drawn by tools/make_country_shapes.py
+const COUNTRY_SHAPES='ad M422 308l-39 12-130 79-75 27-67 14-53-6-30-46 4-70-12-63-10-34 19-91 43-49 60-41 95 15 200 59 42 54 1 37-37 60z|ae M467 110l1 58-9 16-19 14-10-12 3-10-8-2-11 11 1 24-3 16 3 14-4 12 16 2 6 16-42 8-7 6 6 12-2 10-29 73-1 35-7 8-103-13-145-19-91-122-2-22 19 4 2 19 11 9 20 2 13-2 38-17 36 1 29 6 55 2 48-21 13-27 20-29 33-25 20-20 1-7 19-21 39-31 12-28 9 1-1 37z|af M245 112l12 11 25-15 12 8 7-17 24-5-2-9 20-23 12 6 1 15 10 0-4 31 6 15 7 1 42-30 16-1 1 7 16-8 12 0-6 17-20 5-36 4-31 17-13 16 7 6 8 26-20 27 3 19-12 4-22-3-4 6 14 21-12 10-13 4-9 23 2 19-14 13-21-7-31 23-13-3-18 15-6 41-39 11-19-1-14 6-19-4-37 2-55-21 34-36-3-22-27-6 1-30-6-35 12-14-12-6 0-18 14-8-5-9 12-12 11-29 18 8 10 11 26-9 2-15 31-8 14-11 11-30 23-5 6-12 23 9z|ag M401 350l-73 96-255-39-51-119-12-84 160-170 180 73 69 80 51 16-1 69-19 50z|ai M415 237l-405 135 17-78 325-186 118 13z|al M146 129l2-30-9-16 14-26 29-44 10 3-1 13 6 7 29-11 7 4 15 29 13 4 15 13 11 33 0 14-8 33 1 20-8 8 6 20-1 18 9 22 11 11 10 24 22 0 3 19 9 18-9 25-17 8-13 31-4 20-6 5-18 3-17 13 9 27-9 1-4 15-8 7-24-9-5-25-13-26-43-26-10-11-9-19 14 5 0-15-11-23 5-26 9-22 0-26 3-20-5-29 7-21 9-12 1-23-13-11z|am M201 312l-30-35-24-21-16-8-41 4-31-11-18-11 6-7-14-37-5-24 14-17 9-28-13-40-16-14-11-20 51-4 62-15 36 5 13-3 39-1-4-7 24-5 30 28-17 5 29 18 14 0 32 30-1 8-26 19-4 13 12 20 17 22 24 17 33 18 1 11-12 28-4 3-33 0-7 5 30 20 11 14 12 6 38 34 18-5 24 12-1 15-14 8 0 10 19 15 12 15-5 4-19-1-3 8 13 18 1 31-26-1-22 9-8-2-24-56 3-13-31-25 4-21-7-14-20 2-23 11-16-7-14-12-12 5-3-17-17-20z|ao M463 202l0 58-4 22-71-1-2 112 6 24 44 40-71 13-25 0-12-5-48-3-12-5-11-11-96 0-66 1-20-14-11-2-20 10-19-1-10 3 3-21-4-33 8-7 10-38 9-46 13-16 3-9 15-10 14-27 2-29-5-16-7-8-13-27-8-24 13-14 1-12-20-43-2-10-11-14-6-19 26-9 50 1 72-2 15 14 1 14 10 24 20 31 42-5 26 1 7-31 13-6 27-2-1 12 45 3 5 53-4 29 14 22 4 13-5 19 3 12 11-5 22 1 9-4 16 2z|aq M29 144l34 2 26 11 14 18 4 25 21 25 1-8 47-7-6-12 5-22 18-23-27-2-3-14 12-24 13-8-1-21 21-29 23 5 33-12 51 24 23 2 7-10 11 21 11-6 46 10 12 6 0 28 13 35-24 12-27 3 38 7 23 16 13 18 7 27-3 29 4 19-16 23 5 17-18 10-15 36-22 30-34 18-64 7-42-10 13-21 3-20-13-23 3-24-24-24-31-21 3 16-17 5-4 15-17 5 6 32-25-13 3 12-39-10-29-35-8-51-21 15 0-36-6-6 13-18 3-39-7-10-26-6-25-25-8-27z|ar M296 144l-11 57 16 15-2 12 5 12-11 17-17 8-31 3-5 6-5 23-14 4-17-4 1 16 16 11-18 16-4 19-12 3-7 18 17 10 2 13-18 20 0 9-12 11 1 17 6 8-30-1-7-5-1-14-9 0-5-17 8-10-1-13 6-20-6-27 1-24-5-38 3-27 6-5-4-14-1-19 8-9-3-11 8-15-1-15-11-30 8-16-3-13 14-32 7-6-5-32 17-11 1-18 13-16 24 6 3 8 5-10 16-2 25 27 16 6 26 15 5 8-15 26 29 5 8-1 15-12 3-15 10 4-1 21-29 16z|as M182 320l-79 16-93-89 182-68 57-35 221 17-132 29z|at M10 274l15-27 13 7 5 10 15 8 8-20 26 3 7 11 19-2 26-14 28-2 1-8 17 6 12-3 6 10 14 8 1-20-6-1 2-16-12-17 3-8 36-20 3-16 13 4 6-6 1-14 15 13 19 2 19-2 7-16 6 0 3-19 20 0 44 18 19 1 6-6 24 8 5 10-4 18 14 31 0 30-16 3-12-6-10 7 13 6 0 14-11 5 2 34-12 5-16 16-1 11-12-3-20 8-27 1-30 19-63-12-20-1-48-12-14-21 1-13-24 8-32 0-14 16-17 0-17-7-7-12-11 11-11-3-9-11-13-5z|au M369 81l4 23 18 9 1 20 10 34 24 16 10 31 12 3 0 12 20 29 2 37-14 40-17 19-21 33-6 19-18 4-20 14-12-15-17 9-31-15-4-16-17-32-12 13 11-21-1-10-16 15-5 12-18-31-31-13-27 3-30 8-20 11-5 11-41 6-16 15-17 2-17-7 5-14-3-20-14-31-24-35 11 0-12-23 1-33 30-20 53-22 12-18-2-9 8-12 9 11-1-12 10-5 14-26 16-7 17 12 17 4-1-11 14-23 22-2-5-14 20 7 34 9-11 29 17 15 42 25 7-4 11-32 3-32 12-20z|aw M432 400l8 70-109-37-146-149-145-112 36-121 37-41 145 112 144 210z|ax M220 120l6-7 22 5 34 33 7 18 23 9 8 18-26 57-17 1-12-7-22 6-13 11-4 24 0 50-98 10-23-15-30-113 6-29 21-13 17-2 3 60 26-6 8-40 2-28-7-14-18-11-10-19 15-31 27-13 24 41zM70 258l2 19-16-4-12 6-9 23-18-8-7-34 14-50 32-1zM470 381l-3 20-35 5-14-18-32 3-6-9 13-18 26-11 33 4z|az M350 423l-23 3-15-18-33-25 2-13 16-5 3-12-13-8 1-15 15-10-27-30-18 4-77 53-25 26-12-31 15-3-17-17 9-19-23-4-33-32-17-11 23-3 9-23-32-21-15-24 17-17-46-54 23-16 35 13 6 12 30 4 21 13 16-9 4-13-29-24-10-17 20-24 26 8 36 39 5 15 20 9 28 2 15-26 27-16 15-26 20 23 23 35 10 29 28 33 18 13 17 1 27 17 5 14-37-3-29 14-6 11-12 52 4 28-13 30-16-7-13 35zM11 286l21-8 34 30 25-7 1 20 15 22 13 32-53-15-28-27z|ba M439 77l-6 31-17 29-3 28 4 9 23 13 30 30-4 9-29 0-8 5 31 43-4 24-11-5-13 1-7 9-14 3-13-4-4 8 12 23-1 11-22-9-21 20-6 18 0 16-16 3-6 7 4 32 9 17-11 18-18-5-57-41-5-10-17 1-10-7 9-7-4-10-27-26-13-18-2-24-23-12-45-44-14-23-26-24-19-27-9-43-29-36-17-14 8-69 12-6 16 5 15 20 16 11 28-35 31 4 15-13 24 17 16 1 34 8 17-6 15 13 7 0 14-10 17 3 17-2 24 8 21 1 10 8 5 19 18 8 35-9z|bb M317 434l-50 36-157-72-55-87-7-275 97-26 181 218 106 79z|bd M144 352l-22-92-12-19 12-44-42-21-9-12 10-22 16-4 6-18 31 0-8-24-23-7-26-25 5-16 27-34 12 19 18 3 6-13 19 30 18 3 5-17 15 22-1 51 45 11 116-1 30 17-15 4-13 42-14 14-35 8-16 35 11 45 9-8 14 17 22-42 0-14 23 0 9 60 10 19 7 59 2 54-20-14-11 12 12 40-21-30-4-41-14-43-26-52-24 22-15 1-26-43-11 31 11 39-26 34-12-4 10-22-19 11-5-29-5 32-18 17-5-12-11 16-19-13zM271 368l-19 2 12-21-13-41 12 2 15 26z|be M212 73l21 4-2-12 14-9 15 10 15-13 7 15 15 1 10-12 9 23 13 13 12 3 19-5 16 16 17 6 9 8-10 37-11 17 7 12 36 4 29 29-8 10 5 8 17 9 3 25-23 17-6 21-17-8-13 16-15 31-2 21 20 31-11 20-34 6-29-31-19-8-14-11-17-2-4-24-6-8 9-34-6-3-13 11-6 18-14 8-21 3-24-3-4-8 6-18-6-9 4-19-15-15-36-4-10 3-4-25-43-14-4-25-15-23-32 13-20-20-10-19 2-8-8-27 52-31 47-20 3 16 11 10 13-9 38 16 32-19z|bf M360 317l-46-13-20 15-3-4-49-2-21 2-54-1-5 24 9 21 0 35 4 10-7 3-10-15-14-13-38 0-23 9-4 6-17-4-20-13-7-19-17-5-8-6 4-21-2-16 12-9 4-19-3-18 10-8 18-4 22-18-3-20 15-7-6-19 16-16 12 1 16 11 16-5 6-23 16-1 2-16 17-16 7-3 20 6 8-17 16-3 37-18 17-14 30 0 26 8-3 25 13 15-2 6 15 26 19 7 15 13-12-1 0 20 6 2 28 21 13 1 16-6 9 15-9 9 19 24-6 13-17 16-22 1-11-2-28 27z|bg M424 315l-26 7-18-15-21 2-10 7-20 3-6 12-13 5-3 9-9-3-10 7 7 24-18 13-10-2-41 9-8-8-41-13-6-11-35 2-2 6-30 8-30-1-6 6-18-2 8-38-12-28-19-12-17-22 15-16-7-15 3-22 18-3 18-21 3-9-15-17-15-11-11-26-2-16 5-14 13-7 8-16 23 17-12 13 3 12 23-4 22 3 51 10 14-3 53 11 25 2 23-10 9-10 20-14 20-8 43-9 25 14 21 5 12-3 13 17 27 7 12-1-1 25-6 11-25 0-14 22-2 44-10 5-19 24 17 12 21 30z|bh M308 390l-30 80-30-28-73-138 22-97-35-139 17-40 88-18 21 6-27 44 49 78 8 127z|bi M377 29l-27 52 10 11-10 28 2 11 17 9 19 4 23 9 15 1 7 29 0 18-5 15-23 8-15 12 4 11-22 16-22 21-10 30-7 11-17 15-17 31-9 19-43 48-49 32-67-1-5-32-10-44-24-40-2-16 1-77-2-24 4-49-1-18-15-21-29-33-1-18 11-25 8-1 21 5 21 11 11 26 9 3 66-3 18-6 18-10 6-12 4-24 4-45 9-1 25 16 11 1 20-15 37-7 16 14z|bj M190 470l11-6-2-10-12-19-4-23 7 0 0-95-1-58-13-18-6-21-1-32-42-29 2-24 9-21 11-5 7-15 12-3 8-11 13 3 28-1 22-20 9-23-3-17 35-11 22 19 16 17 17 14-8 23 17 23 3 23 6 12-4 13-10 2-5 9 5 10-6 19-18 9 1 9-14 16 1 9-8 18-20 3-3 20-3 67 6 34-4 33 4 20-5 26-31 3z|bl M274 382l-91 8-73-54-63-95-37-96 7-55 54 25 399 61-44 71-68 78z|bm M324 323l-213 95-59-7-42-33 217-94 181-222 62 14z|bn M361 102l-30 16-29 20-30 17-13 14 4 19 12 74 18 25-4 15-17 27 10 5-13 35-18 27-26 21-17 5-13-9-22-23-23-33-12-19-34-3-12-15-1-18-23-45-20-18-27-14-11-10 42 0 44-6 45-19 44-24 37-26 35-31 36-24 56-27 19 2 0 19zM402 102l10 12 22 43 14 42 5 65 17 28-13 10-16 2-28-6-23-10-20-70-9-39 0-77z|bo M41 274l18-19 5-15-11-4-7-17 8-14-7-16 16-21-7-18 3-28 9-13-31-53 43-1 8-9 12-1 10-11 24-14 16-6 30-4 3 19-5 9 4 32 12 17 19 18 29 2 17 6 11 11 20 5 13 14 22-1 21 10 7 46-10 0 11 13 2 28 54 3 4 32 19 10 8 27-9 28-11 23 8 8-10 6 1-11-30-20-31 0-57 11-17 32-1 17-11 39-6-5-34-1-14 27-10-19-13-4-25-1-13-10-6 11-12 6-13 18-23 2-4-27-8-26-19-30 1-24 7-12-15-13-7-32-13-16z|br M99 65l24-10 3-11-9-19 16 1 27-7 5-7 13 13-5 14 14 18 34-15 20 4 20-3 16-21 17 36-26 30 12-4 8 11 14-1 16-14 33 10 4 20 18-8 38 7 37 28 14 2 8 27-8 23-46 47 0 29-12 40-17 31-13 11-27 2-25 11-19 13-4 37-21 25-5-6-15 34-42-35-9 1 17-22 22-15-7-18 2-18-12-1-4-19-23-2-4-23 6-24-11-22-19 0-5-30-45-14-12-13 0-18-16 3-22 15-18 0-5-18-18 7-10-7-12-23 11-28 34-16 5-33-8-19 4-16 28-6z|bs M271 166l0 38 3 28-3 10-31 19-8 11-29 11-18 15-9-24-17-15-3-26-13 9-19-6-31-19-19-26 27-5 6 16 22-19-9-12-7-20 33-51 7-33-15-54 14-3 37 19 16 18 1 25 15 20 23 46zM296 310l1 7-29 20 21 14 20-31 15 25 9 47-2 8 6 29-16 41-57-4-1-35-9-6-13-50-18-15-25-41 15-10 19 3 9-5 27-4 16-5zM384 69l-32 6-23-6-6-5 10-9 21-7 35-1 17 12z|bt M407 200l-7 23 2 8 21 18 34-2 13 25-12 30 11 19 0 9-10 10-21 0-24 8-21 0-13-10-19 13-21-2-55 5-24-4-30-15-19 7-12 14-49 8-22-2 0-7-38-14-25 5-40-23-3-16-13-17 3-7 17-12 9-25 22-20 8-18 52-61 29-13 9-10 23-8 16 1 34 9 0 25 50 2 26 7 15 8 8 0 20-16 7-1 13 9 32 10 5 5z|bw M268 10l-1 6 12 23 13 15 19 45 25 18 25 13 3 17 18 1-1 29 16 25 24 5 24 9 3 13 12 7-11 1-14 13-30 10-15 19-38 24-5 7-7 27-18 17-25 8-15 43-7 5-31 6-39-11-17-13-12-4-18 10-10 31-19 16-5 10-18 14-43 1-6-20 8-15-1-12-22-44-17-13-5-140 47-1-4-186 49-7 53-10 9 0 14 22 37-24 8 3 19-11z|by M430 364l-38 7-15 19-6 17 6 19-4 8-20-17-40 9-11-18-17 8-30-7-44 0-8-12-34-5-26-9-32-3-45 4-20 21-21-4 5-15 0-23-19-14 15-22 18-8 4-29-11-47-4-27 34 1 5 5 22-6 5-13 8 1 25-13 15-48 15-7 4-9 16 0 8-12-15-5 7-26 21-13 23 3 15-22 10-6 20 4 10 12 11-6 15 6 5 20 20-13 14 0 31 20-3 24 8 18-8 20 17 14-3 8 17 25 18 10 0 20 21 1 12 6 14 28-26 21-35-6-7 15 16 19 2 36z|bz M156 128l0-15 5-12 14-5 26 15 15-9 11-19 26-39 11-28 10-5 28 1-9 20 37 1 8 22-2 19-19 49-2 17-9 25 12 16-11 22-4 36 5 40-8 59-16 26-9 9-18 26-22 7-32 41-5 11 3 12-38-2-20 2 1-45z|ca M26 227l-14-21 53-69 10 18 31-1 55 48 51-11-10-15 29 10 15-11 12 19-41 59-4 27 13 17 57 14 18 30 9-12-13-20 12-18-16-20-9-32 40-5 9 21 14-24 43 28 37 12-10 29-35 23-12 36-29 46-32 28-7-32-42-22-112-5-42-7-59-17-20-37 7-40zM240 137l48 14 9 16 26 3 11 51-28-3-17-33-32-22-29 8-4-29zM176 150l6 37-37-1-9-36 16-10zM385 351l-13 29-18 7 25-47 17-14 12 23 25-3-17 30zM241 48l-3 65-22 2 7-24-18-23zM460 301l-25 19-6-7 0-34z|cd M455 341l-43 6-14 19 6 14 0 20-8 19 17 22 17-5-1 30-20-2-12-19-20-8-8-15-14 9-26-6-5-12-22 4-11-10-39 5 1-20-12-22 2-19-3-33-28-1 0-8-26 5-4 20-44 2-13-19-7-25-9-9-83 1-11 3 0-22 9-8 15 2 7-10 16-2 8 13 34-35 2-31 18-25 19-15 7-62 14-31-2-23 23-21 26 16 45 8 10-15 14 2 24-8 20-1 7-7 30 6 15-1 11 13 14 6 30-6 30 28-4 22 12 12-31 30-6 21-3 31-17 25 8 16 3 47 8 40 14 14z|cf M354 168l5 13 20 5 14 15 5 14 18 9 17 15-2 7 7 13 20 11 7 17-22 7-40-7-8 9-19 5-15-3-32 12-24 1-11 18-32-3-35-8-12-13-15-10-10-1-16 8-18 23 2 28-16-1-26-7-31 8-6 27-8 15-4-23-10-7-23-26-4-19-11-11-4-21 2-22-5-9 10-7 16-31 10-11 13 1 19-7 5-6 9 11 30-15 33-2 19-22-8-6 9-7 43-4 15-9 17-21 16-14 0-8 27-14 11 2 18 19 12 20-1 18-5 8 2 10z|cg M42 413l8-15 12-6 18 9 4-18-13-12-8-16 4-26 24 4 20-5 0-21 19 0 10 21 25 4 14-14 14 19 20-30 5-27-3-23 4-19-20-17-13-5 1-21 10-17 14-6 5-15-10-22-20-5-31 9-6-21 7-27 63 0 22 8 45 5 17 12 1-22 20-39 2-20 9-17 40-8 39 10 16-7 8 17-7 20-15 27-7 22-1 25-8 22-1 47-8 27 1 14-25 24-21 12-18 33-17 17 0 45-4 23-14 25-15 5-47 45-14-1-4-29-26 9-8-1-2 12-14 8-33-21-22 10-19 20-13-23z|ch M384 140l-14 44 1 16 37 8 15 18 19 3 17-19 11 13-5 35 4 17-16-2-8-8-11 3-5 18 12 34-11 2-11-18-31 10-11-1-11-26-17 1 0 28-24 36 3 26-10 7-18-25 4-12-18-5-19-20-2-23-7-6-30 28 4 14-13 22-22 13-25-8-43 14-11-7-25-36 5-16-4-20-36-4-20 14 3 12-19 15-12-1 0-9 13-10 4-14-7-8 11-27 26-21 6-28 17-8 39-47-10-11 16-14 15 9 22-3 7-14 12-7 32 5 27-7 22 3 14-5-15-10 10-12 11 0 26 16 31-2z|ci M80 45l11-14 11-1 10 13 28 5 1-11 18 0 2-21 18 6 11-12 2 32 14 6 14-14 20-3 33 14 9 22 25 16 20 5 5-7 28-11 46-1 30 34 7-2-2 30 10 17 7 43-20 20-12 35-2 18-17 28 2 34 18 50 15 16-5 20-25-4-5-9-8 15-55-13-36 5 42 1-62 6-9-4-64 14-68 24-41 21-11-1 0-50 11-17-2-38-25-9-6-19-23-4-27-15 18-22 3-20-9-38 14 3 15-42-17-8 2-15 13-3 26 7-7-23-12-5 1-13 12-8-10-8 2-16-18-6 1-38z|ck M454 386l-139 1-177-34-115-19-13-42 45-134 94-65 184 9 126 92 11 152z|cl M245 20l10-9 12 22-3 9 9 32 10 4-4 11-14 10 2 28-6 1-13 26 1 12-7 17 7 32-6 24-6 4-9 53-2 28 8 27-9 39-8 12 2 16 7 2 3 14 26 4-17 6-2 12-15-6-9-13-5-19 3-13-3-17 2-17-12 0 7-12 16-5-3-16 6-27-14-10 7-21-5-21 5-9 14-42 3-15-3-20 12-55-1-7 7-54zM254 443l-1 26-20-3 11-11 4-15zM212 328l-6-1 3-17 6 5z|cm M88 343l9-15 10-33 24-21 5-9 15-10 14 5 10-4 11 10 5 12 15-9 2-8 12-10-4-6 10-13 16-41 16-12 5-21 9-5 4-20 6-6 5-17 14-22 26-14 2-25-4-8-13-3-5-28 18 4 10 13 12 33 2 12-3 17 10 31 15 14-33 2-23-1-11 12 14 19 32 26 17 39-12 14-20 39-12 10 8 7-3 24 7 27 12 10 4 21 27 28 11 9 5 26-5 24-13-10-33-3-17-6-48 0-7-4-72-2-1 6-54-1-6-4 5-32-16-29 5-11-9 5-19-6-3-19-14 1z|cn M282 405l-15-13-36 11 1 10-24-9-5-20-11 0 11-20 1-19-20-10-2-10-16 0-19 13-61-10-34-35-22-15 7-15-3-31-15-10-3-47 36-1 18-5 9-31 17-1 10-17 12 7 9-14 16-6 15 20-1 25 20 6 19 24 40 6 28 9 33-9 52-47 20-11-10-8-22 1 5-17 17-6 3-35 16-7 17 3 20 29 23 4 12 9 19-8-2 32-12 7 7 20-17 21-13 1-13 22-22 17 4-18-9-4-25 26 15 16 13-9 16 6-14 6-10 21 9 5 19 23-5 15 9 6-14 50-27 30-59 24z|co M284 26l-17 5-25 33-4 19-9 15 14 3 12 21-1 25 15 13 34-2 14 3 19 23 44-5 11 7-10 21-1 21 15 32-14 13 17 14 9 28-14-21-11 9-56 3 0 18 14 0 5 11-23 2-2 20 12 10 6 18-15 84-21-11 17-29-23-15-24-1-10 6-28-3-2-13-10-13-20-13-13-18-30-10-11-8-6 6-25-5-2-7-33-18-10-9 13-4-1-15 26-16 16-28-7-1-1-41 4-10-3-20-15-20 20-20-5-19 14 16-2-14 36-24 5-32 17-14 13 9 4-13 24-1 28-16 15-15 13 3z|cr M470 247l-11 10-22-12-19 20 0 55 8 0 20 15 0 7-19 13-5 9 8 15 0 25-23 20 11 8 9 26-9-16-25-23-5-33-32-18-11 1 7 13 17 15 1 14-35-5-26-24 16-26-3-33-14-16-22-17-30-15-15-11-36-9-24-17 2-20-9-15-43-31-24-11-9-8 4 20 10 13 27 12 11 16-32 33-27-32-43-13-23-32-7-23 2-15 23-33 0-15-33-21 21-13 2-10 17-17 11 2 86 31 29-14 29 8 19 2 25 28 34 6 15-1 21-13 2-12 9 26 18 37 14 21 30 39 14 7 34 44z|cu M168 170l23-2 12 7 12 1 17 9 17 15 25 2 49 27 2-5 36 26 25 7 15 1 6 12-7 5 37 3 17 12 13 2 0 9-46 12-38-4-36 6-31 2 7-11 19-15-5-11-33-3-22-15-6-21-8-5-15 3-31-8-25-15-20 0-6-4-30-3-11-9 14-3-6-10-36-1-27 21-23 1-4 9-19 8-2-6-17 2 24-9-1-14 14-13 34-13 25-2 24-7zM109 237l-13 6-9-16 4-7 10 2z|cv M424 368l-66 102-142-8-74-42-86-129 3-100 30-86-5-75 12-20 44 13 7 50 130 124 48 24z|cw M470 417l-59 16-216-111-179-181-6-94 46 8 47 36 71 128 210 84z|cy M118 145l2 8 17 10 22 9 14 0 41-19 30-8 15 5 20 1 16-3 10 7 9 13 2 31 16-11 39 6 31-10 19-14 27 11 10-2 12 24-30 6-30 2-32-1-49 52-26 18-31 11-32 6-16 1-14 7-10 12-4 22-18-2-7-20-13-8-31 4-15 0-49-19-15-7-9-16-25-57-4-41 24 11 22-13 21-21 26-9z|cz M470 267l-16 2-15 18-14 8-5 21-22 19-19 7-20-3-9 9-7 20-5-11-29-10-7 6-22-1-16-12-9 1-27-12-11 3-11-6-5 24-7 0-10 18-14-3-8 5-23-3-34-38-7 0-35-41-8 0-12-14-15-31 9-14-15-18-12-24 12 9 13-17 21-8 12 3 5-9 32-12 3-8 25-7 32-14-3-14 15 4 5 15 7 5 17-8 0-12 19 5 6 15 25 8 19 13 18-5 9 8-13 17 32 34 21-15-9-19 19 4 19 12 19-6 1 12-8 4 20 19 11-6 18 12 18 3 3 12 15 15z|de M162 440l-4 10-29 0-7-6 4-23 11-35 12-19-26-12-28-2-13-19 5-20-13-11 10-20-17-44 11-7 3-20-8-17 30-7 11-31-10-5 11-7 7-20-3-25 9-18 26 0 6 16 11-5 5-21 24 1-13-6 1-31-9-26 42 8 9 18 32 12-7 17 20 3 24-14 16-18 16 3 16 15 9-1 6 18 14 7 8 26-9 22 19 23 6 27-5 15 5 17 13 17-8 27-10-11-39 26-52 22 17 22-5 10 10 16 49 40-3 14-38 28 13 26-3 11-12-11-40 6-29 12-21-9-10 16-20-18z|dj M408 325l-82 130-36-3-10-8-22-10-25 0-24 9-40 10-36 4-54 13-40-10-9-113 1-46 7-25 6-10 34-35 12-14 97-144 18-14 8 2 48 36 9-1 16-12 15-38 10-14 36-10 28-12 3 13 43 51 14 25 15 46-8 26-11 16-16 15-57 37-64 23-40 47-30-3 4 18 11 2 18-4 35-13 31-7 33 0 31 5z|dk M189 443l-34 3-57-15-8-34 8-3-4-39-40-28 7-57-7-23 5-70 42 18 5-20 27-24 11 13 5-46-21 0-19 43-25 8-14-28 27-38 55-5 21-12 32-52 45-24-6 26 7 47-18 37-1 56 18 15 29-1 1 34-19 14-25-1-11 51-23 4 10 12-36 40 7 34-19 33 24 11zM426 310l-29 33 18 27-27 15-1 56-16 7-20-61-29-1-11-40-19-37 29-6 12-28 18 4 12 31 2-40 29-23 30 7zM280 368l-2 28-29 13-39-16-11-52 35-15 29-1zM360 443l3 19-26 8-37-21 1-24 17-2z|dm M332 445l-102 25-44-196-72-142 13-88 13-34 150 54 47 67 29 174z|do M39 337l1-40-14-10-16-24 17-2 15-16 2-16-9-18 19-19 1-8-12-12 5-18-6-36 11-21 14-6 14 0 26 7 35-9 15 4 25 15 25 0 16 13 22 5 22-5 8 11 1 16 7 14 11 9 52-4 11 7-11 10-35-1-3 12 29 4 29 7 33 5 27 11 39 31 5 8-13 26-15 8-12 18-8 0-12-16-15-9-17 2-25-5-31 3-32-4-31 10-21 16-37 4-21-16-14-1-34 10-7 6-3 21-20 29-17 26-5 2-10-12-15-7-5-24z|dz M374 18l-7 10 5 30-2 16-13 14 6 22 13 16 15 10 13 46-4 3 13 28 4 29-3 11 4 17-9 13 14 19 3 13 32 10 12 19-56 42-43 29-37 36-56 13-6-1-1-19-32-12-14-12 0-7-78-57-137-105 3-33 23-17 13-6 36-5 11-12 29-14-2-15 15-3 11-7 26 2 5-10-12-21-2-35-8-9 11-2 16-12 19-5 10-9 15-6 26-2 8-5 35-3 13 5 21-11 14-1 12 5z|ec M441 122l-24 3 10 7 4 11 12 11 1 28-12 1-11 40-37 43-42 31-85 30-23 26 0 10-10-7-6 27-10 15-9 25 0 16-13 8-15 23-18-4-22-34-11 1-25-12-17 12-8-5 10-14-11-10 22-11-2-21-7-16 21-12 8-10 13-36-6-16-2-21-3 26-10 9 1-14-19 25-12-6-17-16-11-3-9-12 14-8 0-18-5-14 3-17-8-22 5-7 20-10 7-18 7 3-9-19 25-26 6-11 2-18-5-27 25-14 60-16 3-18 13 12 26 17 60 28 4 17 36 11 30 2 13-15 17 7 14 14z|ee M419 388l-35-11-27 11-18-10-23-33-15-4-38-25-13-3-49 21-9 0 10-27 6-35-14-4-17 15-25-14-5-20-10-10-1-29-6-20 6-11-1-28 21-10 22-2 22-25 15 3 21-9 40 0 5-16 20 0 48 12 11-1 26 15 25-1 40 4 8-8 11 13-18 14-9 32-20 31-3 15 9 42-3 23 22 60-16 6-10 19zM94 233l23 18-12 6-31 28-26 0-8 8-11 27-12-5 16-21-21-17 8-17-8-16 30 0 5-10 16-6zM86 208l-5-6-9 15-9 3-8-25-25-13 30-3 9-14 23 14 6 22z|eg M470 438l-127 5-83 1-132-1-118-4 5-113 8-187-8-43 11-23-3-24 10-12 9 6 19-4 48 12 25 12 19 2 20 10 19-7 12-9 11-2 6-8 21 0 2-5 17 5 11-3-2 10 12 8 7-7 11 8 18-5 3 4 25-5 9-5 19 46 10 29-6 9-10 53-7 10-17-11-19-21-7-21-13-19-6-18-7 14 7 10 3 16 10 18 24 27 1 13 13 23 3 16 24 40 25 49 23 22-9 1 0 20 7 21 21 12z|eh M460 36l7 0 3 99-101 2-78 1 1 151-33 12-22 16-8 15 4 15 5 69-124-1-96-2-8 28 6-33 15-3 55 0 16 3 34 0 10-8 5-19 20-23 3-27 9-39 13-22 26-12 13-25 34-25 7-17 15-55 14-3 15-26 7-7-3-15 25-8 20 1 16 7 10-3 17 3 17-14 22-1 13-4z|er M16 305l-6-62 7-8 11-34 16-40-1-23 6-13 3-18 27 0 7-16 18-12 30-7 26-31 21 41 15 50 5 38 6 19 8 10 6 18 8 5 11 23 5-24 12 10 3 12 8 10 30 9 11 10 26 9 33 45 41 27 11 27 9-1 14 14 5 11 12 4 2-6 8 13-16 6-12 18-16-10-7 4-17-22-13-7-13-22-28-22-16-16-25-29-17-6-20-14-23-1-25-7-23 4-8-10-18 10-21 4-9-4-11-12-14-7-9-8-21 50-5-1-17-21-13 11-27-1z|es M281 68l18 15 27 14 18 4 27 0 2-8 22 6 8 13 43 2 11-7 13 8-1 18-33 26-8 9-39 13-40 61-9 18 6 23 16 15-22 16-10 15-7 22 4 4-24 4-18 17-15 24-87 1-13 11-20 3-8 14-11 6-16-9-17-39-17-14-19 1 0-27 20-22-14-14 3-13 12-17-7-4-12-26 15-1 10-17-5-9 9-6-3-34 20-17 6-11-11-6-2-12-21-2-8 6-29-1 0-15-25 8 7-16-3-19-14-18 14-17 13 1 20-17 18-1 8 8 58 3 41 9 34-5 20 8 6-4 20 6z|et M73 347l-11-31-32-32-20-7 8-16 22-1 4-4 0-29 11-39 14-1 7-29 16-24 15-6 14-47 15 0 5-5 9 9 12-22 18 14 18-7 34 6 16 9 31 30 18 22-18 28 1 18 23-3 9 3-6 11 5 12 15 20 21 18 91 29 32 1-47 47-45 50-28-1-28 10-11 11-17 3-15 7-19 0-11-9-29 13-9 11-45-5-37-24-25-2-10-11-1-16-14-2z|fi M200 202l-8-29 6-18-6-28 2-22-12-20-14-7-20-25 17-9 11 25 14 4 9-7 20 8 11-15 5-30 8-12 9 0 9-7 23 17 3 9-14 26 7 4-5 12 4 16 12 5 11 16 0 7-14 30 17 35 5 14-8 24 3 18 7 3 2 18 8 6 1 9-9 13 25 23 8 14-3 14-31 49-39 47-13 0-35 9-25 13-31 2-5-11-11 5 4-12-25-14 0-15 7-28-6-18 3-10-4-19 12-18-1-7 11-1 3-9 22-19 21-27 5-13 14-2 2-28z|fj M188 203l8 3 11 13 26 20-2 15 13 51-10 5-39 4-25 17-30 2-16-1-31-11-26-5-20-11-8-17 0-16 14-7 9-13-3-16 32-26 29-11 18 1 36-13 9 2zM420 33l-15 22-19 12-9 17 1 17 19-18 21-14 14-3-7 23 6 12-32 0-18 6-25 3-14-14-18-1-22 16-7 13-18-2-12 10-14 3-15-27-16-2 13-25 15 7 17-6 9-14 15-8 19-7 39-9 29-20 24-6 20 1 22-9zM218 443l0 6-19 5-10-7-19 18-20 5-9-5 13-9 8 1 15-15 18-5z|fk M338 131l28-4 19 15-5 11-16 1 6 20 35 16-7-28 12-12 34-5 24 32-16 3-7 12 25 13-7 17-46 13-27 23-50 16 6 21-2 18-69-22-10 3 19 36-14 7-25-1-8 26-20-16-17-24 0-14 16-25-5-10 38-35 6-10 30-12-6-46 31-32-5-20zM105 165l21 4 33-22 19 13 43-12 15-9 18 16-24 39-12 8-28 43-30 39-47 5-15 36-22 13-25 0-19-9-22-21 28-27 25 1 37-28 13-16-6-13-32 10-12-10 49-18-9-14-30-21-10-30zM130 149l-20 1-5-27 16-2 15 7z|fm M425 398l-129 51-162-23-50-183-74-48 16-90 114-74 240 60 90 129-57 86z|fo M344 110l-9 105-15 0-26-29-20-6-7 15 1 19 11 12 32 70 3 21-4 10-31-21-75-91-58-150 78-24 57 40zM141 179l32 31 12 21-19 21-23 5-28-5-45-22-16-52 32 2 37-10zM348 440l-7 30-10 0-35-37-28-20-9-16-8-29 16-4 19 7 47 26 14 27zM426 86l-17 56-26-9-7-6-6-14 2-42-1-61 30 50z|fr M381 184l-14 10-23 31-1 15 21-7 9 20-6 11 11 13-14 18 13 15 0 20 21 3-3 19-31 29-12 5-74-19-21 17-5 28-18 11-18 0-10-9-32-13-4 6-23 0-9-6-38-12-11-15 11-8 18-99-3-26-19-10-20-46-65-29 9-3-8-20 45-10 16 15 7-5 31 2-11-48 18 1 3 13 29 5 17-6-7-12 32-13 10-12 0-22 9-11 18-5 9 17 9-2 15 19 15 3 1 13 19-8 1 16 20 11 28 2 9 12 20-1 20 6-11 43zM470 419l-9 36-13-7-12-29 4-15 20-12 3-10z|ga M365 26l-9 32 8 30 43-13 25 4 18 41-8 14-17 7-15 25-2 29 15 5 31 26-6 26 4 33-6 35-16 24-6 19-14 0-12-24-20 19-34-7-15-28-15-8-12 8 1 30-28 6-9-5-25 0-5 36 16 11-5 11 18 14-6 28-12-1-11-12-18 9-12 20-14-19-22-19-22-29-43-36 22 2-29-10-28-38-3-13-16-31 21 24 15-2-34-23-27-52 9 9 23-10 12-17 3-21-2-26 36 18 15-11-16 0-17-8-17-19 23-16-4-16 14-6 19 5 97 0 0-86 1-10 75 0 37 4 26-1z|gb M233 398l-42-19-13 6-8-18 26-12 14-18-3-21-19 6 19-22 32-1 9-47-23-18 5-27-20 9-32-5 15-34-4-29-23-1 14-37-14 11-13-11 18-26 0-35 13 1-5-18 19-16 46-5-4 17-23 19-4 20 21-7 38 1 8 11-25 63-22 15 23 1 29 24 11 43 38 34-3 5 19 46-9 14 43-1 13 22-14 34-22 18 27 7-13 24-25 10-34 1-21-7-21 16-33-6-14 4-14 21-12-8-37 18-4-12 41-49 36 0 23-29zM128 252l-10-20-10 13-24-19 39-35 25 0 15 30-1 21-14 11z|gd M199 462l-131 8 52-74 11-127 69-155 107-104 105 28-39 340z|ge M244 357l-6-8-10-1-3-8-26-26-16 0-7 11-18-4-19-1-8 5-21-8 13-17 5-25-7-16-11-48-4-8-20-8-4-10-15-13-21-6-36-29 12-14 25 7 9-2 28 16 19 4 15 11 32 3 25-3 10 7 13-1 15 7 7 9 32 14 15 9-3 12 15 5 38-18 9 1 9 11 5-12 22 6 12 14 15-1 12 5-6 25 23 15 18 4 14 8-7 13-7 3-1 10 9 11 26 19-3 12-11 9-21-11-9 3-17-5-6-10-31-10-29 22-27 3-17-2-30 8z|gg M470 98l-120 348-316-118-24-91 357-203 73 1z|gh M308 14l5 6-7 22 2 6 32 25-4 43-5 19 13-4 6 9-4 17 2 19-9 7 3 7 15 13 5 12-7 12 1 30-7 13 9 14-7 36 15 28 18 10 14 16-10 7-7 14-14 3-35 0-28 14-15 5-33 20-19 3-41 14-26 16-6 0-22-12-49-11 19-5 4-20-2-12-12-3-17-51-3-33 18-29 2-18 13-34 12-8 8-12-10-53-7-7 5-17-6-27 1-18-2-35-9-14 5-28 88-1 63 1 4 4 24-17z|gl M286 23l-18 13 17 5 4-9 6 20 11-22 13 1-4 30-7 10 9 9 0 30 18 6-11 16 12 5 8 15-8 7 15 7-12 13 11 0-7 14 22 48-14 5-16-15-13 24 41-4-19 35-32 18-15 29-16 19-28 8-4 34-14 23 1 14-10 34-10 5-19-19-25-12-16-48-2-36-6-3 8-24-8-7 14-28 10 4 6-22-19-18 9-3 10 9 0-15-11-15-12 5 8-22-3-19 3-19-5-23-17-20-23-4-1-24 17 5-15-24 5-6 28-2 10-13-2-12 32-20 26-1 9 12-2-22 35-14z|gm M50 216l39-1 123 2 13-22 24-10 24-4 27 5 26 18 30 8 25 18 12 2 28-8 26-1 19 10 4 11-3 12-61 16-30-5-36-13-73-32-6 3-15 22-57 6-24 5-3 27-61-1-64 1-18 14-1-14-8-30 11-13 13-8 8 6 9 21 22 6 22-4 13 2 4-16 55-7 28-5 23 0 5-4-20-2-43 6-44 2-33 16-14-2-14-16z|gn M302 332l-12 12-10-2 13-20-12-42-32-42-44-1-14 8-23 1-16 31-17 17-16 3 1-8-24-30-2-18-16-3-5-9-25-9-21-43-16-1 22-36 26-9 33-4 0-18-13-11 15-8-1-23 40 3 1 9 48 11 15-5 41 0-7 13 12 11 23-12 12 18 29-18 28 10 28-13-2-12 22 2 14 31 0 15 26 18-16 23 20 2 7 35 14 8-7 19 0 33 15 5-1 14 9 7-10 7-1 12 10 4 7 19-33-4-3 15 15 6-13 38-30-6-11 25-15 3-21-14 6-13-10-45-16-11-18 6z|gq M468 114l2 275-308-1-12 2-17 9-24-9-11-18-19 0-21 10 2-6-21-14-29-6 11-37 15-33 21-24 11-6 21-53 20-33-6-33 5-56 6 2 2 13 8 7 26 11z|gr M355 19l-20 58-51-15-32 4-37 13 6 22-29 14-34-19-3 31 36 51-23 2 6 15-19 9 34 16 38 26 5 38-28-22-26 11 24 27-15 8-26-13 14 36 0 32-11-17-22 5-16-22-10 20-16-24 0-31-24-24 16-20 22-8 58 25 10-8-36-24-51 7-19-5-19-44-36-47 13 3 42-63-3-15 31-1 18-15 29-1 13-13 45-5 43-11 39 20 44-11-3-21zM241 430l70 14 43 17-79 9-6-10-45-10-19-12zM201 207l33 12 9 30-65-43zM364 191l-10 5-29-13 25-14zM439 398l-7-14 27-21-7 25z|gs M201 111l21 18 16-12 16 1 10 6 21 2 20 30-9 25 22-5 20 22 8-2 17-18 9 13 10 26 13 8 11 27 8 34 23 5 14-4-6 29 2 26 23 19-29 25-30 11-8-5-26-26-12-31-40-65-25-5-22-11-18-22-13-23-25 0-32-24-71-41-28 4-12-11 0-21 15-12-62-4-22-7 15-5 86-2 32-3 3 8 28 19z|gt M22 378l8-17-2-14 4-21 8-8-14-18 2-10 50-84 139 1-1-10 5-26-24-14-8-22-29-18-14-12-12-16-20-16 45 1 0-64 196 0-7 217 38 0 31 14 7-10-6-11 40 24-49 42-30 24-20 9-8 23 5 30-12 8-8 13-20 1-4 7 3 12-13 7-9 12-13 3-25 24 1 11-42-19-14-3-59 0-26-7-28-14-20-13z|gu M175 468l-52 2-45-42-16-29-1-145 173-124 57-120 47 10 42 19 39 37-198 200z|gw M10 155l29 1 16-3 26-11 15-3 46 4 40-9 58-29 221 0 0 13 9 18-5 25-8 8-13 0-15 8 0 6 20 19 12 6 1 43-34 11-25 2-22-1-29 16-23 7-12 1-14 16-25 51-15 21-8-11 6-20-6 0-13 16-6 1 0-20-15 1-11-10-1-18 6-10-19-2 8-14 27-11 27-4-7-10-17-4-27 11-14-17 5-18 8-5 31 1 17-7-2-9-11 7-38-3-12 4-20 16-26 8-19-4 6-20-8-6-27 6-21-9-8-12 1-14 12-15-11 0-18 5z|gy M127 219l-39-44 15-19-4-23 3-7 17-6 10 1 20-11 4-11-19-5-5-18 13-20 8-1 22-14 12-16 10-3 29 18 36 33 9 14 0 18-6 12-2 21 12-22 7-1 20 5 49 43-1 34-7 14 7 8-12 13-19 1-13 10 5 10-13 31 1 11 13 20 17 20 16-1 6 31 11 15 6 15 14 23 14 5-22 4-16-7-20 6-11 12-22 4-6 8-19-4-10 9-1 10-22 5-23-11-32-31-1-25-8-6-7-20 2-19 9-22-2-15 11-7 8-15-11-18 2-8-8-8-20-4 7-13 3-21-10-10z|hk M174 108l32-31 44-8 23-14 61 0 37 11 35 13 23 41-6 42 38 20 9 42-41 22-3 49-18 30-120-53-98-28-89 11-32-31-5-32 102-56zM157 410l-111 0-24-10-12-22 40-38 150-53-38 56zM375 410l-23 15-64-73-4-24 49-4 55 33-3 30z|hm M368 320l-94 62-96 0-40-49-61-152-40-11-25-42-2-18 42-12 66 43 155 36 114 84 83 28-33 22z|hn M470 201l-19-1-33 17-50 13-24-14-9 5-4 11-9 6-4 16-5 2-37 34-19-15-9 4-13 17-30 1-3 5 5 29-16 7-3 13-7 5-21 1-11-29-25-4 8-31-6-6-15 0-11-8-23 10-4-9-15-5-30-26-16-4 12-14-3-20 6-16 12-5 56-45 7 3 19-14 19-2 10 9 15-3 28 5 11-2 29 1 13-8 18-5-3-6 14 2 23 8 23-2 14-5 24 8 29 4 36 29-15-6-9 7 13 3 12 13 16-6 13 4 6 12z|hr M38 133l9-9 29 4 16-19 13 17 29 7 18-2-5-28 28-12 1-41 48-21 13-15 25 12 43 46 23 9 16 14 43 3 23-18 18-3-4 11 14 48 32 22-26 7 3 18-7 12-13-1-15-21-52-6-14 7-54-10-17-11-10 9-20-2-19 23-20-21-19 2-5 45 31 33 7 29 40 48 30 29 15 8 2 16 27 29-3 11-37-30-19-20-41-16-33 2-3-15-36-28-29-40 28-1-16-12-29-37-3-42-23-24-18-5-7 19-22 36-9-1-17-30-7-42zM408 467l-57-39-20-4-30-21 42 19 9 0 38 27z|ht M451 119l9 45-7 24 17 15-2 11-24 25 12 22-1 22-20 20-22 3 21 31 18 13 4 12-4 11-1 29-29-25-18-8-73 2-14 6-27 5-19 1-83-17-42 4-17 6-13 12-2 11-8 3-32-30-18-10-37-13-9-18 15-30 26-6 21 4 38 11 29 2 15 7 110 12 21 4 15-6 13-14 32-2 7-3 5-17-20-12-30-25-26-31 11-10-4-19 10-34-56-29-43-5-13-3-6-11 6-15 14-8 31-8 39-5 39 5 33 15 34 12 43 3zM282 276l-3 12-41-15-34-18 2-10 17-2 41 18z|hu M425 112l9 15 16 12 12 2 6 18-11 13-26 8-18 23 0 11-9 9-5 17-19 36 1 8-12 10-4 20-15 17-19 0-10 12-8-4-15 4-24-3-28 1-18 15-13-1-18 10-12 1-7 9-14 6-39-5-14-12-20-9-38-43-15-9-9-15-6-22-13-1 11-10 15-5 2-10-4-10 2-18 12-4 2-16-14-5 9-9 13 6 21-1-2-13 9-17 11 2 21 19 8 4 26 1 39-2 2-15 11-11 37-6 11-11 18 9 29-17 10-23 25-2 13 3 26-5 21 21z|id M132 151l46-15 47 2 31-66 28 0 22 60 21 15-23 2-10 41-28 21-7 41-30 15-4-18-34-11-28 14-1-13-35 0-6-39-24-37 10-36zM452 160l-94 1-7 17 15 25 19-12 43-5-47 30 35 55-22 12-38-44 4 61-25-7 7-29-20-29 13-19 22-67 81 3 32-15zM82 315l8 11 44 3 5-9 38 9 9 15 36 5 1 22-136-21-46-10-28-13 18-19zM387 375l-40-1 16-14 38 9zM325 361l4 10-49 8-3-12zM461 377l3 13-33 18 1-14zM42 241l-17-20-15-3 18-12zM368 401l-9 6-28-21 17-1z|ie M298 50l-12 31-22 12 9 6-25 24 18 24 35 10 20-34 8 4 21 37 30-4-9 12 16 48 1 33 9 44-12 46-17 23 10 12-33 5-54 14-10 14-35 20-10-9-5 18-34 18-36 10-39 1 19-24-40 9 39-31-36 11-21-12 32-31-32 0 13-16 32 3-9-18 23-18 58-14-15-9-13 14-28-2-25 9 29-24 16-38 26-12-38-4-23-20-20-2-2-16 28-6-12-15 23-9 0-9-24 2 5-28-13-19 51-4 53 7-5-12 27-19 7-16-23 4-21-9 27-24 7-31 41-13 9 8 19-20 20 14z|il M316 10l-5 15 10 40-9 25-21 11-2 28-7 0-12-13-17-3-12 9-11 35 3 29-3 8 9 0 15 11-25 17-8 24 4 5 19-1 35-14-5 29 4 12-26 71-4 12 0 32-7 20-10 49-7 9-24-83-13-30-4-18-24-71 10-10 0-8 18-19-5-7 20-36 13-35 12-49 15-41 3-14 29 1 8-5 4-16 9-2z|im M356 303l-156 167-64-30-54 16-15-5 31-60 37-140 64-56 82-145 65-40 22 6 14 13 31 163-42 58z|in M29 190l31 3 5-8-19-42 16-14 18 3 19-17 39-53-18-16-1-19 27-2 28-14 16 19 3 31-11 1 15 24 21 14-14 23 47 24 30 11 42 4 0-25 10-3 3 19 47-2-8-13 13-3 30-27 21-4 5 15 15 3-7 16-23 15-11 47-12-3-9 36-7-28-17 2 13-14-1-13-34 0-2-15-19-3 6 20-11 11 17 47-14-6-20 16-1 15-19 8-52 56-31 13-5 12 4 26-8 25-1 28-14 18-29 18-11-12-14-43-8-12-12-43-15-33-7-61 0-35-5 10-25 12-25-27 19-5-23-12z|io M384 346l-49 85-84 39-46-216-123-152 49 0 116 78 42 205 42-60-10-64 24-60-17-67-63-103 21-21 101 88 11 71z|iq M195 11l16 0 18 7 15 1 7-5 9 6 2 12 21-10 7 20 6 6 3 15 7 4 5 16 17 12 25 3-10 6-3 8 8 22-21 19 0 10-10 11 4 14-6 11 17 20 6-1 13 21-2 14 13 2 35 25 12 2 7 15 16 19-6 22 0 22 16 0 1 29 19 12-1 15-33-6-16 2-11 6-9 24-17 25-9 2-79-6-90-72-36-32-80-50-57-12 6-12-10 2 1-11-11-49 90-50 14-5 10-18 1-29 7-19-4-24 2-17 6-8 17-4z|ir M230 107l18-4 8-12 31-11 17 1 5 7 42 11 26 23 19-1 6 31-7 36-9 7 3 27 9 25 1 22 21 2 4 13-22 32 29 36 22 7 3 28 14 3-2 13-19 5-15 12-4 28-66-2-45-9-10-32-16-8-37 19-31-4-26-17-5-9-31-15-5-17-23-43-13 4-12-8-13 9-13-15 1-15-8-1 5-23-10-18-30-17-1-14-12-15 0-14 18-20-3-11 8-7-21-8-13-42-8-14 6-12-5-29 13-12 17 23 23 5 32-21 8 8-6 17 17 12 5 22 20 8 25 21 25 4 40-9z|is M384 110l22-17-9 26 18 10-4 24 22 11 31 12-6 16 11 33-21 34-11-3-4 31-20 17-45 21-24 26-52 17-6 18-31 13-70-16-46-39-9 7-52 0 5-15 21-7 19-33-13 8 1-20-21-29-38-6-23 6-6-12 59-12 34-1-24-19 27-21-43-16-43 15-22-11 19-10-3-15 20 9 14-6-22-11 18-33 16 20 25-5-20-16 18-4-24-10 28-7 40 43 4 13-7 42 12 22 9-30 19 0 6-47 14-1 17 27 9-30 25-9 28 34-9-33 16 1 14 17 17-24 17 7 12-15-5-17 20-9z|it M85 57l19-22 19 28 13-28 22 11 10-27 51-5 8 13 40 8-9 9 7 24-42 15 8 21-9 11 5 22 38 29 15 39 38 32 27-1 2 22 67 32 19 23-4 13-17-20-32-6-12 27 21 21 3 17-21 13 0 14-16 21-15-10 18-26-19-54-26-10-6-19-24-5-12-20-21 0-15-10-33-36-32-31-18-47-40-20-23 22-19 5 6-11-21-13 2-24-10-11 17-14-10-17zM322 436l7 19-6 13-22-2-72-43 9-18 34 8 28-3 40-11zM139 298l-8 53-36 16-5-23 6-16-10-46 21-3 13-12 14 11z|je M452 199l18 157-89 34-76-54-152 0-143 34 32-280 281 34z|jm M243 163l26 8 50 7 25 20 20 10 76 24 25 41 5 13-20 8-48 3-31-14-23-3 6-5-23-2-20 28-19-1-8-11-19 13-10 30-34-27-22-5-45-1-21-4-24-32-18-7-17-29-7-4-47-6-10-16 3-14 24-22 26 1 25-6 23-12 91 13z|jo M130 83l15 20 15 4 14 12 41 8 114-75 66-42 27 96-7 3 6 18 19-6 5 12-30 28-111 34-76 23 49 53 47 55-31 19-17 37-68 14-5 4-22 37-39 32-5 1-102-19 3-22 10-47 7-18 0-30 4-12 26-66-3-9 6-38 9-22-2-25 4-27-2-18 5-29 13-7z|jp M342 141l2 25 14 24-1 23-22 38 3 30-9 28 8 13-25 27-16-11-6 17-12-10-9 15-44-2 7 12-12 4-11 20-12 0-9-24 8-10-22-5-16 7-81 14 55-46 33 0 25-6 16 6 23-37 4-21 7 19 30-14 26-29 15-42-3-40 9-18 9 12 4-22zM416 53l18 24-36 13-15 29-33-16-36 11 19 13-22 15-8-37 11-23 21 2 9-49 0-24 46 40zM97 392l7 19-7 10-13 38-18 11-13-10 1-25 13-16-27-21 30-20zM175 372l1 12-13 19-13-9-23 24-11-22 14-21 17 3 14-10z|ke M60 303l2-53 10-19 14-20 14-9 9-22-4-34-7-15-13-16-3-24-10-5-8-19 58-57 24 10-2 21 15 16 37 2 53 34 63 9 16-18 42-19 20 15 30-2-24 35-17 17 0 9 1 158 24 32-6 13-22 8 1 7-13 16-19 7-5 25-5 4-23 51-5 7-12 0-59-43-9-8 4-11-7-12-157-88z|kg M84 292l15-2 16 8 30-22 8 2 23-14-19-5-20-17-12-2-9-19-11 22-25-8-4-11-9 2-11-9 28-24 16-7-13-8 16-24 23-4 37 12 30 13-3-10 6-23 16-10 17 1 28 15 23 5 7-7 29 0 22-3 7 3 32 2 20-1 25 3 16 17 18 2 14 18-38 18-38 24-9 17-22 6-25-2-7 3-14 30-33 8-4-16-15 7-18 1 1 6-18 12-16 4-8 16-1 16-25 6-26-2-17 9-8-7-10 3-3-8-14-10-17 10-12-1-5-9-43-2-13 2 2-25 29-11 20 9z|kh M461 47l-6 23-7 8-2 21 24 62-11 36 7 44-4 16-9 9-21-1-20 18-20 9-25 3 0 22-36-5-13 11 0 31 27 22 1 22-36-17-31 3-8 10-26-4 4 14-19 18-25 1-12 10-15-12-28-4-25 7-11-9 17-25-6-15-11-8-15 20-18 0-5-26 3-23-18-24-16-32 2-30-22-22-3-31-11-25-1-22 20-4 32-49 25-18 35-7 19 5 35-3 16 2 32-5 17 6 9 12 8-10 16 21 15-4 18 6 15 14 14 0 5-11-13-26 16-3 17-7 12-12 28 24 25-10 16-15 10 2z|ki M280 268l190 133-80 9-199-64-181-131 54-28 27 47 82 44 49-92 32-21-145-95 57 5 137 65z|km M328 459l-16 11-75-48-43-11-63-78 24-269 20-35 15-14 36-5 42 34-11 173 56 117 36 92z|kn M321 258l-38 23-66-93-107-26-92-56-2-11 1-28 18-32 47-25 118 75 55 95 52 44zM464 438l-73 32-62-44 14-106 59-3 59 47z|kp M302 393l-14 23-9 4-59 1-11 5-24 28-2 12-18-9-18 12-4-11-19-11-13 15-16 7-3-10-22-8 18-11-38-7 13-9 14-28 17-9-10-18 18-36-3-20-17-6-22-16-9 12-5-15-14-11 3-17 35-30 35-16 21-18 17-3 34-39 7-24 20-12 18 22 33 8 28 4 11-15-17-29 1-8 57-5 17-16 7-17 14 2 12-8 3-27 7-19 22 9 1 12 17 15 13 23-15 1-24 23-20 29-4 19 5 9-2 47-24 12-15 20-27 16-6 10-20 15-22 3-27 19-1 28-11 22 27 11 13 16z|kr M161 70l24-28 10-5 58 0 9-4 14-23 16 38 30 42 19 34 6 18 4 27-5 36 1 23 12 0-10 47-14 27-16 7-32 0-7 8 2 12-24-5-4-8-23 6-5 5 7 10-8 7-7-12-8 1 5 17-11 14-11-8 6-17-16 12-9 14-10-6-16 17-3-16-15-15 18-2 5-11-12 0-9-28 15-29 8-6-8-7 16-10-2-21-10-13 1-26-4-19-7 4-14-4 3-15 24-12 14 6 4 9 9-8-7-3-8-19 3-8-9-13-6-23zM126 469l-5-9 12-12 26-7 14 3-2 15-21 8z|kw M470 451l-186 4-21-26-15-58-22-41-108-16-108-15 39-44 19-24 32-52 17-37 17-42 17-38 8-10 18-12 25-10 44-5 38 1 19 5 53 25-1 11 8 30 31 59 2 13-13-2-28-10-37 36-22 19 0 7 29 7 22 0 15-6 13 9 8 22 3 17 21 64 17 21 21 38 12 36zM428 154l-14 7-9-3-9-15-15-36 14-27 4-17 6-6 11 12 29 42-2 24z|ky M83 208l48 30 60-18 17-33 228 24 34 65-173 2-78 42-39 8-149-10-21-151 41-15z|kz M270 354l-10 14-6-10-15 1-10-15-1-15-11-13-39 1-10-16-30-24-31 6-9 63-7 0-16-21-21 6 5-16-15-11-9-22 22-15 15 5 5-27-20-8-27 7-7-26-13-16 10-23 9-8 6 12 6-11 27-14 26 8 10 14 43 2 15 10 16-2 4-10-15-12 14-22 1-12 40-4 4-5 27-6 8-8 18 1 4 19 26 1 8 8 23-18-1 8 13 9 32 41 5-10 18 7 11-8 26 18 14-5 12 9-15 22 4 14-8 9-20-2-4 31-27 15 16 30-4 15-26-6-42 5-18-1-1 11-22-6z|la M172 42l6 13 13 2-5 19 12 21 27 10 21-13 26 16-10 11 12 3 16 19-17 22-29-2-6 19 42 27 20 6 2 18 16 10 12 22 42 42 10 26 36 22-10 11 24 31-7 13 1 17-21 16-15 5-15-12-27 11 6 16-11 7-38-21 16-15 0-39 6-20-11-16-19-9-15-26 3-35-20-21-24-33-24-6-12 3-10 18-22 11-24-21-54 39-10-6 11-24-3-20 12-31-3-30-12-4-18 6-11-14 8-18-11-16-10 7 11-29 15-3-4-7 11-17 19-14 4 19 25 4 1-36-9-21 7-13 17 1z|lb M272 24l68-1 7-13 21 6 12 13-25 28 30 14 12 9 19 61-11 25-19 22-24 13-13 16-4 18 19 11-3 8-48-3-13 2-18 14-12 15-6 18 7 13 13 7-1 10-23 18-3 10-43 38-26 17-5 10-6-9-11 6-10 38-20 12-45-5-27 2 23-50 12-38 20-32 42-108 24-43 9-62 37-55 28-16 13-15z|lc M341 342l-67 128-130-80-15-101 12-61 79-117 62-76 43-25 26 101z|li M292 470l-115-12-21 1-12-76 7-162 63-211 14 35 8 44 13 47 7 58 23 59 43 56 14 54-22 67z|lk M145 10l32 2 14 18 39 33 22 34 5 13 9 5 22 32 3 19 17 8 8 38 27 40 2 11 23 47-2 47-11 34-15 22-31 22-48 18-29 13-27 4-27-7-21-17-10-25-17-56-8-90-10-57 5-27 0 29 7 0 5-43 11-34-2-24 16-24 7-27-4-30 27 13 13-1-5-9-15-7-25-5-11-11z|lr M16 189l26-36 20-18 22-15 26-25 8-34 20-9 8-17 3-19 15-4 9 10 29-10 7 7 8-2 16 14 9 53 7 25-10 24 21 5 16 17 25-5 17-25 3-18 14-2 16 17 15 49-4 30-7 10-22 22 16 5 12 12 15 7 25 0 10 6 10 29 7 6 30 8 6 32-3 25-8 24-7 3-2 28 2 48-10 2-37-15-28-9-96-51-27-20-30-31-68-62-16-9-19-5-21-11-7-17-17-10-31-15z|ls M339 350l-17 5-29 0-20 5-15 15-34 52-2 17-14 23-7 3-51-9-17-13-23-29-11-11-20-10-8-16 1-19-22-32-22-39-15-39 8-15 38-18 12-14 20-35 13-15 41-66 43-15 25-21 29-17 47-19 30-8 19 24 26 20 19 23 43 35 24 12 17 41-8 38-11 28-9 11-21 18-9 49-38 27z|lt M143 353l-7-19 3-20 10-29-16-19-5-13-40-2-16-5-26-15-13-12-12 2-2-12 3-16-12-51 0-37 50-33 34-12 39 6 23-3 13 10 12-6 49 6 24 9 33-4 13-13 16-2 14 28 41 9 40 32 17 20 25 11-1 17-8 30 26 9-10 10-3 11-26-1-8 20-7 6-19 7-10 29 0 21-8 15-4 22 12 2 4 19-15 3-9-21-24 11-11 12-14-2-8 25-13-1-25 13-11-8-38 5-21-4-2-29-36-29-16-7z|lu M243 39l-4 18 1 38 12 38 48 65 28 22 48 20 19 5 3 28-3 29-17 17-15 24-12 29-12 55-2 38-42-26-25-3-26 9-19 19-26 6-21-6-24-22-32-10-14-21 10-10 10-16 17-42-31-56-6-17-26-32 0-16 6-15-2-12 4-28 18-26 12-33 21-44 45-54 32 8 14 0z|lv M366 377l-17-9-14-16-32-27-33-7-11-23-13 2-11 10-26 3-20-7-39-5-10 4-11-8-18 2-32-5-28 9-40 27-1-22 3-44 4-21 19-21 8-35 18-28 13-3 39-13 5 15 29 32 9 27 23 14 17-4 23-18 7-18-5-63 49-22 7 7 7-5 28 20 12 3 19 27 15 8 22-10 19 7 17 1 5 11 16 12 2 18-5 13-4 24 10-3 15 30 6 6 8 33-3 13-16 9-15 20-3 12-41 1-8 12z|ly M32 108l9-12-1-22 17-16 23-13 1-24 20 11 13 2 15-3 23 7 10 7 18 4 8 24 17 13 18 1 39 14 21 16 21-7 12-19-7-24 5-13 14-12 27-12 15 0 24 8 6 13 24 6 25 2 2 8-6 10 5 18-6 17 9 33 9 138 8 159-30 1 1 17-103-50-87-44-52-29-53 26-22-19-44-12-12-25-24-10-7 2-9-10-2-16-15-27 1-8 11-7-1-25 5-14 0-38-3-20-9-18z|ma M430 33l11 10 7 46 5 13 13 13-5 12-32 1-14 9-22 8 5 22-35 17-12 17-29 5-2 7-15-1-14 9-29 21-1 34-3 17-16 1-13 7-27-5-18 4 2 6-12 18-9 3-9 29-5 10-15 10-9 14-14 7-8 11-9 37-18 25-27-3-35 0 1-15 13-13 23-44-2-3 26-21 6-10 2-17 12-27 25-14 12-29 7-8 27-6 16-8 27-22 18-23 6-17-6-10 1-25 13-21 3-15 25-26 37-19 14-27 10-32 17-4-2 5 14 14 13 3 17-4z|mc M470 249l-460 196 18-225 113-126 146-59 170 99z|md M59 42l3-6 21-13 5 2 33 1 11-9 7 2 15-9 27 10 27 24 20 3 4 11 10 3 4 8 7-9 24 5 10 18 11 10 12-7 10 14 2 23-8 31 3 11 18 12 23 19-3 24 6 19 15 12 17 8 7 16-1 28 22 17-6 7-25 5-14-15-9 8-17-8-16-2-8 14-3-20-6-3-22 16 2 21 6 17-6 19-22 17-1 13-25 28 3 14-5 10-17 2-10 7-15-23 9-7-6-49 2-26 13-47 0-29-10-23-8-28-22-21-9-17-15-17-17-33-11-13-18-49-17-30-20-16z|me M201 13l5 23 16 9 23 20 27 36 13 11 11 2 23 15 32 7 45 31 21 9 14 12 1 17-26 9-4 12-28-1-5 7 12 28-3 20-27 14-30 9-11-13 1-23-8-11-9 5-23 38-29 41-24 47 10 11 6 17 0 20-4 35-32-22-13-31-46-52-53-36 3-17-26 2-16-25 0-10 20-16 2-15-15-29-4-52 9-12 27-4 0-27 11-29 35-31 17 2 9 15 9-2 2-18-19-39 7-12 21 7z|mf M463 339l-453 0 33-93 210-105 155 10 62 37z|mg M340 44l7 33 2 24 8 22-10 20-10-17-7 2 5 25-3 19-11 18 1 19-29 87-8 30-15 38-11 48-12 31-14 12-17 3-20 12-13-1-32-17-12-23 0-28-11-22-4-28 7-24 9-6 13-28 7-32-7-12-7-27-3-31 15-23 1-17 14-1 9-7 14 0 3-6 21-4 25-19 11-15 3 10 7-11 8 0-7-10 8-13-3-9 9-1 21-15 4-11-4-16 17-11z|mh M95 217l161 66 214-31-34 20-80 19-54 16-36 0-42-6-137-47-77-60 19-21z|mk M221 87l22-6 13-9 16-4 26 4 34-13 18 10 28 36 15 14 18 11 20 8 8 7 20 53 8 4 3 10-9 26-3 61-3 4-24 2-5 4-5 33-22 9-20 6-17-1-39-9-8 5-26 2-12 6-27 38-37 19-31-9-15 10-66 3-5-13-11-3-24 3-6-6-9-32-16-16-14-35 1-29-7-31 12-13-1-32 9-37 25 2 9-12 2-27 5-13 50-24 15 0 20 18 6 0 8-21 10-8 31-6z|ml M33 371l-6-13-12-8 2-16-6-8 11-15 3-13 8-5 15 14 6-7 22 2 21-3 103 1 4-22-7-9-12-115-11-129 46 0 68 48 93 63 2 10 13 11 42 15-2 19 7 4 24-5 3 62-2 19-7 19-9 11-62 4-9 9-48-1-28 17-8 8-12-2-20 17-10 15-15-6-7 8-3 22-25 17 0 16-6 5 0 16-21 6 0-13-12 1-9 14-20-7-8 7-8-8-3-16-9-1 8-10-12-9-5-20-23 8-13-5-12 9-9-9-13 0z|mm M321 213l-14 0-14 14-19 1-7 7-1 21-9 3 10 21 15 17 6 16-2 23-9 7 1 8 22 27 0 16 12 32-20 27-5 17-3-16 7-23-4-39-19-42-5-40-6-1-10-20-8 19-20 10-9 11-18-5 2-12-13 6 10-36-12-32-13-13 11-1-7-11-11-1-19-21-4-15 9 1 1-16 9-2 3-18 6-10 0-22 18 4 14-29-3-7 12-16-1-12 23-19 13-3 14-14 7-15 11 11 4 13 7-1 3 22-1 19-20 20-5 16 2 15 26-6 3 23 13 4-6 21 18 5 6 13 22-8-22 30z|mn M12 168l19-3 9-7 32-12 14 0 19 8 3 12 17 2 21 7 13-13-5-14 16-21 15 8 27 9 2 16 19 11 24-8 35 10 10 13 29 2 31-13 17-17 18 6 16-1-10 42 27 2 6-9 9-1 21 14 4 10-14 1-21 9-14 12-10 15-14 4-13 15-26-4-6 16 9 11-14 12-8 13-15 8-40 5-30 16-8-6-13 3-27-11-4-5-26-5-10 1-35-7-13 1-13-34-26-19-32-9-9-10 9-20-6-26-15-10-14-15z|mo M10 421l14-158 87-172 219-32 140 168-328 150-97 28z|mp M237 395l-8 75-143-18-39-34 81-262 205-121 100-25-93 124-18 140z|mr M180 456l-7-12-12-9-10-17-9 0-17-16-28-3-18 4-20-2-11 16-2-7 18-45 0-36-4-18-10-13 9-16 3-16-7-16-5 2-10-18-6 7 4-16 134 3-4-54 19-17 18-6 2-5 1-88 110-1-1-47 129 80-58 2 42 308 10 11-5 29-134 2-22 5-27-2-7 10-20-17-11 7-4 16-7 8z|ms M368 258l-20 212-231-66-5-186 109-189 53-19z|mt M470 380l-40 48-115-2-100-74-2-157 116 31 106 105zM169 123l-72 22-71-44-16-27 99-22 48 20 20 38z|mu M319 445l-104 25-116-8-46-47-9-20 40-19-3-60 19-96 25-40 58-35 24-77 50-52 67-6 66 95 46 101-10 100-46 37-15 58z|mv M272 455l-161 14-101-129 22-189 126-132 198-8 114 118-59 183z|mw M175 280l-9 5-11-18-8-6 11-9 6-14 3-36 22-8 7-9-9-1-7-12 3-14-4-28 9-15-7-15 23-19-8-21-13-12 3-10-9-14-12 0-4-12 23 5 6 6 16-1 14 4 3-10 20 14 11 18 3 23 5 17-3 19 20 31-17 2-17 37 7 27 5 42 5 7 11 2 23 23 34 46-1 44-4 38-23 6-11 24 6 15 1 17-10 2 0-14-11-8-30-34-9-18 17-35 1-22-3-20-10-11-36 7-11-5z|mx M10 82l33 1 6 7 47 21 41 2 0-7 26 1 22 21 6 15 18 12 10-12 18 0 29 38 8 18 28 11-7 23-2 31 13 34 20 29 23 11 49-15 11-9 5-29 36-14 19 5-8 18-4 34-3-7-17 17-30 2-6 10 17 14-21 7-7 27-29-25-16-5-22 13-25-4-17-9-34-11-18-13-25-6-24-17-11-19 7-17-8-21-34-43-18-11 1-13-18-17 0-9-17-12-9-16-7-30-26-16 2 32 10 11 25 50 5 0 11 41 18 17-9 8-4-11-26-24-3-24-11-13-7 3-20-20 16-10-20-23z|my M390 228l-22-7-32 1-25-2-10 8-11 55-17 9 3 16-17 12 2 13-15 25-29 0-14 10-29-10-3-6-22 0-14 6-5 14-13 6-41 0-20 7-41-36-5-13 21 8 17 0 36 16 8-35-1-14 10 0 3-15 10-5 48-10 14-7 19-25 23-24 3-14 11 3 16 20 13-14-4-17 13-9 4 24 10 1-7-23 9-3 10-13-8-10 9-9 9 3 16-28 17-19 12-22 8 15 10-14 8 14 16 9-1 25 18-5 6 9 16 5 6 8 28 7-2 16-22 7-19-2-4 8 20 17-3 4-25 7-13-5z|mz M129 345l28-30 2-18 14-24-9-28 8-14-2-45-27-9-19-11-22 0-6-26 12-8 68-24 12 16 19-5 5 6 1 19-8 17 5 10 23 24-3-15 5-12 12-5 1-37-16-21-19-15-5-33 8-17 25 0 6-4 14 7 19-4 15 4 11-11 16 4 41-16 14-10 4 6-6 16 3 43 0 38 6 17-8 21-20 26-21 15-25 7-24 14-25 29-18 11-19 18-6-3 0 20 7 11 8 24 1 21 6-4 1 20-5 23 3 8-9 13-14 8-32 13-14 11-5 10 9 7-1 16-17 0-4-13-3-53-13-29z|na M435 47l24 3 11 10-12 0-13 8-10-2-22 15-10-16-6 0-73 9-1 130-34 1-2 230-10 1-16 16-33-3-20-6-3-15-10-8-9 15-13 3-20-20-12-21-13-37-5-21-1-25-11-29-3-63-36-53-10-26-25-44-13-13-11-19-3-27 28-2 18-10 11 1 20 14 60-2 90 0 11 10 12 4 45 3 12 5 21 0z|nc M41 126l14-4 17 12 44 36 24 11 22 20 7 17 24 22 13 6 19 15 12 5 28 19 42 38 28 17 7 21-4 7-22 6-22-13-11-2-6-7-27-13-9-16-30-12-9-9-56-31-26-23-9-5-31-35-22-20-17-23-16-19-1-15-14-14 2-11zM388 229l-30-13-11-16 9-2 9-12-17-6 2-5 16-5 11 7-1 19 15 20zM456 262l14 2-2 21-18 2-10-7-6-23 19-6z|ne M408 358l-28 13-5 7-32-7-35 2-18 15-26-3-27-13-25 10-18-18-27-9-20 3-20 9-6 21-9 7-2 26-21-21-16 4 1 10-10-15 2-10-16 1-16-12 5-9-14-12-15-25 2-14 22 0 10-9 65 0 12-12 9-25 2-22 1-57 47-9 47-43 54-34 72-48 43 10 21 16 21-12 8 45 13 17 0 6 11 13-6 12-4 92-31 37-26 43z|nf M197 31l99 59 90 34 60 43-9 95-47 93-55 40-17 14-11 17-7 21 1 23-30-79-50-51-52-5-35 60-30 0-11-61-19-56-9-51 19-43 37-52 3-41-29-19-61 17 71-79z|ng M430 58l18 24 5 27 17 9-2 26-25 14-14 21-4 17-6 6-2 18-11 6-4 21-15 11-10 26-15 27 4 5-12 17-15 10-5-10-17-14-7 7-15-1-38 35-10 32-9 18-12-7 1 14-39 1-11 5-36 4-19-14-8-19 0-10-20-25-17-13-12-2-55 1 2-16-1-50 3-39 11-2 11-27 9-5 1-14 10-13-4-18-9-13 7-13 0-31 12-10 8-26 26-12 16 0 9-4 31 9 19 21 7 5 30-13 12 1 25 15 33 4 22-18 29-4 17 1 41 9 7-9 25-14z|ni M470 17l-14 20-5-11-7 9 12 7 12 43-16 30-7 7-8 27-7 44 5 39-2 37 3 19-12-5 5-22-18 18 11 22-3 28-9-4-6 21 13 4 5 19-9 8-13 28 4 18 18 31-16 10-36-4-19-21-37-7-21 11-73-25-11 12-24-28-53-43-19-25-10-19-38-29-34-34-21-16 0-6 13-8 12 13 9-6 29-1 10-7 4-18 21-9-5-41 3-6 41-1 19-23 11-6 6 9 20 12 11-14 10-5 30-28 8-2 5-22 12-9 6-15 12-6 14 10 19 8 30-12 38-5 28-12 18-11z|nl M322 470l-33-4-6-12 11-15 9-33-23-12-14-15-18 5-23-15-7-21-22 9-7-13-13 12-14-10-21 19-32-14-19 5-25-8-15-15 11-8 36 3 27 21 14-2-28-22 18-2-24-35 15-31 13-11 30-42 8-23 13-62 9-22 12 5 49-32 18-29 34-18 19-6 77-7 16 19 23 7 1 48-17 63-27 1-6 18 6 11 23 3 7 10-5 30-23 19 6 20-7 12-38 14-22-8-23 14 0 7 27 46 0 13-12 32 6 13-25 28 16 14zM132 361l-5 13-30 17-34-14-11 7-13-23 26-4 31 9 14-7z|no M304 92l-2 24-20-7-6 21-8-5-17 24 4 14-28 32-3 29-14 25 4 21-21 1-12 22 1 37-4 19 11 15-11 11 1 32-16 17-3 24-14-11-3-14-8 17-12 3-31 25-30-3-15-26 21-27-25 10 9-18 2-48 37 2-35-7 3-26 50-34 8 2 15-18 17 11-4-15 33-30 29-51 0-11 23-25 7-24 21-18 34-45 25-11 16-14 8 5 13-29 14 5-6 25 14-30 8 14 4-22 10 3 1 24 8-22 25 17-14 13 17 4-21 28 4-13-21-18-21 18 0 24-9 15-14-6-18 4-12-19z|np M465 270l2 8-6 22-2 18 11 26-7 21-10-2-25 1-7 5-15-12-19 8-20-9-20-4-16 1-10-13-15 6-35-19-5-16-29-12-15 7-16-5-15 5-31-10-3-10-13 0-26-16-8 3-30-20-8-11-36-22-6 3-19-14 4-17 6-6 2-15 8-19 9-11 20-17 11 9 8-3 10-16 12-3 22 5 7 13 18 12 20 17 17 4 23 28 20-6 9 4 8 19 27 21 25 1-2 16 32 3 15 22 7-10 19 9 8-10 27 9 7 6 31 0z|nr M432 214l-145 256-169-32-70-171 49-184 190-73 125 57z|nu M411 323l-254 147-113-174 100-221 120-58 69-7 103 205z|nz M247 269l18-11 16 2-7 15 4 15-10 12-20 31-14 10 9 24-25 0-25 13-3 27-12 27-27 33-34 2-5-9-17-7-21 3 5-18-6-7 13-10-6-6 35-41 11-3 27-18 34-32 14-34 15-13 4-19 14-16 10 13zM259 29l26 9 13 17-5 7 11 21-3 20 24 15-1-28 11 19 6 27 30 15 9 0 18-14 14 9-10 29-9 6-3 19-7-6-22 9 4 11-9 18-27 38-20 14-12-13-7 1 17-26 3-12-6-13-31-18-2-14 22-11 11-38-3-23-16-28 3-9-10-3-23-36 2-9-15-21z|om M93 470l-15-35-4-1-37-95 157-53 35-111-24-39 1-18 16-39-2-12 26-6-9-9 0-36 6-6 7 13 15-13 14 28 14 18 16 12 20 7 26 4 10 5 13-1 10 7 13 21 27 30 15 3-1 16-21 41-24 22-22 39-13-1-6-8-12 19-7 35 5 33-33 6-19 9-8 9-6 23-15 12-41 6-12 14 2 12-12 19-16 4-11-4-26 1-25 13z|pa M456 220l-9 12 23 42-12 11 0 10-19 14-11-14-1 14-12 25-22-25-16-29-4-12 13-7-2-8 14-20-29 4-3-15-45-29-28 0-20 12-10 17 5 3-29 20-19 5-7 17 30 32 5 14-22 6-12 12-32 4-15-39-2-15-8 3-5 19-22-8-18-33-19-7-15 2-6-9-35-2-14 6 1 12-14-17 13-11-4-23 14-17-16-9 1-31 11-11 18 3 15 10 3 18 10-1-3 15 13 8 24-2-10-12 15 7 13 16 15 3 41-8 23-15 33-11 43-31 44 7 7 7 33 1 33 14 20 13 11 14z|pe M368 116l-21-2-26 8-26 17-8 21 2 10-15 10-6 20 24 35-6 10 22 4 4 11 23-1 17-13-3 40 24-1 24 39-8 12-2 18 4 13-12 14 4 11-6 10 5 13 8 5-19 22-6 22-13 6-22-17-5-10-22-15-33-14-31-18-20-20-11-19 5-9-26-46-10-10-28-66-16-20-19-29-25-15 6-8-12-27 2-9 23-23 4 12-8 6 23 9 13 13 10-12 8-28 12-11 30-11 15-11 13-15 7-23-9-11 10-3 21 14 3 8 16 8 11 14 1 12 19 4 15-6 21 1 23 12-17 27 11 2z|pf M367 255l87 30 16 48-19 31-44-8-21-17-31-57-85 13-58-11-33-75-2-34 15-20 62-23 78 17 30 42zM69 163l-18 17-26-12-11-15-4-17 6-20 56 2 16 9z|pg M14 317l-2-198 7-2 31 14 40 11 16 10 14 2 40 30-1 18 39 16 15 3 10 20-22 2-5 6 7 14 28 22 14 29 19 0 0 11 23 8-3 11 24 8-6 12-22-9-60-9-32-33-20-29-33-8-14-7-8 6-15-7 6 12-26 12 9 14-4 8-18 9-11-4-35 1zM363 171l-1 12-11 8 3 11-19 6-9 11-23 10-25 1-38-17-2-6 28 1 22-4 7 2 23-2 12-15 10-2-3-19zM469 248l-18-3-4-12-12-11-2-16 11 5 19 22zM377 186l-6-22-15-19-41-25 0-4 37 21 30 27 3 7z|ph M225 10l32 14 20-4-7 29 16 28-16 43-24 11-8 30 17 52 18 8 12-17 16 3 17 22 4-14 27 52-28-6-6-18-25-21 3 30-39-31-25 13-25-7 13-31-37-17-10-66 22 12 1-71 11-39zM308 441l-26-29 20-17 7-38 22 0-15 48 6 22zM420 299l7 48-20-1-42-64 38 0zM313 329l-15 32-35 17 5-53zM50 470l6-15 35-28 52-55 10-35 8 36-40 28-16 30zM229 244l15 36-17 18-35-56zM393 336l15 50-19 6-2-29-15-7-3-26zM322 421l3-21 29-59 1 31zM371 414l-26-8 15-14 18 5z|pk M470 75l-12 13-23 10-40-7-13 16 12 10-5 26 20 23 18 12-21 16 5 22-35 39-11 29-18 12-13 27-34 9-10-10-25 29-3 12 21 10-1 20 16 8 13 42-31 8-40-2 0 10-19 7-14-2-11-13-4-19-14-4-8-24-54 11-29-8-7 6-59-2 12-35 16-10 24-2 1-20-11 0 0-33-25-13-28-46 47 18 32-1 15 4 62-13 7-36 15-13 38-17 18 6 12-10-1-17 7-19 22-12-12-18 33-6-2-16 17-21-11-33 10-10 27-14 37-2 14-7 22 2 16 10 1 17 17 6z|pl M446 282l23 31-5 5 6 21-17 12-30 38-18 28 4 25 7 11-40-11-19-14-27 0-7 8-16-5-22 6-5 10-12-1-2-13-14-15-16 13-9 0-19-36-25-11-8 4-14-14 7-11-13 3-27-13 5 12-15 12-21-23 10-13-20-3-28-16-6-12-12-5-9 11 11-29-4-16-8-5-5-23 8-17-7-22 3-13-19-31 11-12 3-13-5-32 14 6 0-14-15-5 23-9 65-17 17-19 30-13 46-7 15 31 13 6 28-8 26 2 110 2 3-4 25 13 13 45 15 41 0 28-16 9-11 23 20 12-2 34z|pm M235 356l-79 58-28-32 7-38 41-91-1-26-48-176 8-28 12-13 70 37 8 48-33 108 23 72 31 51zM341 457l-19 13-65-19 31-41 22-12 29-5 14 12-1 31z|pn M381 392l-47 78-96-66-101-150-38-157 94-87 125 53 60 160z|pr M282 193l7 0-6-11 50 6 29 11 30 5 2 34-23 14-15 14-12 18-32 20-38 6-36 0-9-3-19 3-24-9-21 2-40-2-16 8-14 2-27-5-30 0-13-7 6-39 0-18-21-34 22-18 3-15 23-6 57 8 146 4 8 1zM439 271l-30 0-4-7 22-7 26 1 17 6z|ps M437 58l7 55-11 47-1 41 8 76-17 33-10 38-5 29-12-1-39 21-52 19-58 5-10-15 23-72 25-24 35-22 15-5-1-9-21-14-22-8-21 8-9-9 8-9 3-16-5-60-5-26 13-42 3-20 17-42 37-26 50 9 7 5 5 15 24 17zM120 340l14 15 0 5-52 57-1 24-31 29-14-40 57-55z|pt M187 21l31-11 5 9-6 13 5 7 15-6 15-1 20 5 13-5 2-7 31 3 10 5 2 18 10 1 12 11-13 15-19 14-16 19 8 32 1 27-15 16 9 13-9 28-6 3-28 2 12 16 13 31 12 7-3 13-16 18-4 23 16 24 10-1-4 14-11 3-18 25-4 13 7 36-31 16-22-6-32-5-29 8 13-35 2-28-6-20 6-20-5-24 15 3-10-9-27 7-4-20 11-3 8-10 2-19-13 25-15 3-9-3 8-54 16-18 22-51-3-6 8-38 6-13 3-25-15-72z|pw M256 442l-79 28-36-100 12-116 52-89 57-29 11-10 56-116 10 64-34 212-45 82z|py M258 66l7 9 8 30-6 62 37 5 15 4 16-2 9-8 13 11 18 2 11 20-2 8 7 34-1 9 8 23 19 0 19-9 19 14-14 64-7 12-5 49-8 19-15 15-15 4-15 22-22-6-13 13-47-7-39-9-21 2-2-7 22-31 0-14 6-13 9-8 16-33-12-15-16-9-11-1-51-28-27-20-48-12-19-16-16-9-22-18-15-25-21-17-1-6 17-63-1-28 18-28 8-23 92-21 48-1 47 29z|qa M263 458l-46 12-34-3-10-6-19-24-13-32 11-29-18-84-6-64 2-13 11-15 17-34 9-32 26-74 28-29 40-21 33 41 40 32 8 35-12 28-11 46 9 39 11 30 11 40 2 27-6 26-14 21-27 65-9 7z|ro M402 280l22 7 31-14 15 10-6 29-24 8-1-12-11 26 3 4-10 15 2 21-3 17-27-4-9-11-23-2-15-8-14 0-32 10-19 17-16 7-17-1-37-7-10 2-51-9-15 3-2-8 8-7-24-24-1-8 11-7-11-8-21 11-8-9-27-12 9-6-9-6 7-10-22-13-11-11 0-20-19-17-5-9 18-1 11-8 14-1 11-22 34-54 0-7 15-15 18-5 25-19 9 7 11 0 25 6 19-1 14 15 27-14 33-6 6-15 19-4 9 3 12 17 9 22 26 36 10 9 9 23 1 14-6 33 4 23-3 2z|rs M274 168l23 13 22 5 16 14 21-16 12-3 19 11-18 14 3 13 13 10-7 25-15 9-4 17 3 18 14 29 18 11 19 19-3 11-20 26-20 5-2 25 8 22-9 13-16-3-29 4-29 9 16-47-31-11 1-10-15-9-15-21-18-10-7-10-13 10 1 17-13 9-1 11-44-26-34-16-27-29 3-15 17 3 3-17-20-31 26-2 3-6-20-22-16-9 1-27 12-19 5-22-9-4-20 5 8-12-2-19 27-4-5-11-26-16 5-13-18-38 19-20 12 3 26-19 52 2 15 19 34 30 2 30 57 40-11 16 15 8z|ru M403 356l2-37-14 10-19-8-13-17-21 7-5 24-16-3-13 10-37-8-12-10-6 12-23-7-23 6-28-22-2-16-20-16 1-8-32-10-14 15-23-16-5-16-21-3-9 24-15 0-11 20-14-44 0-17 31-7-4-18 35-56 30 0 37-24 2 28-17 11 24-4-3 10 38 10 8 17 8-17 15-2-22 37 11-6 8-24 31-3 5-10 27-9 11 3 6 20 29-6 22 3-1-12 47-15 14-13-7-5 14-16 41 18 1 30-9 23 19 16 9 43-28-25-6-34-16 6 4 18-28 26-8 39 25-3 12 32-6 39z|rw M230 103l5 4 8 23 11 4 14-5 25-18 41-44 18-23 35-2-8 4-2 11 9 17 28 36 18 7 12 14 11 24 4 30-5 36 3 26 10 18 3 22-5 28-6 17-15 7-11-1-28 7-25-5-17-14-31 8-8 0-21 15-12-1-27-17-10 1-4 48-4 26-6 12-19 11-20 7-70 3-9-4-12-27-23-12-21-6-9 2-11 27-21-9-7-11 0-18-8-24 4-11 53-38 9-23-4-62 15-32 35-46 12-3 31-22z|sa M391 365l-63 12-24 11-16 26-11 4-7-8-8 1-37-4-36 1 0 16-9 8-11-26-13-11-21-46-26-19-11-20 1-31-12-28-20-15-7-13 0-12-38-69-12-2 10-30 22 5 15-14 16-3 12-12-20-25 42-10 4-3 25 6 35 21 54 47 58 4 5 11 17 0 10 22 24 18 7 29 16 25 9 5 31 33 55 4 13 14-12 50z|sb M140 268l41 30 17-3 53 0 31 22 18 9 10 19 13 5 8 9 4 18-31 12-30-6-30-14-58-1-27-4-18-12-13-17-11-19-3-33 15-16zM323 91l45 55-8 16-2 19 18 10 21 20 10 31 8 11 1 23 19 33 0 22-8-4-24-37-27-15-3-7-28-21-18-36-20-64 9-15-22-30 1-9 16 2zM468 334l1 26-14-14-6 5-6-7 1-31-9-30 8 3zM217 217l15 2 28 24-6 8-18-2-4-9-14-7-13-1-2-8zM38 241l-22-3-6-6 17-15 18 6 1 12z|sc M396 282l5 188-97-63-27-121-131-90-67-84 146-102z|sd M351 410l-5 0 0-20-21-18-2-22 3-15-31 4 7 8 3 17-14 13-20 24-11 2-23-15-11 6-4 8-13 5-5 8-22 0-5-8-37 2-21-26-22 5-14 37-11 6-16-3-3-8 6-18-10-20-12-16 2-12-10-9-5-29-14-4 12-19-3-11 11-7-3-13 16-17 5-15 23 1 1-6 4-116 26 0 2-57 81 2 84 0 63 0 87-3 8 25 2 28 6 30 5 9 29 18-9 15-31 16-3 22-12 33 3 25-10 42-15 8-13 21-4 27-9 0-9 10 0 11z|se M147 347l3-21 15-17 2-12-3-19 7-1 2-13-9-10 4-19-2-34 12-21 19-1 3-15-6-5 12-22 3-29 12-4 1-8 13-19-3-12 16-23 7 5 5-20 21 6 4-17 6-4 14 14 10 4 13 14-1 15 9 22-3 16 9 18-25 3-12 17-3 15 6 13-10 21-29 22-5 12-12 15-8 25 1 34 22 15 7 14-12 14 1 11-23 15-8 28 1 13-5 25-7 16-23 1-11 9-2 16-25-2 3-9-8-19 8-12-8-11-10-28-6-26 1-21z|sg M435 273l-199 88-226-80 73-130 150-32 121 42 69 31 47 36z|sh M349 406l-339 25 28-185 252-197 170 26 10 227z|si M470 164l-29-7-12 11 3 20-4 3-23 1-10 14-31 16-22 7-6 20 11 12 0 31-6 15-25 8-27 14 12 18-10 7 1 15 7 16-15 6-19-2-23-11-16 7-17-8-19-22-2-9-9 1-16 30-9 5-42 0-14-6-17 17-39-11-5-9 21-15 19 0 4-5-6-14-16-18-20-11-2-4 7-27-16-3-3-14 20-20 2-9-27-10-10-9 3-12 25-20 17-10 3-12 19 2 39 11 59 10 7 4 7-8 24-13 12-17 23-10 32-4 32 3 16-5 12-10 19-3 29 7 2-26 17-14 28 1 15 47z|sk M469 193l-10 20-7 23-12 15 0 20-30 9-26-25-31 6-17-4-30 2-13 29-35 20-23-11-13 14-16 4-29 3-14 13-2 19-48 2-32-1-10-6-26-23-18-6-17-44 11-35 17-22 24 5 22-7 16-15 11-6 7-24 16-9 19-19 28 0 2 12 14 0 8-14 16-10 18 25 8 3-1 20 13-2 11 5 9-17 15-8 21-1 15 7 11 2 11-13 21-2 24 2 20 8 11 16 37 14z|sl M461 235l-4 26-11 22-19 5-8 8-11 47-6 3-28 30-30 21-27 24-16 21-12 21-8 7-33-27-29-14-62-24-20-6 8-24-12-18 5-13-14 8-18-3-27-21-11-43-10-8-19-2-7-18-11-14 2-9 26 10 13-15 12-9 2-11-8 6-20-1-13 7-7-18 3-22 20-2-29-19-3-9 8-3 16 3 15-8 10-24 19-6 11-10 29-50 8-23 33-10 20 8 32-7 2-10 93-1 10 3 13 20 10 8 27 40 26 30 0 8-9 21 4 6 16 3 2 29 15 27-18 23-13 29 23 3 24-25z|sm M342 435l-204 35-102-195 153-230 217-35 38 177z|sn M401 216l7 12-3 15 16 19 4 26-6 18 17 25 14-5 19 33-4 30 5 11-14-1-36 2-18 6-38-9-10-6-10 3-6-11-44-3-110 0-29 14-20 4-23-2-20 7-22 1-4-13 23-8-11-7-11 10-1-37 9-7 61 1 1-13 40-6 10-12 36 16 32 9 30-8-1-11-9-5-26 4-59-24-23 6-7 11-78-1-14-19 1-10-18-34-14-18-13-7-7 6-7-9 29-12 23-28 20-34 10-36 16-25 20 3 25-1 38-10 42-1 18 6 36 34 19-1 15 13 7 21 24 19 6 16 23 16z|so M85 467l-19-25 0-124 13-13 23-31 26-5 7-9 18-9 15-4 31 2 50-54 52-50 32-49-1-61 39-10 22-15 14 5-4 17 2 22 9 9-16 5-2 28-13 20-11 21-25 41-10 28-35 56-37 41-28 27-38 23-20 14-29 25-50 54z|sr M446 80l-19 19-14 19-2 30 5 18-2 11 11 48 10 17 16 14 14 20-2 16-22 34 4 16-3 20-23 39-14 13-14 2-7-13-14 1-15-18-23 6-22 12-38 4-22-13-22 24 24 29-2 17-10 5-51-11-9-7-16-4-25-39-10-27-20-27-3-25-5-7-3-23-27 2-11-4 0-14-20-17-8-20-14-17-3-18 12-20 12-35-8-17 8-12 15-7 41-3 3-10 11-10-12-15 8-17 7-5 5-23 9-22 10-6 55 6 58 16 5 11-2-22 9-7 20-3 30 4 25-5 35 1 53 8 33 11 1 22z|ss M400 408l-17 2-7-4-27 7-8 8-13-11-12 4-17-4-13 12-27-20-21-25-9-1-13 9-18-5-15 8-24-14-22-27-7-20-23-13-9-16 3-7-20-18-29-20 3-8-16-18-23-6-3-20 13-5 10-25 1-12 12-21 30-5 5 10 25 27 22-3 33 0 7 12 33 0 5-11 21-7 5-13 14-8 22 12 11 10 20-3 17-18 11-17 20-18-3-26-11-13 27 0-1-7 20-2-4 24 3 33 30 27 3 13-3 17 8 0 1 37-6 6-29 2-9 19 9 8 18 3 16 19 27 23 16 41 7 7-7 8z|st M306 376l-133 94-48-24-29-66-38-142 13-68 60-77 131-78 78-5 81 101 1 106z|sv M190 129l10-2 12 8 11 15 25 18 4 7 19 11 8 8 38 10 5 25 7 0 33-18 24-9 14 6 17 16 19-4 17 1 17 16-13 57 9 14-19 13 3 20-21 21-48 3-46-9-33-14-19 0 39 17-5 3-69-20-79-39-47-6-54-10-32-25-24-10-2-20 11-13 34-28 15-1 9-5 15-21 24-12-6-21 7-12 30-4z|sx M17 134l453 0-5 100-43 112-273-95-139-97z|sy M26 144l16 8 16-14 2-14 18-5-6-20 9-29 19 4 9 10 25 1 52-22 17 4 22 14 41 1 45-12 46-24 18-1 20 3 18-2 36-11 7-8 10 5 3 14-37 41-25 8-8 11-3 27 8 22 0 15-8 30-1 44-14 30-21 8-79 49-56 34-142 89-32-7-10-10-12-3-11-16-8-2 8-18-7-30 5-10 13-12-5-9 11-14 18 1-4-12 12-8 9-13-5-19-12-6 7-9-32-3-4-19 0-18 4-13-3-17-9-13z|sz M372 73l29 18 2 27-2 31-5 19 1 20 15 51 2 93-23-8-8 2-8 42-5 62 3 39-57 1-71-4-51-17-55-37-33-58-14-36-20-2-4-6-2-44 0-46 4-13 60-93 15-34 31-40 34-26 21-3 59 36 61 33z|tc M440 352l-4 18-68-50-131-1-21-68 50-11 166 24 38 59zM177 255l-21 13-70-44-10-36-25-2-41-32 10-42 95-2 39 116z|td M384 122l3 107-25 3-4 16-14 17 3 13-12 10 4 11-11 16 15 5 7 31 9 7-1 12-11-2-22 13 1 6-27 28-12 8-34 3-8 4 5 8-13 16-27 2-24 12-7-8-21 10-10-2 0-8-10-21-22-19-10-15 7-8 41 0-11-10-7-22 2-21-9-24-6-9-13-3-13-19-4-19 27-39 31-33 9-86 6-12-20-37-5-41 27-12 47 26 77 40z|tf M117 211l34-2 56-52 15-1-1 39 15 18-54 3-8 23 35 29 32 3 49-17 53-33 38 0 29-30 42 10 18 47-19 49-24 15-1 27-23-4-34-32-64 1-3 16-22 19-15-3 5 24 20 21 52 18 3-28 24-3 21 9 15 20-23 18-3 14-34 17-39-7-44-35-17 16-17 3-35-13-32-21-51-13-17 49-23 20-46-1-8-19 7-40 15-42-14-35 5-27-11-21 4-16 18-11-18-12-12-27 17-55-2-30 32-62 26-15 17 43 4 38-26 62 5 25zM126 194l-4-30-14-28 4-15 52 3 7 24-19 33z|tg M245 21l-11 26 0 32 49 33 2 40 7 26 16 21 2 71 0 117-8 0 5 11-1 17 15 24 3 12-14 7-28 7-11 5-19-21-22-12-19-37 4-14 6-32-12-7-1-10 10-17-2-38 9-15-6-16-18-16-4-9 10-9-2-24 6-22-7-11-17 5 5-23 6-54-40-34-2-7 9-28-7-9 49 11 1 4z|th M204 11l7 10-4 10 6 8 16-3 4 19-5 24-7 19 8 3 29-22 16 12 17-17 23 4 23 29-1 20 9 15 18 15-4 35-14 10-7-6-48 3-26 25 5 27 8 8 0 13-31-21-26-1 3-22-10-3-19 5-1 37-11 22-5 17-10 18 0 18 5 16 12-2 7 20 10 12 5 34 18 10 15 0 19 19-8 13-23 6-3-19-41-20-3-15-7 0-20-28-15-5 5-27 12-35 0-8 26-33-14-40 0-22-26-34-2-10 11-7 2-21 7-4-11-25-21-25-10-23 11-4 3-26 6-9 27-1 15-17z|tj M28 364l4-24 33-46-16-43 4-22-24-3-19-18 5-18 18-11 43 8 11-23 13-5 4-17 20-4-3-28 12-17 15 10 35-17 9-9 17 21-21 22 16 19-12 11-28-12-38 17-2 34 18-4 56 1 10 12 16 0 23-14 22 24 15-5 11 11 24-14 35 0 23-6-1 16 12 20-6 6 11 24 23-8 28 11 4 30 10 25-2 13 14 16-14 11-14-11-24-1-36 15 4-14-30 1-27 19-62 37-8-3-10-30 7-61-16 1-2-29-22-11-16 9-25 33 3 17-45 8-12 32-20-16-18 5-37 22z|tl M156 325l-5-18-10-13 2-14 17-1 7-9 0-12-7-5-18 9-8-5 1-13 14-12 13-21 9-9 28-10 60-12 52-1 63-4 32-12 17-8 36 8 11 7-26 23-28 19-35 9-14 7-11 12-15 6-31 6-31 18-15 1-61 21zM10 302l23-13 34-9-4 18-18 16-27-2z|tm M151 142l0-25 14-12 14-1 10-19 14-6 27 21 13 0 8 21-1 17 12 7 25 1 8-4 14 8 25 52 51 36 50 27 8-1 27 11-2 26-26-8-6 14-25 7-8 34-22 15-25 9-1 16-16 10-47-15-5-44-27 1-9-14-17-9-9-14-17-7-16 1-32-15-5-10-25-2-6 6-23-1-18 8-12 16-28 5-1-25 4-43-5-11-18-4 4-14 12 3-3-16-19-1-4-21 9-27 6 10 19 8 20 0 11-15-18-21-6-24-22-2-6 5-6 32-10-25 17-14 36-6 23 19 19 29 13-2z|tn M347 278l-2 35 3 15-37 22-12 10-7 12-9 2-11 16 7 28-1 16-18 26-21 10-26-119-38-31-7-25-7-11-18-11-12-37 1-16 13-11 5-10 15-10 7-11 1-16 7-14-4-13-4-30 6-32-7-9 19-28 13-4 17-13 28-9 26 9 0 11 12 19 8-9 24-13 4 12-16 25-14 12-3 9 6 19 22 16 7 25-13 23-18 23-25 21 0 10 6 14 16 12 14-2 0 11 13-7 7 4 3 12 11 10z|to M215 141l15 0 16-33 55-11-6 34-74 114-47-45-136-72-28-56 45-42-4 34 22 15 77 6 69 31-42 10zM470 285l-6 165-50-76-5-35 50-51z|tr M379 159l30-3 22 18 3 24 18 3 1 18-8 3 11 37 14 26-12 11-4-9-35 0-35 12-16 0-33 15-30-6-16 8-22-4 0 17-13 14-8-15 9-11-3-8-13 10-24-6-23 18-23 5-36-26-17-3-5 17-21 4-15-18-18-5-17 3 13-10-15-6-10-16 5-10-21-10 8-2 10-17-6-12 6-8-20 0 4-16 14-12 54 5 0-8 21-2-18-9 2-7 50 7 26-19 23-8 34 2 31 9 8 13 47 10 25-7 20 3zM63 143l6 16 16 9-7 7-30-2-34 25 16-16-16-1 9-34 21-9z|tt M309 430l-55 20-141 4-58-7-45 5 82-41 9-18 35-3 10-5 11-92-4-22-7-12-14-8-31-12-6-7 20-10 42-5 32-11 65-3 32-9 54-3-26 42-13 16 5 38-6 25 7 33 16 21-10 21zM393 76l-18 3 2-13 32-24 49-15 12-1-7 21z|tv M290 398l-87 72-32-1 34-152-19-157 4-125 29-25 57 146 33 179z|tw M242 375l-14 33-3 32-5 30-12-4-7-11-1-17-12-27-34-27-10-23-11-35-9-24 9-35-2-17 4-25 59-105 34-46 18-30 40-18 11-12 17-4 12 13 21 10 9 18-13 21 1 40-11 34-12 21-7 37-7 27-6 33-10 35-13 28-17 26z|tz M142 359l-22-6-25-19-11 1-10-10-22-49-9-12-16-12-10-25 5-16-11-27 2-21 13-1 18-16 11-21 16-13 0-11-14-5 3-19 12-4-1-33-14-17 20-6 126 0 153 85-1 19 11 10 54 39-9 36-7 14 2 19 25 23 3 7-11 20 0 11 6 10-6 18 6 21 8 10-1 9 6 21 28 24-20 14-27 13-22 4-12 7-24-5-3 8-19 9-21-6-14 6-13-1-17-10-9 7-25-1-15-23 3-14-8-31-20-19-4 7-17-2z|ua M429 298l-18 3-4 6-40 14-25 19 5 17-33-17-36 6-17-7 19-13-27-2-20 4-16 27-17 6 3 17-8-6-17 6-16-9 21-22 6-19 24 7-13-34-11-12 1-17-18-5-22-15-33 8-4 8-32 8-10-9-43-5-18-20 13-23 7 1 0-23 28-27 7 0 4-17-8-21 17-17 23-2 43 10 5 6 30 3 15-2 3 8 19-2 9 8 2-12 11-18 30-1 3-8 33-3 16 21-6 4 3 16 21 2 14 31 8-3 18 8 20-10 17 18 3-4 49 12 2 13-9 12 9 26-5 18-20 1-15 13z|ug M372 432l-247 0-20 6-19 0-21 24-14 8-7-10-22 3-1-33 7-36-1-7 7-44 17-32 0-24 20-15 12-17 12-4 38-36 25-29 2-8-8-10-18-11-18-4 9-32-7-16 12-29-5-7 7-12 18-12 26 9 12-2 14-8 12 16 15 7 16-15 41-8 13-6 12 8 27 2 40-38 15 33 18 10 4 7-3 15 4 20 6 4 5 16 11 6 15 30-2 5 7 28 0 34-15 21 1 13-12 3-13 12-6 14-20 21-10 25-8 10z|us M412 151l24-6 5-6 3-25 12 2 13 23-18 15-2 17 6 8-26 14 2 12-4 19-10 3 0 16 10 11-5 10-32 34-6 20 20 46-1 14-6 3-19-23-4-18-13-10-11 6-12-8-37 4 7 3-6 11-30-6-13 3-25 15-2 26-17-7-4-13-19-25-11-1-5 8-13-8-2-9-14-16-17-2-1 5-26-4-33-20-21-4-9-19-17-12-4-27-9-27 0-19 8-27 14-25 6-34 14 11 5-11 66 16 49 8 50 4 28 0 28 10 24-4 34 16 15 13 6 17-5 19 6 3 25-17 0-9 16-4z|uy M430 358l-8 11-6 15-17 22-3 13-18 12-13 15-57 24-27-4-10-8-24-3-15 3-19 9-22-4-5-8-31-9-25-21-30 0-22 3-11-16-19-19-16-18-4-18 6-44-1-8 11-5 11-23-11-40 6-14-6-38 12-15 4-18-6-8 13-29 0-24 6-8-6-25 13-20 8-19 5 7 28 2 8-14 23-4 54 50 15 20-1 21 17-2 14-17 22 18 9 17 13 8 5-3 11 11 25 9 17 25 12 10 24 10 13 10 12 34 19 17 10 4 9 11-34 41-1 46z|uz M410 204l5 3-26 24 17 10 16 4 7-15 6 11 21 9 14 1-20 17-6 0-11 11-9-4-19 4-8-6 9-13-9-10-20 14-7-4-5 9 2 13-9 2-13 23-19-3-10 14 9 8 13 2-2 10 9 17-14 25 0 9-13 1-23-4 2-21-22-12-6 2-41-26-41-32-19-45-37-6-11-7 2-16-7-16-13-2-19-17-12 4-8 14-16 2-9 9 1 20-29-3 13-131 66-14 60 45 3 8 21 25 31-4 32 3 12-6 15 14 9 15 7-4-1 35 13 0 6 29 34 1 4 13 13 4-1-7 13-20z|va M470 426l-340 44-120-169 120-252 309-39z|vc M271 251l-35 19-86-81 11-94 52-51 49-31 50-3 18 78-13 109zM210 448l-19 13 9 0-9 9-15-14-25-2 0-9 17 5 27-5 0-10-12-15 10-9 33-22 13-11 9 17-17 17z|ve M470 174l-30 27 13 18-28 13 2 15-9 9 27 33-15 16-38 15-19 3-9 14-11-11-47-3 15 15 6 37 23 3-1 9-20 8-4 11-34 17-15 15-6-10-20 8-20-17-11-40-22-17 18-18-12-15-6-28 1-21 13-26-14-9-54 6-23-29-19-5-42 3-19-18 2-30-13-25-18-2 12-22 5-24 14-21 17-13 12 27-18 31 12 23 15 1 9-20-11-19-3-24 54-16-14-16 10-10 12 24 27 2 15 10 9 23 64-5 13 13 34 5 33-16 39-7 28 0-35 8 21 25 24-4 28 18-17 33 38-7z|vg M321 304l-240 12-71-40 135-100 251-12 74 26z|vi M194 168l125 69 151 0-158 69-302 6 7-110z|vn M301 67l-17 7-1 7-20 3-4 21-16 11-11 30 8 15 18 17 0 7 21 26 19 18 6-1 24 30 16 47-1 18 6 21-7-1-1 30-28 23-31 17-23 3 9 6-13 18-27 14-12 15-10 1 2-32 8-9-21-16 39-18 13 6-8-25 15-2 2-8 30-11 5-8 1-28-8-20 9-35-14-20 7-5-25-19-3-11-39-43-1-10-36-19 3-12 16 1 11-12-16-13 4-8-12-8-11 7-18-6-6-10 2-15-24-22 9-11 19 8 8-8 16 7 7-8 17-2 15-15 18 13 26 5-7 8 3 15 21 13z|vu M161 139l12 63 21-4 8-14 3-23 16-1-4 7 3 19 12 12 12 66-19 18-29-1-20 11-13-1 1-12-11-9-13-21 3-37-22-68 0-17 7-23 8-1 10 19zM282 379l13 5 3 9 26 18 7 0 6 10 11 5 11 21-14 12-27-3-15 14-14-4-1-10-8-19-4-29-11-25-18 8-12-15 9-36 10-2 14 8zM315 33l-8 9-25-6 1-16 18-10 16 8zM244 314l-19-12 4-12 21 4z|wf M461 366l-173 21-169-41-109-178 50-75 109 35 114 131 187 60z|ws M350 107l86 74 34 98-37 94-81-23-117 20-39-7-94-115-66-52-26-49 83 6 122-33z|xk M139 142l4-7-7-15 4-10 36-26 8-21-11-26 3-7 33-19 9-1 6 8 5 21 29 18 21 8 17 16 23 29 4 14 40 26-3 26 65 23 22 3-5 25-26 56-3 12-19 12-2 7 10 27-41 9-14 11-11 28-8 1-27-25-20 1-69 33-6 17-2 38-12 16-28-4-1-48-12-52-9-17-33-28-26-10-13-29-20-32-9-8 6-27-14-33 6-9 33 2 6-15z|ye M470 200l-22 9-11 8-6 16 2 13-27 16-26 9-21 5-16 9-12 1-25 9-13 8-17 19-17 2-13-2-26 18-28 9-50 5-28 24-19 0-12 6-19 2-20-10-10-20 2-17-8-17-3-26-12-50 6-18-1-15 17-18-3-8 4-18 10-8 13 7 63-2 11 5 39 5 17-2 12 15 21-7 6-16 26-32 44-22 121-19 35 77 3 2z|za M385 40l23 7 24 4 6 32 11 34-5 47-14-7-18 20-1 11 7 11 25 8 2-16 25 3-13 42-7 13-28 22-31 49-41 41-27 23-21 14-17 7-12-1-9 9-17-1-5 6-32-6-35 3-12 10-33 4-13 11-10-1-11-10-10-1-2-8-11 3 2-10-17-28 11-15-5-24-15-22-15-28-8-22-15-23 15-21 9 10 3 11 18 4 30 1 13-15 9-2-5-116 11 8 14 27-4 17 2 12 27 0 27-25 7-20 11-6 18 11 24 6 24-6 9-26 15-5 13-12 7-21 24-15 10-12 18-6 9-8z|zm M339 342l-26 0-32 13-6 22-32 15-35 42-9 4-17-5-18 1-23-6-13-10-25-2-34 7-47-40-9-26-3-119 78-2-4-8 4-15-1-32 3-10-3-21 14 8 6 15 33-9 2 16 26 10 34 2 11-14 15 25 32 11 8 14 7 4 11 18 21-5 9 6 1-50-10 2-5 9-14-3-23-22-5-13 11-33 0-34-9-22 14-14 9-18 71-11 11 17 13 0 12 12 30 11 28 18 8 11 12 28-16 14 4 10-6 15 1 23 6 15-16 6-2 24-12 15 11 15 9 2-99 31-17 6z|zw M366 451l-22-8-26 3-46-12-16 3-16-8-4-16-29-10-28-5-23-31 2-33-25-3-3-21-32-15-30-22-14-28-1-9-10-18-17-18-16-27 2-8 22 2 14 8 28-2 26 6 14-5 25-28 19-28 10-11 28-14 21-9 5-6 4-27 23-14 26-8 40 0 1 21 49 4 15 9 12 3 15 13 18 2 42 17-5 11 6 23-2 51 2 18-9 25-8 4-1 10 8 7-5 18 13 30-1 7-19 33-12 12 0 14-8 12 1 12-55 59z';
+let countryShapes=null;
+function stampLook(cc){
+  countryShapes=countryShapes||Object.fromEntries(COUNTRY_SHAPES.split('|').map(x=>[x.slice(0,2),x.slice(3)]));
+  const known=Object.prototype.hasOwnProperty.call(STAMP_LOOKS,cc), shape=Object.prototype.hasOwnProperty.call(countryShapes,cc)?countryShapes[cc]:'';
+  // (no outline for it: a little airplane)
+  const svg='<svg class="mm-country" viewBox="0 0 48 48" aria-hidden="true">'+(shape?'<path transform="scale(.1)" d="'+shape+'"/>':'<path d="'+PLANE_SHAPE+'"/>')+'</svg>'; // only ever our own data
+  return {...(known?STAMP_LOOKS[cc]:{ink:'#1f6f68',tint:'#1f6f68'}), svg, shape:known?(cc.charCodeAt(0)*7+cc.charCodeAt(1)*3)%6:0};
+}
+function localCountryName(cc,english){ // 日本, España: the country's name in its own main language, when the browser knows it
+  try{
+    const l=new Intl.Locale('und-'+cc.toUpperCase()).maximize(), name=new Intl.DisplayNames([l.language+'-'+l.script+'-'+l.region],{type:'region',style:'short',fallback:'none'}).of(cc.toUpperCase());
+    return name&&name.length<=22&&!english.toLowerCase().includes(name.toLowerCase())?{name,lang:l.language}:null;
+  }catch(e){ return null; }
+}
+// ── PASSPORT ── every city Traverse has landed in or you've picked yourself, with the last visit. Never where live location finds you. {"cc|City":{city,country,last,n}}
+function passportStamps(){ // linked devices share this, so check every field
+  return Object.entries(gs('passport',{})).map(([k,x])=>x&&typeof x==='object'?{...x,cc:/^[a-z]{2}\|/.test(k)?k.slice(0,2):''}:null).filter(x=>x&&typeof x==='object'&&typeof x.city==='string'&&x.city&&Number.isFinite(x.last)&&x.last>0&&x.last<8.64e15)
+    .map(x=>({cc:x.cc,city:x.city.slice(0,60),country:typeof x.country==='string'?x.country.slice(0,60):'',last:x.last,n:Number.isInteger(x.n)&&x.n>0?x.n:1}))
+    .sort((a,b)=>b.last-a.last);
+}
+function passportAdd(dest){
+  const all={...gs('passport',{})}, k=dest.cc+'|'+dest.city, was=all[k];
+  all[k]={city:dest.city, country:dest.label.split(', ').pop(), last:Date.now(), n:(Number.isInteger(was?.n)&&was.n>0?was.n:0)+1};
+  ss('passport',all); passportCount();
+}
+function passportCount(){ const n=passportStamps().length; document.getElementById('heroPassportSub').textContent=n?n+(n===1?' CITY':' CITIES'):'YOUR STAMPS'; }
+const passportShown=()=>/\b(open|docked)\b/.test(document.getElementById('passportOverlay')?.className||'');
+// You've arrived: the stamp lands in the open passport. At the side of the map, it flies over from the city.
+function passportLand(dest){
+  if(!passportShown()) return;
+  renderPassport();
+  const box=document.getElementById('passportOverlay'), page=document.getElementById('passportPage'), el=page.querySelector('.pp-stamp');
+  page.scrollTop=0;
+  if(!el||!box.classList.contains('docked')||calm()||document.hidden||!leafletMap) return;
+  const map=leafletMap.getContainer().getBoundingClientRect(), home=box.getBoundingClientRect(), p=leafletMap.latLngToContainerPoint([dest.lat,dest.lon]);
+  const from={x:map.left+Math.max(20,Math.min(map.width-20,p.x)), y:map.top+Math.max(20,Math.min(map.height-20,p.y))};
+  const at=el.getBoundingClientRect(), cx=at.left+at.width/2, cy=at.top+at.height/2, tilt=getComputedStyle(el).getPropertyValue('--tilt')||'0deg';
+  const fly=el.cloneNode(true); fly.classList.add('pp-fly'); fly.setAttribute('aria-hidden','true');
+  fly.style.left=(cx-el.offsetWidth/2-home.left)+'px'; fly.style.top=(cy-el.offsetHeight/2-home.top)+'px'; fly.style.width=(el.offsetWidth+1)+'px'; fly.style.height=el.offsetHeight+'px';
+  box.append(fly); el.style.visibility='hidden';
+  const dx=from.x-cx, dy=from.y-cy, pose=(x,y,s,r)=>({transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+r+') scale('+s+')'});
+  const done=()=>{ fly.remove(); el.style.visibility=''; };
+  fly.animate([{...pose(dx,dy,.2,'-200deg'),opacity:.3,easing:'ease-out'},{...pose(dx*.5,dy*.5-60,1.1,'-60deg'),opacity:1,offset:.45,easing:'ease-in-out'},{...pose(0,0,1.7,tilt),offset:.82,easing:'ease-in'},{...pose(0,0,.94,tilt),offset:.93},pose(0,0,1,tilt)],1300).finished.then(done,done);
+}
+// You moved the pin to another city (the map, search, the dial, a saved spot, a passing plane)
+function passportVisit(pt,from){
+  const {city,country,cc}=pt.place; if(!city||!country) return; // open sea, say
+  const known=Object.prototype.hasOwnProperty.call(gs('passport',{}),cc+'|'+city);
+  if(known&&from?.city===city&&from.cc===cc) return; // just another street in the same city
+  const dest={lat:pt.lat,lon:pt.lon,city,cc,label:city+', '+country};
+  passportAdd(dest);
+  const sticker=()=>{ if(localPoint!==pt||appMode!=='local'){ if(passportShown()) renderPassport(); return; } if(rideHop) setTimeout(sticker,300); else { travelStamp(dest); passportLand(dest); } }; // once its ride gets there
+  sticker();
+}
+function passportDate(t){
+  const d=new Date(t), day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(), ago=Math.round((day(new Date())-day(d))/864e5);
+  return ago===0?'Today':ago===1?'Yesterday':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function renderPassport(){
+  const list=passportStamps(), page=document.getElementById('passportPage'), countries=new Set(list.map(x=>x.country)).size;
+  document.getElementById('passportSum').textContent=list.length?list.length+(list.length===1?' city':' cities')+' · '+countries+(countries===1?' country':' countries'):'';
+  document.getElementById('passportClear').hidden=document.getElementById('passportSave').hidden=!list.length;
+  document.getElementById('passportMrz').textContent=passportMrz(list,countries).join('\n');
+  page.classList.toggle('empty',!list.length); page.textContent='';
+  if(!list.length){ page.textContent='No stamps yet. Pick a city on the map or tap Traverse, and every city you visit gets stamped here.'; return; }
+  for(const x of list){
+    const h=[...x.city].reduce((n,ch)=>(n*31+ch.codePointAt(0))>>>0,7), look=stampLook(x.cc); // the country's look, each city at its own angle
+    const el=document.createElement('div'); el.className='pp-stamp s'+look.shape;
+    for(const [k,v] of [['--ink2',look.ink],['--tint',look.tint],['--tilt',((h>>>3)%11-5)+'deg']]) el.style.setProperty(k,v);
+    const add=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; el.append(e); return e; };
+    add('div','','pp-mark').innerHTML=look.svg;
+    add('b',x.city); if(x.country) add('small',x.country,'cap');
+    const own=x.cc&&localCountryName(x.cc,x.country); if(own){ const e=add('small',own.name); e.lang=own.lang; e.dir='auto'; }
+    add('div','','pp-flag');
+    const t=add('time',passportDate(x.last)); t.dateTime=new Date(x.last).toISOString(); t.title='Last visit: '+new Date(x.last).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
+    if(x.n>1) add('small',x.n+' visits');
+    page.append(el);
+  }
+}
+// The two lines of print along the bottom, like a real one
+function passportMrz(list,countries){
+  const pad=s=>(s+'<'.repeat(44)).slice(0,44), last=list[0]?new Date(list[0].last):null, two=n=>String(n).padStart(2,'0');
+  return [pad('P<MMP<<MUSIC<TRAVELER<<LOCAL<LISTENING'), pad('CITIES<'+String(list.length).padStart(3,'0')+'<COUNTRIES<'+String(countries).padStart(3,'0')+(last?'<'+two(last.getFullYear()%100)+two(last.getMonth()+1)+two(last.getDate()):''))];
+}
+const passportSide=()=>fullKind==='map'&&innerWidth>1000&&innerHeight>500;
+function openPassport(){
+  const box=document.getElementById('passportOverlay'), side=passportSide();
+  if(box.classList.contains('docked')){ closePassport(); return; } // the button opens and closes it there
+  renderPassport(); box.classList.add(side?'docked':'open'); box.firstElementChild.setAttribute('aria-modal',side?'false':'true');
+  document.getElementById('passportClose').focus({preventScroll:true});
+}
+function closePassport(){ document.getElementById('passportOverlay').classList.remove('open','docked'); document.getElementById(fullKind==='map'?'passportBtn':'heroPassportBtn')?.focus({preventScroll:true}); }
+window.addEventListener('resize',()=>{ if(!passportSide()) document.getElementById('passportOverlay')?.classList.remove('docked'); });
+function clearPassport(){ if(!confirm('Clear every stamp in your passport?')) return; ss('passport',{}); passportCount(); renderPassport(); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('passportOverlay')?.classList.contains('open')) closePassport(); });
+// ── The passport as a picture ── drawn here in the browser; nothing is uploaded
+async function savePassportPicture(){
+  const b=document.getElementById('passportSave'); if(b.disabled) return; b.disabled=true;
+  try{
+    await document.fonts?.ready;
+    const blob=await new Promise(done=>drawPassport(passportStamps()).toBlob(done,'image/png')); if(!blob) throw 0;
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='musicmap-passport.png'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000); spotifyShowSnack('Passport picture saved to your downloads.');
+  }catch(e){ spotifyShowSnack('Couldn’t make the picture. Try again.'); }
+  b.disabled=false;
+}
+function drawPassport(list){
+  const W=1080, M=44, shown=list.slice(0,24), more=list.length-shown.length, cols=shown.length<=4?2:shown.length<=9?3:4, rows=Math.ceil(shown.length/cols);
+  const cw=(W-M*2-40)/cols, ch=cw*1.12, top=236, pageH=rows*ch+50+(more?46:0), H=Math.round(top+pageH+92+96), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'), page=getComputedStyle(document.getElementById('passportPage')), sans=page.fontFamily||'sans-serif', head=getComputedStyle(document.getElementById('passportTitle')).fontFamily||sans, gold='#ecd79c';
+  const round=(x,y,w,h,q)=>{ // corners: top left, top right, bottom right, bottom left
+    const [a,b,e,f]=(Array.isArray(q)?q:[q,q,q,q]).map(v=>Math.min(v,w/2,h/2)); c.beginPath(); c.moveTo(x+a,y); c.lineTo(x+w-b,y); c.arcTo(x+w,y,x+w,y+b,b); c.lineTo(x+w,y+h-e); c.arcTo(x+w,y+h,x+w-e,y+h,e); c.lineTo(x+f,y+h); c.arcTo(x,y+h,x,y+h-f,f); c.lineTo(x,y+a); c.arcTo(x,y,x+a,y,a); c.closePath(); };
+  const write=(text,x,y,size,weight,max,font)=>{ // smaller until it fits
+    let s=size; const set=()=>{ c.font=weight+' '+s+'px '+(font||sans); }; set();
+    while(s>size*.55&&c.measureText(text).width>max){ s-=1; set(); }
+    while(text.length>2&&c.measureText(text).width>max) text=text.slice(0,-2).trimEnd()+'…';
+    c.fillText(text,x,y); };
+  // cover
+  c.fillStyle='#1d2f52'; c.fillRect(0,0,W,H); c.strokeStyle=gold; c.lineWidth=3; round(18,18,W-36,H-36,26); c.stroke();
+  c.lineWidth=4; const gx=M+78, gy=136; for(const q of [66,46]){ c.beginPath(); c.arc(gx,gy,q,0,7); c.stroke(); }
+  c.beginPath(); c.ellipse(gx,gy,19,46,0,0,7); c.stroke(); for(const [y,w] of [[-24,39],[0,46],[24,39]]){ c.beginPath(); c.moveTo(gx-w,gy+y); c.lineTo(gx+w,gy+y); c.stroke(); }
+  const countries=new Set(list.map(x=>x.country)).size;
+  c.textAlign='left'; c.textBaseline='alphabetic'; c.fillStyle=gold; c.save(); try{ c.letterSpacing='8px'; }catch(e){} write('PASSPORT',M+178,140,104,800,760,head); c.restore();
+  c.fillStyle='#d5dcea'; write(list.length+(list.length===1?' city':' cities')+' · '+countries+(countries===1?' country':' countries')+' · heard on MusicMap',M+180,188,30,600,760);
+  // page
+  c.save(); round(M,top,W-M*2,pageH+92,12); c.clip(); c.fillStyle='#f7efd6'; c.fillRect(M,top,W-M*2,pageH+92);
+  c.strokeStyle='rgba(31,111,104,.1)'; c.lineWidth=1.500; for(let q=40;q<H*1.4;q+=20){ c.beginPath(); c.arc(W/2,top+pageH*1.15,q,0,7); c.stroke(); }
+  c.fillStyle='#efe4c2'; c.fillRect(M,top+pageH,W-M*2,92); c.fillStyle='#14231f';
+  passportMrz(list,countries).forEach((t,i)=>write(t,M+26,top+pageH+40+i*34,36,600,W-M*2-52,'ui-monospace,Consolas,Menlo,monospace'));
+  c.textAlign='center';
+  shown.forEach((x,i)=>{
+    const look=stampLook(x.cc), h=[...x.city].reduce((n,k)=>(n*31+k.codePointAt(0))>>>0,7), row=Math.floor(i/cols), inRow=row===rows-1?shown.length-row*cols:cols;
+    const u=cw/240, own=x.cc&&localCountryName(x.cc,x.country), w=look.shape===1?214:194, t=look.shape===1?236:222;
+    c.save(); c.translate(W/2+((i%cols)-(inRow-1)/2)*cw, top+25+row*ch+ch/2); c.scale(u,u); c.rotate(((h>>>3)%11-5)*Math.PI/180);
+    c.strokeStyle=look.ink; c.fillStyle=look.ink; c.lineWidth=4; c.lineJoin='round';
+    const q=[12,107,[36,7,36,7],5,[80,80,11,11],7][look.shape]; if(look.shape===3) c.setLineDash([11,7]); round(-w/2,-t/2,w,t,q); c.stroke(); c.setLineDash([]);
+    c.lineWidth=2; c.strokeStyle=look.shape===5?look.ink:look.tint; round(-w/2+8,-t/2+8,w-16,t-16,Array.isArray(q)?q.map(v=>Math.max(2,v-8)):Math.max(3,q-8)); c.stroke();
+    const art=countryShapes[x.cc]; c.save(); c.translate(-37,-t/2+18); c.scale(74/48,74/48); if(art) c.scale(.1,.1);
+    const path=new Path2D(art||PLANE_SHAPE); c.strokeStyle=look.tint; c.lineWidth=art?9:.9; c.stroke(path); c.fill(path); c.restore();
+    const inside=look.shape===1?170:164; let y=-t/2+118;
+    write(x.city.toUpperCase(),0,y,25,700,inside); y+=20; if(x.country){ write(x.country.toUpperCase(),0,y,15,500,inside); y+=18; } if(own){ write(own.name,0,y,15,500,inside); y+=12; }
+    c.fillRect(-28,y,28,5); c.fillStyle=look.tint; c.fillRect(0,y,28,5); c.fillStyle=look.ink;
+    write(new Date(x.last).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),0,y+26,17,600,inside); c.restore();
+  });
+  if(more){ c.fillStyle='#14231f'; write('and '+more+' more',W/2,top+pageH-26,28,600,700); }
+  c.restore();
+  c.fillStyle=gold; c.textAlign='center'; write('Hear the world at '+location.host+location.pathname.replace(/\/$/,''),W/2,H-50,30,600,W-160);
+  return cv;
+}
 function travelHurry(t){
   const f=Math.min(1,(Date.now()-t.start)/t.dur);
   if(f>=1){ travelLandNow(t); return; } // already there, waiting for the song to end
-  t.from={lat:t.from.lat+(t.to.lat-t.from.lat)*f, lon:t.from.lon+(t.to.lon-t.from.lon)*f};
-  t.start=Date.now(); t.dur=appMode==='local'?6000:4000; t.landOnArrive=true;
+  t.from=travelAt(t,f);
+  if(t.curve){ // keep to the rest of the same curve
+    const {a,b,c}=t.curve, c2=mix(c,b,f); t.curve={a:mix(mix(a,c,f),c2,f),c:c2,b};
+    if(t.cloud?.f){ t.cloud.f=(t.cloud.f-f)/(1-f); t.cloud.from=(t.cloud.from-f)/(1-f); }
+  }
+  t.start=Date.now(); t.dur=t.vehicle==='plane'?6000:4000; t.landOnArrive=true;
   renderTravel(0);
 }
 function travelLandNow(t){
@@ -7887,6 +8646,7 @@ function travelLandNow(t){
 }
 // End: stop traveling, put the car or plane away, close the panel (the music carries on)
 function travelEnd(){
+  travelLent=null;
   travelPanelOpen=false; travelReset();
 }
 function travelStart(){
@@ -7899,26 +8659,33 @@ function travelStart(){
   const playing=appMode==='local'?(chanPlaying||localPlaying):isPlaying;
   if(playing) travelCount=1; // the song playing now is the first one here
   else togglePlay();          // (it counts itself when it starts)
-  if(!travelTimer) travelTimer=setInterval(travelTick,250);
   travelTickAt=Date.now();
-  if(leafletMap&&h&&mapShown()) leafletMap.setView([h.lat,h.lon],appMode==='local'?Math.min(leafletMap.getZoom(),6):Math.max(leafletMap.getZoom(),11),{animate:true});
+  if(leafletMap&&h&&mapShown()) leafletMap.setView([h.lat,h.lon],appMode==='local'&&!['area','road'].includes(travelRange())?Math.min(leafletMap.getZoom(),6):Math.max(leafletMap.getZoom(),11),{animate:true});
   travelStatus(); renderTravel();
   return true;
 }
 // Live location, a mode switch: start over
 function travelReset(){
-  travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelStops=[]; travelPos=null; travelCount=0;
-  clearInterval(travelTimer); travelTimer=null;
+  travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelStops=[]; travelStamps.forEach(s=>s.m.remove()); travelStamps=[]; travelCount=0;
   travelStatus(); renderTravel();
 }
 function travelCancelTrip(){
+  const t=travelTrip, was=t?.state==='moving'&&t.mode===appMode?rideAt():null;
+  travelClearSky(travelTrip);
   if(travelTrip&&travelTrip.mode!=='local'&&pendingBiomeId&&pendingBiomeId===travelTrip.dest?.biome) pendingBiomeId=null;
   travelTrip=null; travelRadioSec=0;
   if(travelLine&&leafletMap) leafletMap.removeLayer(travelLine);
   travelLine=null;
+  if(was){ rideParked=t.vehicle; rideTo(was,travelHere(),{quiet:true}); } // it turns round, back to where you are
 }
 // You moved yourself (tapped a biome, moved the pin): the trip carries on from there
 function travelUserMoved(){
+  if(appMode!=='local'&&!trackingActive){ // a saved place is somewhere real: go there
+    const l=getAllCustomLocs().find(x=>x.id===currentLocId), pin=l?.pins?.[0]||l, to={lat:Number(pin?.lat),lon:Number(pin?.lon)};
+    if(pin?.lat&&pin?.lon&&Number.isFinite(to.lat)&&Number.isFinite(to.lon)){
+      const was=rideAt(); travelCancelTrip(); travelPos=to; rideTo(was,to,{frame:true}); renderTravel();
+    }
+  }
   if(!travelStops.length&&!travelOn) return;
   travelCancelTrip(); travelCount=0;
   if(appMode!=='local') travelStopHere();
@@ -7928,7 +8695,7 @@ function travelUserMoved(){
 function travelSongStarted(){
   if(!travelOn||(appMode==='local'&&(localChannel==='radio'||isSongList(localChannel)))) return;
   travelCount++;
-  if(travelCount>=4&&!travelTrip) travelDepart();
+  if(travelCount>travelSongs()&&!travelTrip) travelDepart();
   else travelStatus();
 }
 // Go back: to the last place, and stay there (its music keeps playing)
@@ -7936,14 +8703,15 @@ function travelBack(){
   const wasTrip=!!travelTrip;
   travelOn=false; travelCancelTrip(); travelCount=0;
   if(!wasTrip&&travelStops.length>=2){
-    travelStops.pop(); const s=travelStops[travelStops.length-1];
+    const was=rideAt(); travelStops.pop(); const s=travelStops[travelStops.length-1];
     if(appMode==='local'){
+      listenShownAt=+s.lat.toFixed(5)+','+(+s.lon.toFixed(5));
       setListenPoint(s.lat,s.lon,'pin',{force:true,switchNow:true,prev:localPoint?{...localPoint}:null,city:s.city});
     } else {
       travelPos={lat:s.lat,lon:s.lon};
       if(s.biome&&s.biome!==currentLocId){ isPlaying=true; loadLocation(s.biome,false,true); }
     }
-    if(leafletMap&&mapShown()) leafletMap.panTo([s.lat,s.lon]);
+    rideTo(was,s,{frame:true}); if(!rideHop?.framed) travelFocus(s);
   }
   travelStatus(); renderTravel();
 }
@@ -7961,39 +8729,51 @@ async function travelDepart(now){
   try{ dest=appMode==='local'?await travelFindCountry():await travelFindBiome(); }catch(e){ dest=null; }
   if(travelTrip!==trip||!travelOn||appMode!==trip.mode) return;
   if(!dest){ travelTrip=null; travelCount=0; travelRadioSec=0; travelStatus('Couldn’t find a new place just now. Trying again in a few songs.'); return; }
-  const from=travelHere();
-  // fly across the date line when that's the shorter way
-  let lon=dest.lon; while(lon-from.lon>180) lon-=360; while(from.lon-lon>180) lon+=360;
+  const from=rideAt(), lon=nearLon(dest.lon,from.lon), vehicle=rideSuits(from,dest,rideParked==='boat'&&!!dest.boat);
+  travelClearSky(rideHop); rideHop=null;
   const radio=appMode==='local'&&localChannel==='radio';
-  Object.assign(trip,{state:'moving', dest, from, to:{lat:dest.lat,lon}, start:Date.now(), landOnArrive:radio||trip.skip,
-    dur:(trip.skip?(appMode==='local'?6:4):radio?25:Math.min(300,Math.max(20,travelSongLeft()-3)))*1000});
+  Object.assign(trip,{state:'moving', dest, from, home:from, to:{lat:dest.lat,lon}, start:Date.now(), born:Date.now(), landOnArrive:radio||trip.skip,
+    vehicle, dur:(trip.skip?(vehicle==='plane'?6:4):radio?25:Math.min(300,Math.max(20,travelSongLeft()-3)))*1000});
+  if(vehicle==='plane'&&typeof L!=='undefined') trip.curve=flightCurve(from,trip.to); // (a car or boat changes with the map under it)
   travelSound(travelKind(trip),'start');
   if(appMode!=='local') pendingBiomeId=dest.biome; // switches when this song ends (see nextTrack)
   if(leafletMap&&typeof L!=='undefined'){
     if(travelLine) leafletMap.removeLayer(travelLine);
-    travelLine=L.polyline([[from.lat,from.lon],[dest.lat,lon]],{color:appMode==='local'?'#c8381c':'#1b1b2f',weight:3,opacity:.85,dashArray:'6 7',interactive:false}).addTo(leafletMap);
-    if(mapShown()) leafletMap.fitBounds([[from.lat,from.lon],[dest.lat,lon]],{padding:[50,50],maxZoom:appMode==='local'?6:13,animate:true});
+    travelLine=L.polyline(rideRoute(trip),{color:appMode==='local'?'#c8381c':'#1b1b2f',weight:3,opacity:.85,dashArray:'6 7',interactive:false}).addTo(leafletMap);
+    rideFrame(trip);
   }
+  rideGlide();
   travelStatus(); renderTravel();
 }
 // Biome Beats: a biome it hasn't been to lately, then a real place of that kind, wandering further over time
 async function travelFindBiome(){
-  const pack=getActivePack(), here=travelHere();
+  const pack=getActivePack(), range=travelRange();
+  let here=travelHere(), near='';
   const all=(pack?.biomes||[]).map(b=>b.id).filter(id=>id!==currentLocId&&id!==ALL_TRACKS_ID);
   if(!all.length) return null;
   const order=a=>travelSeen.biomes.indexOf(a); // -1: never been there, so first
   const fresh=all.slice().sort(()=>Math.random()-.5).sort((a,b)=>order(a)-order(b));
+  // how far to look (meters), and the nearest that still counts as a trip
+  let radii=[30000,90000], least=2000;
+  if(range==='area'){ radii=[8000,20000]; least=600; }
+  else if(range==='road'){ radii=[130000,200000]; least=40000; }
+  else if(range==='world'||Math.random()<.2){ // fly to another part of the world and look around there
+    const far=TRAVEL_CITIES.flatMap(c=>c.cities.map(x=>({...x,label:x.name+', '+c.name}))).filter(x=>dist(here.lat,here.lon,x.lat,x.lon)>(range==='world'?2500000:1000000)&&!travelStops.slice(-12).some(s=>s.near===x.label));
+    const city=far[Math.floor(Math.random()*far.length)];
+    if(city){ here={lat:city.lat,lon:city.lon}; near=city.label; radii=[40000]; least=0; }
+  }
+  const been=new Set(travelStops.slice(-12).map(s=>s.label));
   const pickFrom=(found,id)=>{
-    const far=found.filter(p=>p.d>2000);
+    const far=found.filter(p=>p.d>least&&(near||p.d<RIDE_FAR)&&!been.has(p.name));
     if(!far.length) return null;
-    const pick=far.slice(Math.floor(far.length/2)).sort(()=>Math.random()-.5)[0]; // from the further half, so it wanders
-    return {lat:pick.lat,lon:pick.lon,label:pick.name,biome:id,boat:TRAVEL_BOAT.has(id)||TRAVEL_BOAT.has(currentLocId)};
+    const pick=far.slice(near?0:Math.floor(far.length/2)).sort(()=>Math.random()-.5)[0]; // from the further half, so it wanders
+    return {lat:pick.lat,lon:pick.lon,label:!near?pick.name:near.startsWith(pick.name+',')?near:pick.name+', near '+near,near,biome:id,boat:TRAVEL_BOAT.has(id)};
   };
   // 1. OpenStreetMap's place search, a few words at most
   let words=0;
   for(const id of fresh.filter(id=>TRAVEL_WORDS[id])){
-    for(const r of [30000,90000]){
-      if(words>=5) break;
+    for(const r of radii){
+      if(words>=(near?3:5)) break;
       words++;
       const found=await travelNominatim(TRAVEL_WORDS[id],here,r);
       if(!travelOn) return null;
@@ -8001,11 +8781,12 @@ async function travelFindBiome(){
       const dest=pickFrom(found,id); if(dest) return dest;
     }
   }
+  if(near) return {lat:here.lat,lon:here.lon,label:near,near,biome:all.includes('city')?'city':fresh[0],boat:false}; // nothing by name there: the city itself
   // 2. Overpass, when the place search found nothing
   let asked=0;
   search: for(const id of fresh.filter(id=>TRAVEL_FIND[id])){
-    for(const r of [30000,90000]){
-      if(asked>=4) break search;
+    for(const r of radii){
+      if(asked>=4||r>100000) break search; // (any wider is too much for Overpass)
       asked++;
       const found=await travelOverpass(TRAVEL_FIND[id],here,r);
       if(!travelOn) return null;
@@ -8013,10 +8794,10 @@ async function travelFindBiome(){
       const dest=pickFrom(found,id); if(dest) return dest;
     }
   }
-  // nothing found on the map (or this pack's biomes aren't kinds of places): a short drive to the freshest biome
-  const id=fresh[0], ang=Math.random()*Math.PI*2, km=3+Math.random()*9;
-  return {lat:here.lat+km/111*Math.sin(ang), lon:here.lon+km/(111*Math.max(.2,Math.cos(here.lat*Math.PI/180)))*Math.cos(ang),
-    label:biomeDisplayName(id)||'somewhere new', biome:id, boat:TRAVEL_BOAT.has(id)||TRAVEL_BOAT.has(currentLocId)};
+  // nothing found on the map (or this pack's biomes aren't kinds of places): a drive to the freshest biome
+  const id=fresh[0], ang=Math.random()*Math.PI*2, km=range==='road'?50+Math.random()*90:range==='area'?1+Math.random()*4:3+Math.random()*9;
+  return {lat:Math.max(-84,Math.min(84,here.lat+km/111*Math.sin(ang))), lon:here.lon+km/(111*Math.max(.2,Math.cos(here.lat*Math.PI/180)))*Math.cos(ang),
+    label:biomeDisplayName(id)||'somewhere new', biome:id, boat:TRAVEL_BOAT.has(id)};
 }
 // Named places of one kind inside a box around here (Nominatim allows about one request a second; this waits its turn)
 async function travelNominatim([words,kinds],here,r){
@@ -8062,14 +8843,16 @@ async function travelOverpass(filters,here,r){
 // and only somewhere the channel you're on has something to play
 async function travelFindCountry(){
   const here=travelHere(); if(!here) return null;
+  const range=travelRange();
+  if(range==='area'||range==='road') return travelFindNearby(here,range);
   const recent=travelSeen.countries;
   const tried=new Set([localPoint?.place?.cc||'']);
   for(let attempt=0;attempt<6;attempt++){
     const pool=TRAVEL_CITIES.filter(c=>!tried.has(c.cc)).map(c=>({...c,d:Math.min(...c.cities.map(x=>dist(here.lat,here.lon,x.lat,x.lon)))}));
     if(!pool.length) return null;
     let pick=null;
-    if(Math.random()<.25){ // somewhere far away it hasn't been for a while
-      const far=pool.filter(c=>c.d>3000000&&!recent.slice(-15).includes(c.cc));
+    if(range==='world'||Math.random()<.25){ // somewhere far away it hasn't been for a while
+      const far=pool.filter(c=>c.d>2500000&&!recent.slice(-15).includes(c.cc));
       pick=far[Math.floor(Math.random()*far.length)]||null;
     }
     if(!pick){
@@ -8084,6 +8867,24 @@ async function travelFindCountry(){
   }
   return null;
 }
+// Local Listening, staying close: towns around here, or cities a drive away (any country)
+async function travelFindNearby(here,range){
+  const area=range==='area', been=travelStops.slice(-10), fresh=x=>!been.some(s=>dist(s.lat,s.lon,x.lat,x.lon)<(area?1500:15000));
+  let list=area?[]:TRAVEL_CITIES.flatMap(c=>c.cities.map(x=>({...x,d:dist(here.lat,here.lon,x.lat,x.lon)}))).filter(x=>x.d>30000&&x.d<RIDE_FAR&&fresh(x));
+  for(const r of area?[25000,60000]:[130000,200000]){
+    if(list.length>=3) break;
+    const found=await travelNominatim([['town','city','village'],/^(place\/(city|town|village)|city|town|village)$/],here,r);
+    if(!travelOn) return null;
+    list=list.concat((found||[]).filter(x=>x.d>(area?3000:40000)&&x.d<RIDE_FAR&&fresh(x)));
+  }
+  list.sort(()=>Math.random()-.5);
+  for(const x of list.slice(0,3)){
+    const place=await localGeocode(x.lat,x.lon);
+    if(!travelOn) return null;
+    if(place?.cc&&await travelHasMusic(x,place.cc)) return {lat:x.lat,lon:x.lon,city:x.name,label:x.name+', '+(place.country||place.cc.toUpperCase()),cc:place.cc};
+  }
+  return null;
+}
 async function travelHasMusic(city,cc){
   try{
     if(localChannel==='radio'){ const s=await fetchStationsNear(city.lat,city.lon); return !!s?.length; }
@@ -8092,47 +8893,72 @@ async function travelHasMusic(city,cc){
   }catch(e){ return false; }
 }
 // Local Listening: the song ended (or was skipped) while the plane is on its way. Land, and play the new place.
+function mapViewGaps(){ // on a narrow screen the floating player and place cover the bottom and top of the full map
+  if(fullKind!=='map') return {top:0,bottom:0};
+  if(matchMedia('(max-height:500px) and (orientation:landscape)').matches) return {top:56,bottom:0}; // the map has its own side there: only the search is over it
+  if(innerWidth>1000) return {top:0,bottom:0};
+  const h=leafletMap.getSize().y, player=document.querySelector('#geovibes-app .hero-player').getBoundingClientRect();
+  const place=document.querySelector(appMode==='local'?'#localRow':'#geovibes-app .hero-biome-row').getBoundingClientRect();
+  const top=Math.max(0,place.bottom), bottom=Math.max(0,h-player.top);
+  return h-top-bottom>80?{top,bottom}:{top:0,bottom:0};
+}
+function travelFocus(at){ // center the map on where you are now
+  if(!leafletMap||!at||!mapShown()||!leafletMap.getContainer().clientWidth) return;
+  leafletMap.stop();
+  let lon=at.lon; const c=leafletMap.getCenter(), turns=Math.round((c.lng-lon)/360);
+  if(turns) leafletMap.setView([c.lat,c.lng-turns*360],leafletMap.getZoom(),{animate:false}); // landed past the date line: same view, on the main copy of the map
+  const z=appMode!=='local'?13:rideKind()==='plane'?6:11, gap=mapViewGaps();
+  const to=leafletMap.unproject(leafletMap.project([at.lat,lon],z).add([0,(gap.bottom-gap.top)/2]),z); // the middle of the part you can see
+  if(calm()) leafletMap.setView(to,z,{animate:false}); else leafletMap.flyTo(to,z,{duration:1.8});
+}
 function travelLandIfReady(){
   const t=travelTrip;
   if(!travelOn||!t||t.state!=='moving'||t.mode!=='local'||appMode!=='local') return false;
-  travelArriveSound(t);
+  travelArriveSound(t); travelClearSky(t); travelStamp(t.dest); passportAdd(t.dest); passportLand(t.dest); rideParked=t.vehicle; rideWet=null;
+  // Popular is one chart for the whole country: carry on down it instead of starting it again
+  const carryOn=localChannel==='popular'&&t.dest.cc===localPoint?.place?.cc&&chanItems.length>1;
   travelTrip=null; travelCount=0; travelRadioSec=0;
   if(travelLine&&leafletMap) leafletMap.removeLayer(travelLine);
   travelLine=null;
   travelStops.push({lat:t.dest.lat,lon:t.dest.lon,label:t.dest.label,city:t.dest.city,cc:t.dest.cc}); if(travelStops.length>30) travelStops.shift();
   travelSeen.countries=travelSeen.countries.filter(c=>c!==t.dest.cc).concat(t.dest.cc).slice(-20);
-  setListenPoint(t.dest.lat,t.dest.lon,'pin',{force:true,switchNow:true,prev:localPoint?{...localPoint}:null,city:t.dest.city});
-  travelStatus(); renderTravel();
+  listenShownAt=+t.dest.lat.toFixed(5)+','+(+t.dest.lon.toFixed(5)); // travelFocus glides there, so the pin needn't snap the map to itself
+  setListenPoint(t.dest.lat,t.dest.lon,'pin',carryOn?{city:t.dest.city}:{force:true,switchNow:true,prev:localPoint?{...localPoint}:null,city:t.dest.city});
+  travelStatus(); renderTravel(); travelFocus(t.dest);
+  if(carryOn) chanStep(1);
   return true;
 }
 // Biome Beats: nextTrack is switching to the trip's biome
 function travelArrived(bid){
   const t=travelTrip;
   if(!t||t.mode==='local'||t.dest?.biome!==bid) return;
-  travelArriveSound(t);
+  travelArriveSound(t); travelClearSky(t); rideParked=t.vehicle==='car'&&t.dest.boat?'boat':t.vehicle; rideWet=null;
   travelTrip=null; travelCount=0;
   if(travelLine&&leafletMap) leafletMap.removeLayer(travelLine);
   travelLine=null;
   travelPos={lat:t.dest.lat,lon:t.dest.lon};
-  travelStops.push({lat:t.dest.lat,lon:t.dest.lon,label:t.dest.label,biome:bid,boat:t.dest.boat}); if(travelStops.length>30) travelStops.shift();
+  travelStops.push({lat:t.dest.lat,lon:t.dest.lon,label:t.dest.label,near:t.dest.near||'',biome:bid,boat:t.vehicle==='boat'||TRAVEL_BOAT.has(bid)}); if(travelStops.length>30) travelStops.shift();
   travelSeen.biomes=travelSeen.biomes.filter(b=>b!==bid).concat(bid);
-  travelStatus(); renderTravel();
+  travelStatus(); renderTravel(); travelFocus(t.dest);
 }
 function travelTick(){
   const now=Date.now(), dt=Math.min(2,(now-travelTickAt)/1000); travelTickAt=now;
+  if(now-rideLookAt>1500){ rideLookAt=now; rideLook(); passerTick(now); }
+  if(rideHop&&rideTrip()===rideHop){ if(rideFrac(rideHop)>=1) rideLanded(); else if(rideHop.vehicle!=='plane'&&travelMarker&&!mapZooming){ travelSurface(rideHop); rideTrail(rideHop,.3); } }
   if(!travelOn&&!travelTrip) return;
-  // Radio: about 3 minutes of listening per stop
+  // Radio: minutes of listening per stop
   if(travelOn&&appMode==='local'&&localChannel==='radio'&&localPlaying&&!travelTrip){
-    const before=Math.ceil((180-travelRadioSec)/60);
+    const stay=travelSongs()*60, before=Math.ceil((stay-travelRadioSec)/60);
     travelRadioSec+=dt;
-    if(travelRadioSec>=180) travelDepart(); else if(Math.ceil((180-travelRadioSec)/60)!==before) travelStatus();
+    if(travelRadioSec>=stay) travelDepart(); else if(Math.ceil((stay-travelRadioSec)/60)!==before) travelStatus();
   }
   const t=travelTrip;
   if(t?.state==='moving'){
     const f=Math.min(1,(now-t.start)/t.dur);
     renderTravel(f);
     if(f>=1) travelArriveSound(t);
-    else if(t.mode!=='local'&&now-(t.puffAt||0)>1200&&travelMarker){ t.puffAt=now; vehiclePuff(travelMarker.getLatLng(),travelDir,3); }
+    else if(t.vehicle!=='plane'&&travelMarker&&!mapZooming) travelSurface(t);
+    if(f<1) rideTrail(t,.25);
     if(f>=1&&t.landOnArrive&&t.mode===appMode) travelLandNow(t); // Radio, or Skip: land on arrival
   }
 }
@@ -8141,46 +8967,54 @@ function travelStatus(msg){
   if(!text&&(travelOn||travelTrip)){
     const t=travelTrip;
     if(t?.state==='finding') text=appMode==='local'?'Scanning for the next place…':'Looking for somewhere new…';
-    else if(t?.state==='moving') text=(appMode==='local'?'Flying to ':t.dest.boat?'Sailing to ':'Driving to ')+t.dest.label+(appMode==='local'&&localChannel==='radio'?'':' · after this song');
-    else if(appMode==='local'&&localChannel==='radio') text='Next stop in about '+Math.max(1,Math.ceil((180-travelRadioSec)/60))+' min';
-    else text='Song '+Math.min(3,Math.max(1,travelCount))+' of 3 here, then on to somewhere new';
+    else if(t?.state==='moving') text=({plane:'Flying to ',boat:'Sailing to '}[travelKind(t)]||'Driving to ')+t.dest.label+(appMode==='local'&&localChannel==='radio'?'':' · after this song');
+    else if(appMode==='local'&&localChannel==='radio') text='Next stop in about '+Math.max(1,Math.ceil((travelSongs()*60-travelRadioSec)/60))+' min';
+    else text='Song '+Math.min(travelSongs(),Math.max(1,travelCount))+' of '+travelSongs()+' here, then onward';
   } else if(!text&&travelStops.length) text='Holding here. Tap Go to carry on.';
   document.querySelectorAll('.travel-status').forEach(el=>{ el.textContent=text; });
 }
 function renderTravel(f){
-  document.querySelectorAll('.travel-btn').forEach(b=>{ b.classList.toggle('on',travelOn); b.setAttribute('aria-expanded',travelPanelOpen?'true':'false');
-    b.title=travelPanelOpen?'Hide the Traverse controls':'Travel somewhere new every few songs'; });
+  document.querySelectorAll('.travel-btn').forEach(b=>{ b.classList.toggle('on',travelPanelOpen); b.setAttribute('aria-pressed',travelPanelOpen); b.title=travelPanelOpen?'Stop traveling':'Travel somewhere new every few songs'; });
+  const hero=document.getElementById('heroTravelBtn');
+  hero.classList.toggle('on',travelPanelOpen); hero.setAttribute('aria-pressed',travelPanelOpen);
+  document.getElementById('heroTravelLabel').textContent=travelPanelOpen?'TRAVERSING':'TRAVERSE';
+  document.getElementById('heroTravelSub').textContent=travelPanelOpen?'TAP TO STOP':'TAKE A TRIP';
+  if(travelPanelOpen) renderTravelSettings();
   document.querySelectorAll('.travel-panel').forEach(p=>{ p.hidden=!travelPanelOpen; });
   document.querySelectorAll('.travel-back').forEach(b=>{ b.disabled=!(travelTrip||travelStops.length>=2); });
   document.querySelectorAll('.travel-hold').forEach(b=>{ b.setAttribute('aria-pressed',travelOn?'false':'true');
     b.title=travelOn?'Stay at this place':'Carry on traveling';
     b.querySelector('span').textContent=travelOn?'Hold':'Go';
     b.querySelector('svg').innerHTML=travelOn?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':'<polygon points="6 4 20 12 6 20 6 4"/>'; });
+  drawTravel(f);
+}
+function drawTravel(f){ // the vehicle on the map
   if(!leafletMap||typeof L==='undefined') return;
-  const last=travelStops[travelStops.length-1];
-  const kind=!travelStops.length&&!travelOn?'':appMode==='local'?'plane':(travelTrip?.dest?.boat||(!travelTrip&&last?.boat))?'boat':'car';
-  if(!kind||(appMode==='local'&&!localPoint)){ if(travelMarker){ leafletMap.removeLayer(travelMarker); travelMarker=null; travelMarkerKind=''; } return; }
-  const t=travelTrip?.state==='moving'?travelTrip:null;
-  const frac=t?(f??Math.min(1,(Date.now()-t.start)/t.dur)):0;
-  const at=t?{lat:t.from.lat+(t.to.lat-t.from.lat)*frac, lon:t.from.lon+(t.to.lon-t.from.lon)*frac}:travelHere();
-  if(!at) return;
-  const moving=!!t&&frac<1, look=kind+(moving?' moving':' parked');
-  if(moving&&kind!=='plane') travelDir=mapDir([t.from.lat,t.from.lon],[t.to.lat,t.to.lon]);
-  if(!travelMarker||travelMarkerKind!==look){
-    if(travelMarker) leafletMap.removeLayer(travelMarker);
-    travelMarker=L.marker([at.lat,at.lon],{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:travelIconHtml(kind,moving)}),interactive:false,keyboard:false,zIndexOffset:2500}).addTo(leafletMap);
-    travelMarkerKind=look;
-  } else travelMarker.setLatLng([at.lat,at.lon]);
-  // point the vehicle the way it's going
-  const el=travelMarker.getElement()?.querySelector('.mm-vehicle');
-  if(el&&kind!=='plane') el.dataset.dir=kind==='boat'&&!/[ew]/.test(travelDir)?'e':travelDir;
-  if(el&&moving&&kind==='plane'){
-    const a=leafletMap.latLngToLayerPoint([t.from.lat,t.from.lon]), b=leafletMap.latLngToLayerPoint([t.to.lat,t.to.lon]);
-    el.style.transform='rotate('+(Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+90).toFixed(1)+'deg)';
+  const local=appMode==='local', gone=()=>{ if(travelMarker){ travelMarker.remove(); travelMarker=null; travelMarkerKind=''; } };
+  if(userMarker||(local&&!localPoint)) return gone(); // live location drives its own
+  if(!local&&!travelPos) travelPos=travelHere();
+  const t=rideTrip(), frac=t?(t===travelTrip&&f!==undefined?f:rideFrac(t)):0, at=t?travelAt(t,frac):travelHere(); if(!at) return gone();
+  const kind=rideKind(), moving=!!t&&frac<1, look=local&&kind==='plane'?'plane':(local?'toy ':'pixel ')+kind; // 'plane' is drawn by planeLoop
+  if(t&&look!=='plane'){ // point the vehicle the way it's going
+    if(t.curve) travelDir=dir8(flightHeading(t,frac));
+    else { const a=[t.from.lat,t.from.lon], b=[t.to.lat,t.to.lon]; travelDir=mapDir(a,b); rideHdg=turnTo(rideHdg,mapHeading(a,b)); }
   }
+  const dir=kind==='plane'?travelDir:/^[ewns]$/.test(travelDir)?travelDir:/e/.test(travelDir)?'e':'w';
+  if(!travelMarker||travelMarkerKind!==look){
+    const swap=!!travelMarker, was=kindOf(travelMarkerKind); if(swap) vehicleSwap(travelMarker,was,kind); gone();
+    travelMarker=L.marker([at.lat,at.lon],{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:travelIconHtml(kind,moving,dir,swap,was)}),interactive:false,keyboard:false,zIndexOffset:2500}).addTo(leafletMap);
+    travelMarkerKind=look;
+  } else if(look!=='plane'&&!mapZooming) travelMarker.setLatLng([at.lat,at.lon]);
+  if(look==='plane'){ drawPlane(); if(!planeRaf) planeRaf=requestAnimationFrame(planeLoop); return; }
+  const el=travelMarker.getElement()?.querySelector('.mm-travel'); if(!el) return;
+  el.classList.toggle('mm-driving',moving); el.classList.toggle('mm-beside',local&&!moving);
+  el.style.setProperty('--hdg',rideHdg.toFixed(1)+'deg');
+  const v=el.querySelector('.mm-vehicle'); if(v) v.dataset.dir=sideways(kind,dir);
 }
 // A pixel-art car and boat for Biome Beats (one rect per grid square); a plane for the radio
 const TRAVEL_PIX={
+  jet:['...................','.........K.........','........KWK........','.......KWWWK.......','.......KBBBK.......','.......KBBBK.......','.......KWWWK.......','.....KKRWWWRKK.....','....KRRRWWWRRRK....','..KKRRRRWWWRRRRKK..','.KYYRRRRWWWRRRRYYK.','KYYYRRRRWWWRRRRYYYK','.KKKKKKKWWWKKKKKKK.','.......KWWWK.......','......KRWWWRK......','.....KRRWWWRRK.....','.....KRRRWRRRK.....','......KKKKKKK......','...................'],
+  jetDiag:['...................','...................','...................','............KKK....','..KKKK.....KWWWK...','.KYYYRKKK.KWBWWK...','.KYYRRRRRKWWBBWK...','..KKRRRRRWWWWWK....','....KRRRWWWWWK.....','.....KKWWWWWK......','..KK.KWWWWWRRK.....','.KRRKWWWWWRRRK.....','.KRRWWWWWKRRRK.....','..KRWWWWKKRRRRK....','...KWWWK..KRRYK....','....KRRRK..KYYK....','.....KRRK..KYYK....','......KK....KK.....','...................'],
   car:['.....KKKKKK.....','....KRRKWWWK....','...KRRRKWWWWK...','.KKRRRRRKRRRRKK.','KRRRRRRRRRRRRRYK','KRRRRRRRRRRRRRRK','KKKGGGKKKKGGGKKK','...GLG....GLG...','....G......G....'],
   carUp:['...KKKKKK...','..KRRRRRRK..','..KRWWWWRK..','..KRWWWWRK..','.KRRRRRRRRK.','KRRRRRRRRRRK','KTTRRRRRRTTK','KRRRLLLLRRRK','KKKKKKKKKKKK','.GGK....KGG.','.GG......GG.'],
   carDown:['...KKKKKK...','..KRRRRRRK..','..KWWWWWWK..','.KRWWWWWWRK.','.KRRRRRRRRK.','KRRRRRRRRRRK','KYYRKKKKRYYK','KYYRRRRRRYYK','KKKKLLLLKKKK','.GGK....KGG.','.GG......GG.'],
@@ -8194,16 +9028,82 @@ function travelPixelSvg(rows,px,ink){
   rows.forEach((row,y)=>[...row].forEach((c,x)=>{ if(ink[c]) r+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02" fill="'+ink[c]+'"/>'; }));
   return '<svg viewBox="0 0 '+rows[0].length+' '+rows.length+'" width="'+(rows[0].length*px)+'" height="'+(rows.length*px)+'" shape-rendering="crispEdges" aria-hidden="true">'+r+'</svg>';
 }
-function vehicleHtml(kind,dir,px,ink){
+function vehicleHtml(kind,dir,px,ink){ // pixel art in Biome Beats, a tin toy in Local Listening
+  if(appMode==='local') return toyHtml(kind,ink===TRAVEL_YELLOW?'#f2b705':'#c8381c');
   const v=(cls,rows)=>'<span class="'+cls+'">'+travelPixelSvg(rows,px,ink)+'</span>';
-  return '<div class="mm-vehicle mm-'+kind+'" data-dir="'+dir+'">'+v('v-side',TRAVEL_PIX[kind])+(kind==='car'?v('v-up',TRAVEL_PIX.carUp)+v('v-down',TRAVEL_PIX.carDown):'')+'</div>';
+  if(kind==='plane') return '<div class="mm-vehicle mm-jet" data-dir="'+dir+'">'+v('v-up',TRAVEL_PIX.jet)+v('v-diag',TRAVEL_PIX.jetDiag)+'</div>';
+  return '<div class="mm-vehicle mm-'+kind+'" data-dir="'+sideways(kind,dir)+'">'+v('v-side',TRAVEL_PIX[kind])+(kind==='car'?v('v-up',TRAVEL_PIX.carUp)+v('v-down',TRAVEL_PIX.carDown):'')+'</div>';
 }
-function travelIconHtml(kind,moving){
-  if(kind==='plane'){
-    const plane='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 1.5c.9 0 1.5 1 1.5 2.2v5.4l8 4.6v2.3l-8-2.5v4.8l2.4 1.9v1.7L12 21l-3.9 1.1v-1.7l2.4-1.9v-4.8l-8 2.5v-2.3l8-4.6V3.7c0-1.2.6-2.2 1.5-2.2z" fill="#c8381c" stroke="#f5e9bd" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-    return '<div class="mm-travel'+(moving?'':' mm-orbit')+'"><div class="mm-vehicle mm-plane">'+plane+'</div></div>';
+// A 1950s two-tone car with tail fins, and a runabout, both seen from above, nose up, in the plane's cream and color.
+// Each is built in layers (sides, body, what stands on top), so it has depth when it rocks, like a tin toy.
+const TOY_SHAPE={
+  car:'M24 4c5.200 0 8.200.9 9.300 2.800 1 1.700 1.300 4.900 1.300 9.200v14l1.700 13.500-4.300-1.700q-8 1.800-16 0l-4.300 1.700L13.400 30V16c0-4.300.3-7.500 1.300-9.200C15.800 4.900 18.800 4 24 4z',
+  boat:'M24 2c6.800 5.800 10 13.500 10 21.500v16.700c0 1.900-1.100 2.900-3 2.900H17c-1.900 0-3-1-3-2.900V23.500C14 15.500 17.200 7.800 24 2z'
+};
+function toyParts(kind,paint){
+  const ink='stroke="#14231f" stroke-width="1.500" stroke-linejoin="round"', thin='stroke="#14231f" stroke-width=".9" stroke-linejoin="round"', dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="1.600" fill="#fff6c2" '+thin+'/>';
+  const side='<path d="'+TOY_SHAPE[kind]+'" fill="'+(paint==='#f2b705'?'#a87c00':paint==='#27456b'?'#14263d':'#8c2411')+'" '+ink+'/>';
+  return kind==='boat'
+    ?[side,
+      '<path d="'+TOY_SHAPE.boat+'" fill="#f7edcf" '+ink+'/><path d="M24 3.200c3.300 3 5.700 6.500 7.300 10.300H16.700C18.300 9.700 20.700 6.200 24 3.200zM14.800 36.500h18.400v3.700c0 1.500-.8 2.200-2.200 2.200H17c-1.400 0-2.200-.7-2.200-2.200z" fill="'+paint+'"/>'
+        +'<path d="M17.300 22.500h13.400V36H17.300z" fill="#b9783f" '+thin+'/><path d="M20.600 23v12.500M24 23v12.500M27.400 23v12.500" stroke="#7d4a20" stroke-width=".8"/>',
+      '<path d="M16.200 20.500q7.800-5.200 15.600 0l-1.200 3.600q-6.600-3.400-13.200 0z" fill="#27456b" '+thin+'/><rect x="18.700" y="26" width="10.600" height="3.200" rx="1.400" fill="'+paint+'" '+thin+'/><rect x="18.700" y="31.200" width="10.600" height="3.200" rx="1.400" fill="'+paint+'" '+thin+'/>']
+    :['<path d="M11 10h4v7.500h-4zM33 10h4v7.500h-4zM11 29h4v7.500h-4zM33 29h4v7.500h-4z" fill="#14231f"/>'+side,
+      '<path d="'+TOY_SHAPE.car+'" fill="#f7edcf" '+ink+'/><path d="M24 4.800c4.400 0 7.200.6 8.300 2.200.4.600.7 1.500.9 2.500H14.800c.2-1 .5-1.900.9-2.500 1.100-1.600 3.900-2.200 8.300-2.200zM14.200 16.500h2.300V40l-3.600 1.800 1.300-11.800zM33.800 16.500h-2.300V40l3.600 1.800-1.300-11.800z" fill="'+paint+'"/>'
+        +'<path d="M24 10v5M19.500 38h9" stroke="#14231f" stroke-width="1" stroke-linecap="round"/>'+dot(17.2,6.6)+dot(30.8,6.6),
+      '<path d="M16.500 18q7.500-3.600 15 0l-1.500 4.200H18zM18 31.500h12l1.500 3.700q-7.500 2-15 0z" fill="#27456b" '+thin+'/><path d="M17.600 21.600q6.400-1.400 12.800 0v10.300q-6.400 1.400-12.800 0z" fill="'+paint+'" '+thin+'/><path d="M20.800 21.800v9.800M27.200 21.800v9.800" stroke="#f7edcf" stroke-width="1.300"/>'];
+}
+const toyLayer=(art,w,cls)=>'<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 48 48" width="'+w+'" height="'+w+'" aria-hidden="true">'+art+'</svg>';
+const toySvg=(kind,paint,size)=>toyLayer(kind==='plane'?PLANE_ART:toyParts(kind,paint).slice(1).join(''),size||44); // flat, for the map key
+function toyHtml(kind,paint){
+  if(kind==='plane') return '<div class="mm-turn"><div class="mm-toy">'+toySvg(kind,paint)+'</div></div>';
+  const p=toyParts(kind,paint), turn=(cls,inner)=>'<div class="mm-turn"><div class="mm-toy mm-toy'+kind+'">'+(cls?'<div class="'+cls+'">'+inner+'</div>':inner)+'</div></div>';
+  const wake=kind==='boat'?'<div class="mm-turn"><div class="mm-toy mm-wake">'+toyLayer('<path d="M15 45q9 4 18 0M12 41q-3 3-5 6M36 41q3 3 5 6" fill="none" stroke="#fffdf4" stroke-width="2" stroke-linecap="round"/>',44)+'</div></div>':'';
+  return '<div class="mm-toyshade mm-shade-'+kind+'">'+turn('',toyLayer('<path d="'+TOY_SHAPE[kind]+'" fill="#14231f"/>',44))+'</div>'+wake
+    +turn('mm-rock',toyLayer(p[0],44,'l0')+toyLayer(p[0],44,'l1')+toyLayer(p[1],44,'l2')+toyLayer(p[2],44,'l3'));
+}
+// A 1950s propeller airliner seen from above, nose up: cream and red, a tin toy rather than pixel art
+const PLANE_SHAPE='M24 3c2.6 0 3.6 3.2 3.6 6v8.6l3.2.7V14h4v5.3L45 22c1.2.4 1.8 1.2 1.8 2.3v1.4L27.6 28v3c0 2.4-.4 5-1.1 7.5l7 2.4V43L24 42.6 14.500 43v-2.100l7-2.400c-.7-2.500-1.100-5.100-1.100-7.500v-3L1.200 25.700v-1.400c0-1.100.6-1.900 1.800-2.300l10.200-2.700V14h4v4.300l3.200-.7V9c0-2.800 1-6 3.600-6z';
+const PLANE_ART='<path d="'+PLANE_SHAPE+'" fill="#f7edcf" stroke="#14231f" stroke-width="1.5" stroke-linejoin="round"/>'
+  +'<path d="M39.500 20.600 45 22c1.200.4 1.800 1.200 1.800 2.300v1.400l-7.300.9zM8.500 20.600 3 22c-1.200.4-1.800 1.200-1.800 2.300v1.400l7.300.9zM24 39l9.500 1.900V43L24 42.600 14.500 43v-2.100zM24 3c1.700 0 2.700 1.400 3.200 3.200h-6.400C21.300 4.400 22.300 3 24 3z" fill="#c8381c"/>'
+  +'<path d="M30.800 14h4v7.500h-4zM13.200 14h4v7.500h-4z" fill="#c8381c" stroke="#14231f" stroke-width="1"/>'
+  +'<path d="M21.300 10.400c.8-1.400 4.600-1.400 5.400 0l-.5 1.900h-4.400z" fill="#27456b"/>'
+  +[16,19.5,23,26.5,30].map(y=>'<circle cx="22.200" cy="'+y+'" r=".85" fill="#27456b"/><circle cx="25.800" cy="'+y+'" r=".85" fill="#27456b"/>').join('')
+  +[15.2,32.8].map(x=>'<rect class="mm-prop" x="'+(x-4.5)+'" y="12" width="9" height="1.600" rx=".8" fill="#14231f"/>').join('');
+// Seen in a roll: its underside, and its side (nose up, tail fin to the left), which stands upright through the flat drawing
+const PLANE_BELLY='<path d="'+PLANE_SHAPE+'" fill="#d9cda8" stroke="#14231f" stroke-width="1.5" stroke-linejoin="round"/>'
+  +'<path d="M39.5 20.6 45 22c1.2.4 1.8 1.2 1.8 2.3v1.4l-7.300.9zM8.5 20.6 3 22c-1.200.4-1.800 1.200-1.800 2.300v1.400l7.300.9z" fill="#c8381c"/><path d="M30.800 14h4v7.500h-4zM13.200 14h4v7.500h-4z" fill="#a52d16" stroke="#14231f" stroke-width="1"/>';
+const PLANE_SIDE='<path d="M24 3c2.600 0 3.600 3.200 3.600 6v22c0 4-1.200 8-2.600 12h-2.500L13.500 43v-3.500L20.700 32 20.400 9c0-2.800 1-6 3.600-6z" fill="#f7edcf" stroke="#14231f" stroke-width="1.500" stroke-linejoin="round"/>'
+  +'<path d="M20.800 32.500 14.200 39.700v2.600h6.300zM24 3.700c1.500 0 2.400 1.100 2.900 2.700h-5.800C21.600 4.800 22.500 3.700 24 3.700z" fill="#c8381c"/>'+[12,16,20,24,28].map(y=>'<circle cx="23" cy="'+y+'" r=".9" fill="#27456b"/>').join('');
+const planeSvg=(inner,cls)=>'<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'+inner+'</svg>';
+function cloudSvg(hdg){ // hdg: flown through, so there's a plane-shaped hole in it
+  const d='M20 48C6 48 4 33 15 30 13 17 29 11 36 19 42 6 64 7 66 21 80 17 90 31 82 40 80 46 75 48 70 48Z';
+  const hole=hdg===undefined?'':'<g transform="translate(46 30) rotate('+(+hdg).toFixed(1)+') scale(.68) translate(-24 -24)">', id='mmCloud'+(++cloudCount);
+  return '<svg viewBox="0 0 92 56" width="120" height="73" aria-hidden="true">'
+    +(hole?'<mask id="'+id+'"><rect width="92" height="56" fill="#fff"/>'+hole+'<path d="'+PLANE_SHAPE+'" fill="#000" stroke="#000" stroke-width="3"/></g></mask>':'')
+    +'<path d="'+d+'" fill="#fffdf4" stroke="#8fa39d" stroke-width="1.500"'+(hole?' mask="url(#'+id+')"':'')+'/></svg>';
+}
+let cloudCount=0;
+// One vehicle turns into another: the old one flips away while the new one flips in. Taking off it grows toward you,
+// landing it settles down. `was` and `kind` pick which; the classes carry it in CSS.
+const swapClass=(was,kind)=>was===kind?'':kind==='plane'?' mm-up':was==='plane'?' mm-down':'';
+const kindOf=look=>/plane$/.test(look)?'plane':/boat$/.test(look)?'boat':'car';
+function vehicleSwap(marker,was,kind){
+  const el=marker?.getElement()?.querySelector('.mm-travel'); if(!el||!leafletMap||calm()||document.hidden||!mapShown()||mapZooming) return;
+  const at=marker.getLatLng(), old=el.cloneNode(true); old.classList.remove('mm-up','mm-down');
+  old.className+=' mm-out'+swapClass(was,kind);
+  const m=L.marker(at,{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:old}),interactive:false,keyboard:false,zIndexOffset:2400}).addTo(leafletMap);
+  setTimeout(()=>m.remove(),300);
+  if(was===kind) return;
+  if(was!=='plane'&&kind!=='plane') mapFx(at,0,-4,'mm-boom',FX_PIX.splash,4,650);
+  else ['e','w','n'].forEach(dir=>vehiclePuff(at,dir,3));
+}
+function travelIconHtml(kind,moving,dir,swap,was){
+  if(kind==='plane'&&appMode==='local'){
+    const at=inner=>'<div class="mm-turn"><div class="mm-plane">'+inner+'</div></div>';
+    return '<div class="mm-travel mm-fly'+(swap?swapClass(was,kind):'')+'"><div class="mm-pop"'+(swap?'':' style="animation:none"')+'><div class="mm-shade">'+at(planeSvg('<path d="'+PLANE_SHAPE+'" fill="#14231f"/>'))+'</div>'+at('<div class="mm-loop"><div class="mm-bank">'+planeSvg(PLANE_SIDE,'mm-side')+planeSvg(PLANE_BELLY,'mm-belly')+planeSvg(PLANE_ART)+'</div></div>')+'</div></div>';
   }
-  return '<div class="mm-travel'+(moving?' mm-driving':'')+'">'+vehicleHtml(kind,'e',3)+'</div>';
+  return '<div class="mm-travel'+(moving?' mm-driving':appMode==='local'?' mm-beside':'')+(swap?swapClass(was,kind):'')+'" style="--hdg:'+rideHdg.toFixed(1)+'deg"><div class="mm-pop"'+(swap?'':' style="animation:none"')+'>'+vehicleHtml(kind,dir,kind==='plane'?2:3)+'</div></div>';
 }
 function renderLocalHeader(){
   tuneWorldDial();
@@ -8288,7 +9188,7 @@ async function loadLocalChannel(opts){
     }
     localStations=stationsWithoutDisliked(stations); localIdx=-1; buildRadOrder();
     renderLocalList();
-    playStation(radOrder[0]??0);
+    playStation(radOrder[0]??0,4);
     return;
   }
   // Keep the selected station (playing or still buffering) when the list refreshes
@@ -8302,7 +9202,7 @@ async function loadLocalChannel(opts){
   renderLocalList();
   if(!localPlaying){ setLocalNowPlaying(localStations.length+' stations near '+(placeLabel(pl)||'the pin'),'Tap play or pick a station'); setPlayerBusy(false); }
   applyPendingShare();
-  if(opts?.autoplay && !localPlaying) playStation(radOrder[0]??0);
+  if(opts?.autoplay && !localPlaying) playStation(radOrder[0]??0,4);
 }
 function renderLocalList(){
   const list=document.getElementById('localList'); if(!list) return;
@@ -8377,25 +9277,33 @@ function cleanStations(rows,lat,lon){
 function ensureRadioAudio(){
   if(radioAudio) return radioAudio;
   radioAudio=new Audio(); radioAudio.preload='none';
-  radioAudio.addEventListener('playing',()=>{ playedOk(); localPlaying=true; setPlayIcon(true); document.getElementById('playingBars').style.display='flex'; updateLocalSub(); renderLocalList(); });
+  radioAudio.addEventListener('playing',()=>{ radioTries=0; clearTimeout(radioSlow); playedOk(); localPlaying=true; setPlayIcon(true); document.getElementById('playingBars').style.display='flex'; updateLocalSub(); renderLocalList(); });
   radioAudio.addEventListener('waiting',()=>{ updateLocalSub('Buffering…'); setPlayerBusy(true); });
   radioAudio.addEventListener('pause',()=>{ localPlaying=false; setPlayIcon(false); setPlayerBusy(false); document.getElementById('playingBars').style.display='none'; renderLocalList(); });
   radioAudio.addEventListener('error',()=>{
-    if(!radioAudio.getAttribute('src')) return;
+    if(!radioAudio.getAttribute('src')||radioNext()) return;
     localPlaying=false; setPlayIcon(false); setPlayerBusy(false); document.getElementById('playingBars').style.display='none';
     updateLocalSub('This station isn’t working right now. Try the next one.');
     renderLocalList();
   });
   return radioAudio;
 }
-function playStation(i){
+// tries: the app picked this station, so if it's off the air it may try that many others. One you picked yourself just says so.
+let radioTries=0, radioSlow=null;
+function radioNext(){
+  if(radioTries<1||localChannel!=='radio'||appMode!=='local'||localStations.length<2) return false;
+  radOrderPos=(radOrderPos+1)%radOrder.length; playStation(radOrder[radOrderPos],Math.min(radioTries,localStations.length-1)-1); return true;
+}
+function playStation(i,tries){
   const st=localStations[i]; if(!st) return;
+  radioTries=tries||0; clearTimeout(radioSlow);
   stopChanPlayback(); dismissStickyToast();
   localIdx=i;
   const at=radOrder.indexOf(i); if(at>=0) radOrderPos=at; // keep the play order in step with taps
   const a=ensureRadioAudio();
   a.src=st.url;
-  a.play().catch(()=>{ updateLocalSub('Tap play to start'); setPlayerBusy(false); });
+  a.play().catch(e=>{ if(a.getAttribute('src')!==st.url||e?.name!=='NotAllowedError') return; updateLocalSub('Tap play to start'); setPlayerBusy(false); }); // (a broken stream: see 'error')
+  if(radioTries) radioSlow=setTimeout(()=>{ if(a.getAttribute('src')===st.url&&!localPlaying&&!a.paused) radioNext(); },12000);
   setLocalNowPlaying(st.name,'Local Radio · '+(placeLabel(localPoint?.place)||'near the pin'));
   setPlayerBusy(true); // until the stream starts
   const yb=document.getElementById('npYtBtn');
@@ -8472,6 +9380,29 @@ function cleanSavedArtist(a){
     lat:Number.isFinite(a.lat)&&Math.abs(a.lat)<=90?+(+a.lat).toFixed(4):undefined,
     lon:Number.isFinite(a.lon)&&Math.abs(a.lon)<=180?+(+a.lon).toFixed(4):undefined};
 }
+// ── Popular on MusicMap ── a save or share adds one to a shared, anonymous count on the server. Only what it was is
+// sent (a chart song's id, an artist's Wikidata id or a station's id): nothing about you, the place or the app.
+const countSavesOn=()=>gs('countSaves',navigator.globalPrivacyControl!==true)===true;
+const COUNT_IDS={song:/^\d{1,15}$/, artist:/^Q[1-9]\d{0,11}$/, station:RADIO_UUID};
+function countPopular(kind,id){
+  id=String(id||''); if(kind==='station') id=id.toLowerCase();
+  if(!countSavesOn()||!COUNT_IDS[kind]?.test(id)||!/^https?:\/\//.test(MM_CONFIG.restBase||'')) return;
+  fetch(MM_CONFIG.restBase+'popular/add',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,id})}).catch(()=>{});
+}
+async function getLoved(){
+  if(chanCache.loved&&Date.now()-chanCache.loved.at<15*60000) return chanCache.loved;
+  const none={at:Date.now(),songs:[],artists:[],stations:[]};
+  if(!MM_CONFIG.restBase) return none;
+  try{
+    const j=await Promise.race([mmApi('popular'),new Promise((_,no)=>setTimeout(no,5000))]); // extra, so never worth a long wait
+    const ok=l=>(Array.isArray(l)?l:[]).filter(plainObj);
+    const songs=ok(j.songs).filter(validSavedSong), artists=ok(j.artists).filter(a=>typeof a.name==='string'&&a.name);
+    const ids=(Array.isArray(j.stations)?j.stations:[]).filter(x=>RADIO_UUID.test(x)).slice(0,8);
+    let stations=[];
+    if(ids.length){ const rows=await radioGet('/json/stations/byuuid?uuids='+ids.join(',')); stations=cleanStations(rows||[],0,0).sort((a,b)=>ids.indexOf(a.uuid)-ids.indexOf(b.uuid)).slice(0,5); }
+    return chanCache.loved={at:Date.now(),songs,artists,stations};
+  }catch(e){ return chanCache.loved={...none,at:Date.now()-13*60000}; } // look again in a couple of minutes
+}
 const artistKey=a=>(a.wikidata||'n:'+String(a.name||'').toLowerCase());
 function getSaved(){
   const d=gs(SAVED_KEY,{})||{};
@@ -8500,6 +9431,7 @@ function toggleSongSaved(s){
   d.songs=had?d.songs.filter(x=>songKey(x)!==songKey(s)):[s,...d.songs].slice(0,300);
   putSaved(d);
   spotifyShowSnack(had?'Removed from Saved':'Saved: '+s.title+' — '+s.artist);
+  if(!had){ if(s.am) countPopular('song',s.am); else { const it=chanItems[chanIdx]; if(it?.kind==='artist'&&it.name===s.artist) countPopular('artist',it.wikidata); } }
   updateSaveStationBtn();
   if(document.getElementById('tab-saved')?.classList.contains('active')) renderSavedList();
 }
@@ -8511,6 +9443,7 @@ function toggleArtistSaved(it){
   d.artists=had?d.artists.filter(x=>artistKey(x)!==artistKey(a)):[a,...d.artists].slice(0,300);
   putSaved(d);
   spotifyShowSnack(had?'Removed from Saved':'Saved artist: '+a.name);
+  if(!had) countPopular('artist',a.wikidata);
   updateSaveStationBtn();
   if(isLocalMode()&&localChannel!=='radio') renderChanList();
   if(document.getElementById('tab-saved')?.classList.contains('active')) renderSavedList();
@@ -8616,6 +9549,7 @@ function toggleStationSaved(st){
        lat:localPoint?+localPoint.lat.toFixed(4):undefined, lon:localPoint?+localPoint.lon.toFixed(4):undefined},...d.stations];
   putSaved(d);
   spotifyShowSnack(had?'Removed from Saved':'Saved: '+st.name);
+  if(!had) countPopular('station',st.uuid);
   renderLocalList(); updateSaveStationBtn();
   if(document.getElementById('tab-saved')?.classList.contains('active')) renderSavedList();
 }
@@ -8770,7 +9704,7 @@ function renderSavedList(){
       b.onclick=()=>playSavedArtists(i);
       const geo=Number.isFinite(a.lat)&&Number.isFinite(a.lon);
       const about=artistAboutButton(a,()=>playSavedArtists(i));
-      row.append(b, ...(about?[about]:[]), ...savedArtistLinks(a), shareButton({ch:'made', a:a.name, lat:geo?a.lat:undefined, lon:geo?a.lon:undefined, where:a.where}, a.name), artistHeartButton(a));
+      row.append(b, ...(about?[about]:[]), ...savedArtistLinks(a), shareButton({ch:'made', a:a.name, lat:geo?a.lat:undefined, lon:geo?a.lon:undefined, where:a.where, q:a.wikidata}, a.name), artistHeartButton(a));
       arEl.appendChild(row);
     });
   }
@@ -8824,7 +9758,7 @@ function goToSavedSpot(sp){
   if(trackingActive) stopTracking();
   if(['popular','made','genres','radio'].includes(sp.channel)){ localChannel=sp.channel==='genres'?'popular':sp.channel; ss('localChannel',localChannel); }
   setPlayerBusy(true); // your input is being processed
-  setListenPoint(sp.lat,sp.lon,'pin',{force:true});
+  setListenPoint(sp.lat,sp.lon,'pin',{force:true,visit:true});
   if(sp.place&&localPoint){ localPoint.place=sp.place; ss('localPoint',localPoint); }
   renderLocalHeader(); updateSaveSpotBtn();
   switchTab('player');
@@ -8846,6 +9780,7 @@ const CREDITS=[
   {name:'Spotify', role:'Spotify playback, search and playlist import (Web Playback SDK, Web API)', url:'https://developer.spotify.com', icon:'https://open.spotify.com/favicon.ico'},
   {name:'SoundCloud', role:'SoundCloud tracks in custom packs (embedded player / Widget API)', url:'https://developers.soundcloud.com/docs/api/html5-widget', icon:'https://soundcloud.com/favicon.ico'},
   {name:'Radio Browser', role:'Community directory of radio stations near the pin', lic:'Public domain', url:'https://www.radio-browser.info', icon:'https://www.radio-browser.info/favicon.ico'},
+  {name:'Natural Earth', role:'Country outlines on the passport stamps', lic:'Public domain', url:'https://www.naturalearthdata.com', icon:'https://www.naturalearthdata.com/favicon.ico'},
   {name:'html2canvas', role:'Takes the optional screenshot in Report a problem', lic:'MIT', url:'https://html2canvas.hertzen.com'},
   {name:'Google Fonts', role:'Press Start 2P and DM Sans typefaces', lic:'OFL', url:'https://fonts.google.com', icon:'https://www.gstatic.com/images/icons/material/apps/fonts/1x/catalog/v5/favicon.svg'},
   {name:'Lucide', role:'Icon designs', lic:'ISC', url:'https://lucide.dev', icon:'https://lucide.dev/favicon.ico'},
@@ -8952,20 +9887,21 @@ function renderMapLegend(){
     const s2=document.createElement('span'); s2.className='legend-sub'; s2.textContent=sub;
     t.append(l,s2); d.append(swEl,t); el.appendChild(d);
   };
-  const YOU=isLocalMode()?'<span class="mm-user-marker"></span>':travelPixelSvg(TRAVEL_PIX.car,2,TRAVEL_YELLOW);
-  const youSub=trackingActive?'Your live location':'Appears while Listen to World is on';
+  const YOU=isLocalMode()?toySvg('car',trackingActive?'#f2b705':'#c8381c',26):travelPixelSvg(TRAVEL_PIX.car,2,trackingActive?TRAVEL_YELLOW:TRAVEL_INK);
+  const youName=trackingActive?'You':'Your ride';
+  const youSub=trackingActive?'Your live location':'A car, boat or plane, whichever suits the trip';
   if(isLocalMode()){
     hint.textContent='Tap the map to listen there (it switches right away) · Pinch or scroll to zoom';
     item('<span class="mm-listen-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>',
       'Listening pin', localPoint?('Listening near '+(placeLabel(localPoint.place)||'this spot')+'. Drag it or tap the map.'):'Tap the map to drop it');
-    item(YOU,'You',youSub);
+    item(YOU,youName,youSub);
     const sv=getSaved(); const onMap=[...sv.songs,...sv.stations,...sv.spots].filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon)).length;
     item('<span class="mm-saved-marker" style="width:24px;height:24px">'+SAVE_BTN_HTML+'</span>','Saved',
       onMap?'Your saved songs, stations and spots. Tap one to play it or go there; a number means several were saved at that place.':'Songs, stations and spots you save show here, where you saved them.');
     return;
   }
   hint.textContent='Tap the map to add a saved place (Home, Gym…) · Pinch or scroll to zoom';
-  item(YOU,'You',youSub);
+  item(YOU,youName,youSub);
   const places=getAllCustomLocs().filter(l=>l.lat&&l.lon);
   if(!places.length) item('<span style="font-size:18px">📍</span>','No saved places yet','Tap the map to add one; each gets its own music and a dashed circle showing its range');
   places.forEach(loc=>{
@@ -9166,6 +10102,7 @@ function toggleChanShuffle(){
   if(on){ playChanItem(chanOrder[0]); return; }
   if(chanIdx>=0) chanOrderPos=Math.max(0,chanOrder.indexOf(chanIdx));
 }
+let chanFirst=''; // the song a passing plane was about: it plays first when its chart opens
 let chanWantVia=null; // the service the visitor chose for this channel (one missing song may still come from YouTube) // newest play wins; 'ended' only counts for a song that really started
 const chanCache={};
 const YT_ID=/^[A-Za-z0-9_-]{11}$/;
@@ -9244,11 +10181,13 @@ async function loadSongChannel(opts){
       }
       title.textContent='POPULAR IN '+(pl.country||cc).toUpperCase();
       renderLocalLoading('Loading the chart for <b>'+esc(pl.country||cc.toUpperCase())+'</b>…');
-      const d=await getChart(cc);
+      if(travelOn&&chanGenre===CHART_LOVED) chanGenre=CHART_TOP; // a trip plays what's popular at each stop
+      const [d,loved]=await Promise.all([getChart(cc),getLoved()]);
       if(token!==localLoadToken) return;
       // one tab: the country's top songs first, then the same chart split into genre mixes
-      const mixes=[{genre:CHART_TOP, list:d.songs}, ...genreMixes(d.songs)];
-      chanData={...d, mixes};
+      const lovedList=[...loved.songs.map((x,i)=>({kind:'song',...x,rank:i+1})), ...loved.artists.map(x=>({kind:'artist',...x}))];
+      const mixes=[{genre:CHART_TOP, list:d.songs}, ...(lovedList.length?[{genre:CHART_LOVED, list:lovedList}]:[]), ...genreMixes(d.songs)];
+      chanData={...d, mixes, stations:loved.stations};
       const open=mixes.find(m=>m.genre===chanGenre);
       if(open){ chanOverview=false; title.textContent=mixTitle(open).toUpperCase(); setChanList(open.list.map(x=>({kind:'song',...x})), chanData, opts, true); }
       else {
@@ -9273,6 +10212,8 @@ function setChanList(items, data, opts, keepGenre){
   buildChanOrder(); renderShuffleBtn();
   if(chanIdx>=0){ const at=chanOrder.indexOf(chanIdx); if(at>=0) chanOrderPos=at; }
   renderChanList();
+  const first=chanFirst?items.findIndex(x=>itemKey(x)===chanFirst):-1; chanFirst='';
+  if(first>=0){ chanOrder=[first,...chanOrder.filter(i=>i!==first)]; chanOrderPos=0; }
   if(opts?.switchNow||opts?.autoplay) playChanItem(chanOrder[0]??0);
   else if(!chanPlaying&&!localPlaying) setLocalIdle();
   applyPendingShare();
@@ -9282,7 +10223,7 @@ function setLocalIdle(){
   const pl=localPoint?.place;
   const n=chanItems.length;
   const what=localChannel==='shared'?'Shared with you':localChannel==='saved'?n+' saved song'+(n===1?'':'s'):localChannel==='savedArtists'?n+' saved artist'+(n===1?'':'s'):localChannel==='made'?n+' artists from '+(chanItems.every(x=>x.wide)?'across '+(pl?.country||'the country'):'around '+(placeLabel(pl)||'the pin')+(chanItems.some(x=>x.wide)?' and across '+(pl?.country||'the country'):''))
-    :n?(chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Top '+n+' in '+(pl?.country||'this country'))
+    :n?(chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Top '+n+' in '+(pl?.country||'this country'))
     :'Top songs and genre mixes for '+(pl?.country||'this country');
   setChanNowPlaying(null,what,localChannel==='made'?'Tap play or pick an artist':n?'Tap play or pick a song':'Pick the top songs or a genre: it shuffles and plays');
 }
@@ -9295,21 +10236,34 @@ function renderChanList(){
   // Popular's front page: the top songs, then genre mixes. Tapping one shuffles it and starts playing.
   if(localChannel==='popular'&&chanData?.mixes&&(chanOverview||!chanItems.length)){
     chanData.mixes.forEach(m=>{
-      const top=m.genre===CHART_TOP;
+      const top=m.genre===CHART_TOP, loved=m.genre===CHART_LOVED;
       const row=document.createElement('div'); row.className='local-row-wrap';
       const b=document.createElement('button'); b.type='button'; b.className='local-item'+(top?' local-item-top':'');
       if(top&&ART_OK.test(m.list[0]?.art||'')){ const img=document.createElement('img'); img.className='local-item-art'; img.alt=''; img.loading='lazy'; img.referrerPolicy='no-referrer'; img.src=m.list[0].art; b.append(img); }
-      else { const icon=document.createElement('span'); icon.className='local-item-ic'; icon.textContent=top?'★':'♫'; b.append(icon); }
+      else { const icon=document.createElement('span'); icon.className='local-item-ic'; icon.textContent=top?'★':loved?'♥':'♫'; b.append(icon); }
       const main=document.createElement('span'); main.className='local-item-main';
       const name=document.createElement('span'); name.className='local-item-name'; name.style.display='block'; name.textContent=mixLabel(m);
       const sub=document.createElement('span'); sub.className='local-item-sub'; sub.style.display='block';
-      sub.textContent=(top?'Most played right now · ':m.list.length+' songs · ')+[...new Set(m.list.map(x=>x.artist))].slice(0,3).join(', ');
+      sub.textContent=(top?'Most played right now · ':loved?'What listeners save and share · ':m.list.length+' songs · ')+[...new Set(m.list.map(x=>x.artist||x.name))].slice(0,3).join(', ');
       main.append(name,sub); b.append(main);
       b.onclick=()=>openMix(m.genre,true,true);
       b.setAttribute('aria-label','Shuffle play '+mixLabel(m));
-      row.append(b, shareButton({ch:'popular', g:top?'':m.genre}, mixLabel(m)));
+      row.append(b, ...(loved?[]:[shareButton({ch:'popular', g:top?'':m.genre}, mixLabel(m))]));
       list.appendChild(row);
     });
+    if(chanData.stations?.length){
+      const h=document.createElement('div'); h.className='section-title local-list-head'; h.textContent='POPULAR STATIONS ON MUSICMAP'; list.append(h);
+      chanData.stations.forEach(st=>{
+        const row=document.createElement('div'); row.className='local-row-wrap';
+        const b=document.createElement('button'); b.type='button'; b.className='local-item';
+        const icon=document.createElement('span'); icon.className='local-item-ic'; icon.innerHTML=SOURCE_ICONS.radio;
+        const main=document.createElement('span'); main.className='local-item-main';
+        const name=document.createElement('span'); name.className='local-item-name'; name.style.display='block'; name.textContent=st.name;
+        const sub=document.createElement('span'); sub.className='local-item-sub'; sub.style.display='block'; sub.textContent=st.tags||'Live radio';
+        main.append(name,sub); b.append(icon,main); b.onclick=()=>playSavedStation(st);
+        row.append(b,heartButton(st)); list.append(row);
+      });
+    }
     return;
   }
   if(localChannel==='popular'&&chanGenre){
@@ -9351,9 +10305,10 @@ function renderChanList(){
       row.append(x);
     });
     if(it.kind==='artist'){ const ab=artistAboutButton(it,()=>playChanItem(i,preferredPlatform())); if(ab) row.append(ab); row.append(artistHeartButton(it)); }
-    row.append(shareButton(it.kind==='artist'?{ch:'made',a:it.name}
-      :isSongList(localChannel)?songShareParams(it)
-      :{ch:localChannel,t:it.title,a:it.artist,g:chanGenre&&chanGenre!==CHART_TOP?chanGenre:''}, itemTitle(it)));
+    const lovedList=localChannel==='popular'&&chanGenre===CHART_LOVED;
+    if(!(lovedList&&it.kind==='artist')) row.append(shareButton(it.kind==='artist'?{ch:'made',a:it.name,q:it.wikidata}
+      :isSongList(localChannel)||lovedList?songShareParams(it)
+      :{ch:localChannel,t:it.title,a:it.artist,am:it.am,g:chanGenre&&chanGenre!==CHART_TOP?chanGenre:''}, itemTitle(it)));
     list.appendChild(row);
   });
 }
@@ -9783,7 +10738,7 @@ function startChanProgress(){
 }
 function setChanNowPlaying(it,title,sub,via){
   const pl=localPoint?.place;
-  const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
+  const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
   document.getElementById('npTrack').textContent=title||(it?(it.kind==='song'?it.title:(it._song||it.name)):'');
   document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+' · '+where:(it.genre?it.genre+' · ':'')+where):'');
   const src=document.getElementById('npSource');
@@ -9842,7 +10797,7 @@ function shareButton(params,label){
   return b;
 }
 // A single song (saved, or in a saved/shared list): title + artist, plus its YouTube video when known (no lookup needed)
-function songShareParams(s){ return {ch:'song', t:s.title, a:s.artist, v:YT_ID.test(s.yt||s._yt?.id||'')?(s.yt||s._yt.id):''}; }
+function songShareParams(s){ return {ch:'song', t:s.title, a:s.artist, am:s.am, v:YT_ID.test(s.yt||s._yt?.id||'')?(s.yt||s._yt.id):''}; }
 // params: ch + item fields; lat/lon/place for a specific spot (saved spots and stations), else the current pin
 function buildShareLink(params){
   const u=new URL(location.href.split('#')[0]);
@@ -9863,18 +10818,122 @@ async function shareListen(params,label){
   const text=params.ch==='song'?'Listen to '+label+' on MusicMap'
     :params.spot?'Listen around '+label+' on MusicMap'
     :'Listen to '+label+' near '+where+' on MusicMap';
+  if(!await shareUrl(text,url)) return;
+  if(params.st) countPopular('station',params.st); else if(params.am) countPopular('song',params.am); else countPopular('artist',params.q); // am and q aren't part of the link
+}
+async function shareUrl(text,url){
   try{
-    if(navigator.share){ await navigator.share({title:'MusicMap',text,url}); return; }
-  }catch(e){ if(e&&e.name==='AbortError') return; }
-  try{ await navigator.clipboard.writeText(url); spotifyShowSnack('Link copied'); }
+    if(navigator.share){ await navigator.share({title:'MusicMap',text,url}); return true; }
+  }catch(e){ if(e&&e.name==='AbortError') return false; }
+  try{ await navigator.clipboard.writeText(url); spotifyShowSnack('Link copied'); return true; }
   catch(e){ showLocalAlert('Share link', url, [{label:'OK',primary:true}]); }
+}
+function cleanAppUrl(){ // this page's address without anything MusicMap or a sign-in added
+  const u=new URL(location.href.split('#')[0]);
+  [...u.searchParams.keys()].forEach(k=>{ if(/^(mm_|ml_)/.test(k)||['code','state','error','ubi','traverse'].includes(k)) u.searchParams.delete(k); });
+  return u;
+}
+// ── Traverse links ── ?traverse=biome-beats or ?traverse=local-listening opens that mode and offers to set off.
+// It waits for a tap: browsers don't let a page start playing by itself. The plugin gives each its own preview.
+const TRAVEL_LINKS={'biome-beats':'packs','local-listening':'local'};
+// Sharing one asks what to send: this trip as it is, a changed version, or the plain link with the default settings.
+// Extras in the link: mm_stay, mm_go, mm_ch (Local Listening's channel), mm_with (a default or public pack's code).
+let travelShare=null;
+const TRAVEL_CHANNELS={popular:'Popular', made:'Homegrown', radio:'Radio'};
+const stayText=(n,radio)=>n+(radio?' minute':' song')+(n>1?'s':'');
+const travelMins=s=>s.local&&s.ch==='radio';
+function travelSharePack(){ // only packs anyone may have: a private or code-only pack is never put in a link
+  const p=getActivePack(), o=p&&packOrigin(p);
+  return o==='default'||o==='public'?{code:originalShare(p)?.code||'',name:p.name}:{code:'',name:''};
+}
+function shareTravel(){
+  const local=appMode==='local';
+  travelShare={local, songs:travelSongs(), range:travelRange(), ch:Object.keys(TRAVEL_CHANNELS).includes(localChannel)?localChannel:'popular', pack:local?{code:'',name:''}:travelSharePack()};
+  document.getElementById('travelShareEdit').hidden=true;
+  document.getElementById('travelShareChange').hidden=false;
+  renderTravelShare();
+  document.getElementById('travelShareOverlay').classList.add('open');
+  document.getElementById('travelShareGo').focus();
+}
+function closeTravelShare(){ document.getElementById('travelShareOverlay').classList.remove('open'); }
+function renderTravelShare(){
+  const s=travelShare; if(!s) return;
+  document.getElementById('travelShareNow').textContent=[stayText(s.songs,travelMins(s))+' at each stop',TRAVEL_RANGES[s.range],s.local?TRAVEL_CHANNELS[s.ch]:s.pack.code?s.pack.name:''].filter(Boolean).join(' · ');
+  document.getElementById('travelShareNote').textContent=!s.local&&!s.pack.code?'Your pack isn’t public, so it isn’t part of the link. Friends hear their own pack.':'';
+  const fill=(id,list,now)=>{ const el=document.getElementById(id); el.replaceChildren(...list.map(([v,t])=>new Option(t,v))); el.value=String(now); };
+  fill('travelShareStay',TRAVEL_SONGS.map(n=>[n,stayText(n,travelMins(s))]),s.songs);
+  fill('travelShareRange',Object.entries(TRAVEL_RANGES),s.range);
+  fill('travelShareCh',Object.entries(TRAVEL_CHANNELS),s.ch);
+  document.getElementById('travelShareChRow').hidden=!s.local;
+}
+function changeTravelShare(k,v){ travelShare[k]=k==='songs'?Number(v):v; renderTravelShare(); }
+function editTravelShare(){
+  document.getElementById('travelShareEdit').hidden=false; document.getElementById('travelShareChange').hidden=true;
+  document.getElementById('travelShareStay').focus();
+}
+function travelLinkFor(s,plain){
+  const u=cleanAppUrl();
+  u.searchParams.set('traverse',s.local?'local-listening':'biome-beats');
+  if(!plain){
+    u.searchParams.set('mm_stay',s.songs); u.searchParams.set('mm_go',s.range);
+    if(s.local) u.searchParams.set('mm_ch',s.ch); else if(s.pack.code) u.searchParams.set('mm_with',s.pack.code);
+  }
+  return u.toString();
+}
+async function sendTravelShare(plain){
+  const s=travelShare; if(!s) return;
+  closeTravelShare();
+  await shareUrl(s.local?'Fly the world by ear: a new city every few songs, on MusicMap':'Take a musical road trip: a new soundtrack at every stop, on MusicMap',travelLinkFor(s,plain));
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('travelShareOverlay')?.classList.contains('open')) closeTravelShare(); });
+// → {mode, songs, range, ch, code}; anything unknown in the link is dropped
+function readTravelLink(){
+  const q=new URLSearchParams(location.search); if(!q.has('traverse')) return null;
+  const v=String(q.get('traverse')||'').toLowerCase(), has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const songs=Number(q.get('mm_stay')), range=q.get('mm_go')||'', ch=q.get('mm_ch')||'', code=q.get('mm_with')||'';
+  ['traverse','mm_stay','mm_go','mm_ch','mm_with'].forEach(k=>q.delete(k)); history.replaceState({},'',location.pathname+(q.toString()?'?'+q:'')+location.hash); // a reload doesn't ask again
+  if(!has(TRAVEL_LINKS,v)) return null;
+  return {mode:TRAVEL_LINKS[v], songs:TRAVEL_SONGS.includes(songs)?songs:null, range:has(TRAVEL_RANGES,range)?range:null,
+    ch:has(TRAVEL_CHANNELS,ch)?ch:'', code:/^[A-Z0-9]{4,12}$/.test(code)?code:''};
+}
+async function openTravelLink(mode,link){
+  if(appMode!==mode) await setAppMode(mode);
+  switchTab('player');
+  const local=mode==='local', custom=link&&(link.songs||link.range);
+  if(local&&link?.ch&&localChannel!==link.ch) selectLocalChannel(link.ch);
+  if(local&&isSongList(localChannel)) selectLocalChannel('popular'); // a list of songs has no places to fly between
+  // the pack it was shared with: a default one, one you have, or a public one (checked with the server, added only on Set off)
+  let pack=null, add=null;
+  if(!local&&link?.code){
+    pack=builtinFromCode(link.code)||getUserPacks().find(p=>p._code===link.code||p._myCode===link.code)||null;
+    if(!pack&&API_URL) try{ const p=await ShareBackend.loadFromServer(link.code); if(p.__isPublic) pack=add=p; }catch(e){}
+    if(appMode!==mode) return;
+  }
+  const set={songs:link?.songs||3, range:link?.range||'mix'};
+  const detail=custom||pack?' This trip: '+[custom?stayText(set.songs,local&&localChannel==='radio')+' at each stop':'',custom?TRAVEL_RANGES[set.range]:'',
+    local&&link.ch?TRAVEL_CHANNELS[link.ch]:'',pack?String(pack.name||'a public pack').slice(0,80)+(add?' (adds the pack)':''):''].filter(Boolean).join(' · ')+'.':'';
+  showLocalAlert('Traverse',(local
+      ?'Fly the world by ear. You hear a few songs in one city, then travel on to the next.'
+      :'Take a musical road trip. You hear a few songs at each stop, then drive, sail or fly somewhere with a new soundtrack.')+detail+' Set off?',
+    [{label:'Set off',primary:true,fn:async()=>{
+        if(add){ if(!importSharedPack(add,false,link.code)) spotifyShowSnack('That pack couldn’t be added.'); }
+        else if(pack&&pack.id!==getActivePack()?.id){ if(BUILTIN_PACKS.some(b=>b.id===pack.id)) useDefaultPack(pack.id); else activatePack(pack.id); }
+        setMapShown(true);
+        // the city's songs may still be loading
+        if(local&&localChannel!=='radio') for(let i=0;i<60&&!chanItems.length&&!chanData?.mixes?.length;i++) await new Promise(r=>setTimeout(r,250));
+        if(appMode!==mode) return; // switched away meanwhile
+        if(custom) travelLent=set;
+        if(!travelOn&&!travelStart()){ travelLent=null; return; }
+        travelPanelOpen=true; travelStatus(); renderTravel();
+        document.querySelector('.deck-panel')?.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});
+      }},
+     {label:'Not now'}]);
 }
 // ── Pack links ── ?mm_pack=CODE opens MusicMap and offers to add that pack (it's never added without a tap).
 // Server codes and default packs' codes only; long MM- codes don't fit in a link.
 function packLink(code){
   if(!/^[A-Z0-9]{4,12}$/.test(code||'')) return '';
-  const u=new URL(location.href.split('#')[0]);
-  [...u.searchParams.keys()].forEach(k=>{ if(/^(mm_|ml_)/.test(k)||['code','state','error','ubi'].includes(k)) u.searchParams.delete(k); });
+  const u=cleanAppUrl();
   u.searchParams.set('mm_pack',code);
   return u.toString();
 }

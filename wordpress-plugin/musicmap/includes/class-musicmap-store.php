@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 class MusicMap_Store {
 
-	const DB_VERSION = '6'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices; 6: scrub switched-off places
+	const DB_VERSION = '7'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices; 6: scrub switched-off places; 7: popular counts
 	const CODE_RE    = '/^[A-Z0-9]{4,12}$/';
 	const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 	/**
@@ -167,6 +167,7 @@ class MusicMap_Store {
 		$r = self::table( 'rate' );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM $r WHERE window_start < %d", time() - 2 * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		MusicMap_Sync::purge_idle();
+		MusicMap_Popular::purge_old();
 		MusicMap_Reports::prune();
 	}
 
@@ -264,6 +265,18 @@ class MusicMap_Store {
   seen_gmt datetime NOT NULL,
   PRIMARY KEY  (id),
   KEY seen_gmt (seen_gmt)
+) $c;"
+		);
+		// Anonymous counts of what's saved and shared (MusicMap_Popular): per item per week, nothing about visitors
+		dbDelta(
+			'CREATE TABLE ' . self::table( 'popular' ) . " (
+  kind varchar(8) NOT NULL,
+  item varchar(40) NOT NULL,
+  week date NOT NULL,
+  hits int(10) unsigned NOT NULL DEFAULT 0,
+  label text NOT NULL,
+  PRIMARY KEY  (kind,item,week),
+  KEY week (week)
 ) $c;"
 		);
 		update_option( 'musicmap_db_version', self::DB_VERSION, false );

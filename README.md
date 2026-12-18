@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.30
+# 🎵 MusicMap v1.37
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -59,8 +59,11 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **5 built-in game music packs** with verified track timestamps, plus the PachiPatch Spotify pack
 - **Spotify (optional)** — play Spotify tracks in the browser with Premium, import your own playlists as packs
 - **OSM-powered biome detection** — uses real map data, not just address guessing
-- **Traverse** — a road trip: three songs at each stop, then the car (or a boat, for the water) drives to a real nearby place of a biome you haven't heard lately, while the fourth song plays. Tapping Traverse opens its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, **Skip** (a quick trip to the next place) and **✕** to end the trip
-- **Live-location car** — your marker is a pixel-art car that faces the way you're heading, with short start and stop sounds (Settings → Travel sounds)
+- **Traverse** — a road trip: a few songs at each stop, then a car, boat or plane takes you to a real place of a biome you haven't heard lately, while one more song plays. The **Traverse** button starts and stops it. Choose how long to stay (1 to 10 songs) and how far to go: **anywhere**, **explore this area**, **road trip** or **far and wide**. Its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, and **Skip** (a quick trip to the next place)
+- **Passport**: every city you visit in Local Listening gets a stamp with its country's outline. Keep it open beside the full-screen map, or save it as a picture
+- **Always a vehicle on the map** — a car, a boat on water, or a plane for long trips. It parks where you are, travels when you move, and turns yellow and follows you with live location on, with short start and stop sounds (Settings → Travel sounds)
+- **Passing planes** — every 5 to 10 minutes a plane crosses the map with a speech bubble: a famous scene somewhere, a public pack you haven't tried or one you haven't heard in a while (Biome Beats), or a song listeners save (Local Listening). Tap it to go there (off switch in Settings)
+- **Popular on MusicMap** — the songs, artists and stations listeners save and share, counted anonymously: one number per item per week, nothing about who, where or on what device (off switch in Settings → Privacy)
 - **Custom location pins** — drop multiple pins per location with individual proximity radii
 - **Pack builder** — add YouTube videos/playlists and Spotify playlists/albums/tracks to a custom pack
 - **Timestamp importer** — paste YouTube chapter lists to populate tracks instantly
@@ -85,7 +88,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.30"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.37"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
@@ -167,7 +170,9 @@ Pick a channel from the sub-menu at the top of the **Channels** tab:
 - **Homegrown** — well-known artists born or formed near the pin, most famous first
 - **Radio** — live stations broadcasting near the pin; keeps playing with the screen off
 
-**Traverse** scans the world like a radio dial: a plane circles the pin for three songs (about 3 minutes on Radio), then flies to a random city in another country while the fourth plays. It's usually a nearby country, and now and then somewhere far away it hasn't been for a while. It only lands where the channel you're on has something to play. The same controls work here: Go back, Hold, Skip and end.
+**Traverse** scans the world like a radio dial: you hear a few songs (or minutes of Radio) in one city, then travel to another while one more plays. Trips over about 200 miles fly; shorter ones go by car or boat. By default it's usually a nearby country, and now and then somewhere far away it hasn't been for a while; the same settings as in Biome Beats change that. It only lands where the channel you're on has something to play. The same controls work here: Go back, Hold and Skip.
+
+**Links to Traverse:** add `?traverse=biome-beats` or `?traverse=local-listening` to the page's address (or tap **Share** in the Traverse panel, which can also send your trip's settings: how long to stay, how far to go, and the channel or public pack). The mode opens ready to set off with one tap; browsers don't allow music to start before that. With the WordPress plugin, each link has its own preview banner, title and description. Redraw the banners with `python tools/make_traverse_cards.py`.
 
 Songs and artists play through YouTube by default (the video shows while it plays, as YouTube requires), or on Spotify or Apple Music for visitors who connected one: **Settings → Connections → Preferred player** picks which, and the small buttons on each row play it on the others. Each channel has a **Shuffle** button (Homegrown starts shuffled), and while a Homegrown artist plays, the player shows the song. Every row has a **share** button: the link opens MusicMap at the same spot, on the same channel, with that item ready to play. The ⓘ on an artist opens their **About** window: years, a Wikipedia summary, genres, members, labels and honors, when they're on record. Favorite stations and spots go in the **Saved** tab.
 

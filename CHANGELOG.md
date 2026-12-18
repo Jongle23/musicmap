@@ -1,6 +1,144 @@
 # MusicMap Changelog
 
-## v1.30 — Current
+## v1.37 — Current
+**Release date:** 2026-12-18
+
+### Changed
+- **Everything for going places is together:** Listen to World, Traverse, Move pin and Passport are one set of buttons, right above the map they work on. Traverse's controls open there too.
+- The map is above the tabs, so it stays when you open Saved, Packs or Settings. Its key is behind a Key button.
+- The Passport button shows how many cities you have.
+
+## v1.36
+**Release date:** 2026-12-18
+
+### Added
+- **Passport pictures:** Save as picture in your passport downloads it as an image to share. The picture is made on your device.
+- **A passport you can keep open:** it looks like a real passport now. On a wide screen in full map view it opens at the side, and new stamps fly in from the map as you get them.
+
+### Changed
+- Local Listening's car leans much less when it dances, and hops on every beat.
+- Cities you pick yourself now get a passport stamp too, not only the ones Traverse lands in. Use the map, search, the dial, a saved spot or a passing plane. Live location never adds stamps.
+- Passport stamps show each country's outline instead of an emoji, from Natural Earth's public-domain maps.
+- Point at a passing plane and it circles while you read. Move away or tap it, and it finishes its turn and flies on instead of vanishing.
+
+### Fixed
+- Tapping a passing plane while listening to the radio could stop the radio. It now stays on Radio, and if the first station at a new place is off the air, the next few are tried.
+
+## v1.35
+**Release date:** 2026-12-18
+
+### New
+- **Sharing a Traverse trip asks what to send:** the trip as it is now, a changed version, or the default settings. The link carries how long to stay, how far to go, and the channel (Local Listening) or pack (Biome Beats).
+  - Whoever opens it sees the settings before setting off. They apply to that trip only; their own settings don't change.
+  - Only default and public packs go in the link. A private pack is left out, and the window says so.
+- **Vehicles turn into one another:** the old one flips over and the new one comes up, in both modes. It grows as it takes off, settles as it lands, and splashes between road and water.
+
+### Changed
+- **Local Listening's car and boat match its plane:** redrawn in cream, color and navy, with depth and a shadow. With music on, they rock from side to side to the beat.
+
+## v1.34
+**Release date:** 2026-12-18
+
+### New
+- **Traverse is a main button,** beside Listen to World in both modes. Tap it to set off, and again to stop. In the full map it stays with the place name.
+- **Traverse settings:** stay for 1, 2, 3, 5 or 10 songs (minutes on Radio), and choose how far to go:
+  - **Anywhere:** a bit of everything, as before. Biome Beats now flies somewhere far away now and then.
+  - **Explore this area:** short hops close by.
+  - **Road trip:** up to about 200 miles at a time.
+  - **Far and wide:** another part of the world each time.
+- **There's always a vehicle on the map** in both modes: a car on land, a boat on water, and a plane for trips over about 200 miles. It parks where you are.
+- **Moving the pin sends it there,** in whichever vehicle suits the distance. In Biome Beats, picking a saved place does too.
+- **Local Listening has a car and a boat,** tin toys to match its plane. Your live location uses them instead of the plain dot. The car leaves smoke, explosions and little fires on its way, like the one in Biome Beats, drawn in this mode's own style.
+- **Biome Beats has a pixel-art plane.**
+- **Passing planes:** every 5 to 10 minutes a blue plane crosses the map with a speech bubble. Tap it to go there. Turn them off in Settings.
+  - In both modes: a famous scene, like neon lights and late-night ramen in Tokyo.
+  - Biome Beats: a public pack you haven't tried, or one of yours you haven't heard in a while. Tapping switches to it and sets off.
+  - Local Listening: a song other listeners save, which plays when you land.
+- **Popular on MusicMap:** the songs, artists and stations listeners save and share, in the Popular channel. An item shows once it has been counted twice.
+  - Counted anonymously: one number per item per week, kept for 12 weeks. Who saved it, where and on what device is never stored. Saved spots and packs aren't counted.
+  - Switch it off in Settings → Privacy. Browsers that send Global Privacy Control start with it off.
+  - Site owners can see, remove and clear the counts in MusicMap → Data → Popular.
+
+### Changed
+- Traverse in Local Listening drives or sails short trips instead of always flying, and on Popular it carries on down the chart when the next stop is in the same country.
+- Ending a trip partway turns the vehicle round instead of making it vanish. The ✕ is gone from the controls: the Traverse button does that now.
+
+### Fixed
+- The "Jongle" link in Settings → Credits was almost invisible in Biome Beats.
+
+## v1.33
+**Release date:** 2026-12-18
+
+### New
+- **Traverse links:** `?traverse=biome-beats` and `?traverse=local-listening` open MusicMap in that mode, ready to set off with one tap. Get one from **Share** in the Traverse panel; both are in the footer too.
+- Each Traverse link has its own banner, title and description when it's shared, and can be listed by search engines as its own page.
+
+### Changed
+- **Making a pack takes one paste:** the link box is at the top, and a playlist's songs, name and subtitle load as soon as you paste it. The instructions and icons are folded away.
+- A playlist pasted in the Import tab, or a share code pasted as a link, goes to the right place by itself.
+
+### Fixed
+- Saving a pack with a link still in the box said to add a link. It now loads that link first.
+- Travel sounds are loud enough to hear over the music and on phone speakers, and phones no longer leave them switched off. The car beeps as it sets off.
+- On shared links, preview tags added by a theme or another plugin no longer compete with MusicMap's.
+
+## v1.32.3
+**Release date:** 2026-12-18
+
+### Changed
+- The plane's trick is now a proper barrel roll, wing over wing, showing its side and belly on the way round.
+- The full map on a phone held sideways: the place and the player sit in a column on the left, and the map has the right side to itself.
+
+### Fixed
+- Full screen on phones: the sections no longer overlap each other.
+
+## v1.32.2
+**Release date:** 2026-12-18
+
+### Fixed
+- Full screen no longer shows the website's scrollbar.
+
+## v1.32.1
+**Release date:** 2026-12-18
+
+### Fixed
+- The map no longer opens zoomed in on open water when it was first loaded behind another tab.
+
+## v1.32
+**Release date:** 2026-12-18
+
+### New
+- **Full screen:** a button beside the help button fills the screen with the app.
+- **Full map:** the map fills the screen with the player, the place and Traverse's controls floating over it. After 5 seconds it becomes an idle view: just the map, the place and what's playing. Move or tap to bring the controls back. The screen stays on while it's open.
+- Stickers, saved items and saved places that would overlap as you zoom out are grouped behind one of them, with a count. Tap it to zoom in.
+
+### Changed
+- After a Traverse trip, the map centers on the place you're in now.
+- The plane flies in one smooth motion: out of its circle, along the route, and into a circle around the next city. Go back flies there too.
+- Clouds drift slowly across the route to meet the plane. It bursts out on top, leaving its hole behind, and the cloud drifts on.
+
+## v1.31
+**Release date:** 2026-12-18
+
+### New
+- Local Listening's Traverse plane is now a 1950s propeller airliner:
+  - It dips its wings to the music while it circles, with a loop-the-loop now and then.
+  - It flies a curved route like an old airline map, with white trails behind it and a shadow that spreads as it climbs.
+  - Sometimes it flies through a cloud and leaves a plane-shaped hole.
+  - Every city you land in gets a luggage sticker on the map, in its country's colors, kept until the trip ends.
+- **Passport:** the small passport button beside Traverse in Local Listening keeps a stamp for every city you've landed in, with the date of your last visit and how many times you've been. Each country's stamps have their own look: its flag's colors, something it's known for, and its name in its own language. It's shared between linked devices.
+
+## v1.30.1
+**Release date:** 2026-12-18
+
+### New
+- Traverse's car turns into a boat, with a splash, when it reaches water bigger than itself, and back into a car on land. Trips to oceans and ports now drive to the shore first.
+- While it waits for the next trip, the car dances to the music and the boat rocks. Your live-location car dances too when you're parked.
+
+### Changed
+- Traverse's red car now sets off tiny explosions as it drives straight through whatever is in its way, in any biome. Each explosion, from either car, leaves a little fire on the route that burns out after about 10 seconds. Purely visual, no sound.
+
+## v1.30
 **Release date:** 2026-12-18
 
 ### New
