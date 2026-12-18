@@ -1,6 +1,15 @@
 # MusicMap Changelog
 
-## v1.29.3 — Current
+## v1.30 — Current
+**Release date:** 2026-12-18
+
+### New
+- **The live-location marker is a little car** in Biome Beats (Local Listening keeps the plain dot). It idles with a gentle bounce when you're parked, and shakes and puffs exhaust while it's driving, turned to face the way you're heading.
+- A short engine sound plays when it starts and stops moving. Turn it off in Settings with "Car sounds while driving".
+- **Trips to a newly-detected biome are paced to the song that's playing** — the car drives over, rather than jumping, timed to pull in right as the track ends and the biome switches.
+- Easter egg: driving through a city, town or shopping biome sometimes sets off a tiny explosion near the car. Purely visual, no sound.
+
+## v1.29.3
 **Release date:** 2026-12-17
 
 ### Changed

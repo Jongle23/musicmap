@@ -1300,6 +1300,7 @@ let progressTimer=null, progressSeconds=0, lastLat=null, lastLon=null;
 // ── TRACKING STATE ──
 let trackingActive=false, trackingTimer=null, lastPollLat=null, lastPollLon=null;
 let leafletMap=null, userMarker=null, customPinMarkers=[], radiusCircles=[];
+let carMoving=false, carSmokeTimer=null, carMarkerMode=null, carBearingDeg=0, carTravelRaf=null; // the live-location car (Biome Beats only)
 const MOVE_THRESHOLD=50;    // metres — considered "driving" if exceeded
 const POLL_FAST=30000;      // 30s when moving fast
 const POLL_SLOW=180000;     // 3min when stationary
@@ -1862,6 +1863,68 @@ function buildModeSound(ctx,out,mode,t0){
 function setModeSound(on){ ss('modeSound',!!on); if(on) modeSound(appMode); }
 function pickMode(mode){ if(mode===appMode) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
 
+// ── CAR (the live-location marker, Biome Beats only — Local Listening keeps the plain dot) ──
+// Idle bounce when parked; a little shake and exhaust puffs while driving; a short engine blip when it
+// starts and stops moving. Trips to a newly-detected biome are paced to the playing track's remaining
+// time (see animateCarTravel, called from updateMapPin), so the car pulls in right as the song ends —
+// the same moment the biome actually switches. All sound is synthesized (Web Audio, no files).
+function carSoundOn(){ return gs('carSound',true)!==false; }
+function setCarSound(on){ ss('carSound',!!on); }
+function setCarBearing(deg){
+  carBearingDeg=deg;
+  const svg=userMarker?.getElement()?.querySelector('svg');
+  if(svg) svg.style.setProperty('--mm-bearing',deg+'deg');
+}
+function setCarMotion(moving){
+  if(appMode!=='packs'||!userMarker) return;
+  const wrap=userMarker.getElement()?.querySelector('.mm-car-marker');
+  if(wrap){ wrap.classList.toggle('idle',!moving); wrap.classList.toggle('driving',moving); }
+  if(moving===carMoving) return;
+  carMoving=moving;
+  playCarSound(moving?'start':'stop');
+  if(carSmokeTimer){ clearInterval(carSmokeTimer); carSmokeTimer=null; }
+  if(moving){
+    carSmokeTimer=setInterval(()=>{
+      const p=userMarker?.getLatLng(); if(!p) return;
+      spawnSmokePuff(p.lat,p.lng,carBearingDeg);
+      // Easter egg: driving through buildings and busy streets sometimes sets off a tiny explosion. No sound.
+      if(['city','town','shopping'].includes(currentLocId)&&Math.random()<0.15) spawnExplosion(p.lat,p.lng);
+    },1500);
+  }
+}
+function spawnSmokePuff(lat,lon,bearing){
+  if(!leafletMap) return;
+  const rad=(bearing+180+(Math.random()*16-8))*Math.PI/180; // a little behind the car, jittered
+  const [plat,plon]=offsetLatLon(lat,lon,Math.cos(rad)*4,Math.sin(rad)*4);
+  const icon=L.divIcon({className:'',html:'<div class="mm-smoke-puff mm-smoke-puff-anim"></div>',iconSize:[10,10],iconAnchor:[5,5]});
+  const m=L.marker([plat,plon],{icon,interactive:false,keyboard:false}).addTo(leafletMap);
+  setTimeout(()=>leafletMap.removeLayer(m),1150);
+}
+function spawnExplosion(lat,lon){
+  if(!leafletMap) return;
+  const [plat,plon]=offsetLatLon(lat,lon,Math.random()*24-12,Math.random()*24-12);
+  const star='<svg viewBox="0 0 24 24"><polygon points="12,2 14,9 21,9 15.5,13.5 17.5,21 12,16.5 6.5,21 8.5,13.5 3,9 10,9" fill="#ffb02e" stroke="#ff5a1f" stroke-width="1"/></svg>';
+  const icon=L.divIcon({className:'',html:'<div class="mm-explosion mm-explosion-anim">'+star+'</div>',iconSize:[16,16],iconAnchor:[8,8]});
+  const m=L.marker([plat,plon],{icon,interactive:false,keyboard:false}).addTo(leafletMap);
+  setTimeout(()=>leafletMap.removeLayer(m),650);
+}
+function playCarSound(kind){ // 'start' | 'stop' — a short cartoon engine blip
+  if(!carSoundOn()) return;
+  unlockChimes(); if(!chimeCtx) return;
+  try{
+    const ctx=chimeCtx, t0=ctx.currentTime+0.02, up=kind==='start';
+    const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter();
+    o.type='sawtooth'; lp.type='lowpass'; lp.frequency.value=1200;
+    o.frequency.setValueAtTime(up?90:260,t0);
+    o.frequency.exponentialRampToValueAtTime(up?260:70,t0+0.22);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(0.05,t0+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+0.26);
+    o.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0+0.28);
+  }catch(e){}
+}
+
 // ── TOAST ──
 let toastTimeout=null;
 // plain: the third line is information, not a song (no ♪)
@@ -2097,7 +2160,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2696,7 +2759,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.29.3';
+const MM_VERSION = '1.30';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4416,7 +4479,7 @@ function syncRefreshUI(fromOther){
   try{ if(isLocalMode()) renderSavedList(); }catch(e){}
   syncState.applying=false;
   const ct=document.getElementById('chimesToggle'); if(ct) ct.checked=chimesOn();
-  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const cst=document.getElementById('carSoundToggle'); if(cst) cst.checked=carSoundOn();
   if(fromOther) syncState.note='Updated with changes from your other devices.';
   renderSyncUI();
 }
@@ -4722,24 +4785,54 @@ function closeAllPopups(){
   if(leafletMap) leafletMap.closePopup();
 }
 
+function carIconHtml(){
+  return '<div class="mm-car-marker idle"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="4" fill="#FFD700" stroke="#1a1a2e" stroke-width="1.2"/><rect x="8" y="5" width="8" height="5" rx="1.5" fill="#1a1a2e" opacity=".55"/><rect x="3.6" y="6" width="2.6" height="4" rx="1" fill="#1a1a2e"/><rect x="17.8" y="6" width="2.6" height="4" rx="1" fill="#1a1a2e"/><rect x="3.6" y="14" width="2.6" height="4" rx="1" fill="#1a1a2e"/><rect x="17.8" y="14" width="2.6" height="4" rx="1" fill="#1a1a2e"/></svg></div>';
+}
+function mapPinIconHtml(wantCar){ return wantCar?carIconHtml():'<div class="mm-user-marker"></div>'; }
+// Biome Beats only: the dot becomes a little car, idling when parked and driving (with exhaust) when
+// your real position moves. A move while a track is playing glides there over the track's remaining
+// time instead of snapping, so the car pulls in right as the song — and the biome — changes.
 function updateMapPin(lat,lon,flyTo){
   if(!leafletMap) return;
+  const wantCar=appMode==='packs';
   if(!userMarker){
-    const icon=L.divIcon({
-      className:'',
-      html:'<div class="mm-user-marker"></div>',
-      iconSize:[22,22],
-      iconAnchor:[11,11]
-    });
+    const icon=L.divIcon({className:'',html:mapPinIconHtml(wantCar),iconSize:[22,22],iconAnchor:[11,11]});
     userMarker=L.marker([lat,lon],{icon,zIndexOffset:1000}).addTo(leafletMap);
     userMarker.bindPopup('<b>'+ic('mapPin','ic-sm')+' You are here</b>');
+    carMarkerMode=wantCar;
   } else {
-    userMarker.setLatLng([lat,lon]);
+    if(wantCar!==carMarkerMode){ // the mode tab changed since the marker was made
+      carMarkerMode=wantCar;
+      userMarker.setIcon(L.divIcon({className:'',html:mapPinIconHtml(wantCar),iconSize:[22,22],iconAnchor:[11,11]}));
+      if(!wantCar){ if(carTravelRaf){ cancelAnimationFrame(carTravelRaf); carTravelRaf=null; } if(carSmokeTimer){ clearInterval(carSmokeTimer); carSmokeTimer=null; } carMoving=false; }
+    }
+    const from=userMarker.getLatLng();
+    const travelMs=(wantCar&&isPlaying&&progressTrackDur>0)?Math.max(1200,(progressTrackDur-progressSeconds)*1000):0;
+    if(wantCar&&travelMs>0&&dist(from.lat,from.lng,lat,lon)>3){
+      animateCarTravel(from.lat,from.lng,lat,lon,travelMs);
+    } else {
+      if(carTravelRaf){ cancelAnimationFrame(carTravelRaf); carTravelRaf=null; }
+      userMarker.setLatLng([lat,lon]);
+      if(wantCar) setCarMotion(false);
+    }
   }
   if(flyTo||trackingActive){
     const zoom=leafletMap.getZoom()<10?13:leafletMap.getZoom();
     leafletMap.flyTo([lat,lon],zoom,{duration:1.2});
   }
+}
+function animateCarTravel(fromLat,fromLon,toLat,toLon,durationMs){
+  if(carTravelRaf) cancelAnimationFrame(carTravelRaf);
+  if(dist(fromLat,fromLon,toLat,toLon)>3) setCarBearing(bearingDeg(fromLat,fromLon,toLat,toLon));
+  setCarMotion(true);
+  const t0=performance.now();
+  const step=now=>{
+    const p=Math.min(1,(now-t0)/durationMs);
+    userMarker?.setLatLng([fromLat+(toLat-fromLat)*p, fromLon+(toLon-fromLon)*p]);
+    if(p<1) carTravelRaf=requestAnimationFrame(step);
+    else { carTravelRaf=null; setCarMotion(false); } // pulls in right as the song ends
+  };
+  carTravelRaf=requestAnimationFrame(step);
 }
 
 // Legacy stub — called in some places
@@ -4752,6 +4845,17 @@ function dist(lat1,lon1,lat2,lon2){
   const R=6371000,d=Math.PI/180;
   const a=Math.sin((lat2-lat1)*d/2)**2+Math.cos(lat1*d)*Math.cos(lat2*d)*Math.sin((lon2-lon1)*d/2)**2;
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+// Compass bearing (degrees, 0=north, clockwise) from point 1 to point 2 — points the car marker.
+function bearingDeg(lat1,lon1,lat2,lon2){
+  const r=x=>x*Math.PI/180, g=x=>x*180/Math.PI;
+  const y=Math.sin(r(lon2-lon1))*Math.cos(r(lat2));
+  const x=Math.cos(r(lat1))*Math.sin(r(lat2))-Math.sin(r(lat1))*Math.cos(r(lat2))*Math.cos(r(lon2-lon1));
+  return (g(Math.atan2(y,x))+360)%360;
+}
+// A point a few metres from (lat,lon) — used to place smoke/explosion effects near the car.
+function offsetLatLon(lat,lon,metersNorth,metersEast){
+  return [lat+metersNorth/111320, lon+metersEast/(111320*Math.cos(lat*Math.PI/180)||1)];
 }
 // ── TOGGLE TRACKING ──
 function toggleTracking(){
@@ -4788,6 +4892,8 @@ function stopTracking(){
   trackingActive=false; ss('liveLocation',false);
   clearTimeout(trackingTimer);
   setTrackingUI(false,'');
+  if(carTravelRaf){ cancelAnimationFrame(carTravelRaf); carTravelRaf=null; }
+  setCarMotion(false);
   if(appMode==='local'&&localPoint?.source==='gps'){ localPoint.source='pin'; ss('localPoint',localPoint); renderLocalHeader(); }
 }
 function saveFix(lat,lon){ lastLat=lat; lastLon=lon; ss('lastFix',{lat:+lat.toFixed(5),lon:+lon.toFixed(5),t:Date.now()}); }
