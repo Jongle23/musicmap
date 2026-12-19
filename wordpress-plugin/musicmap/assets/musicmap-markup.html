@@ -164,6 +164,7 @@
           <button type="button" onclick="pickMode(appMode==='local'?'packs':'local')" aria-label="Switch between Biome Beats and Local Listening" title="Switch mode"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 3 4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"/></svg></button>
           <button type="button" onclick="mapViewCenter()" aria-label="Center the map on where you are" title="Center on where you are"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
           <button type="button" onclick="toggleVideo()" aria-label="Show or hide the video" title="Show or hide the video"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></button>
+          <button type="button" id="pocketBtn" onclick="setPocket(true)" aria-label="Pocket mode: black screen, touch lock" title="Pocket mode: black screen, touch lock"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
           <button type="button" id="mapViewExit" onclick="closeMapView()" aria-label="Leave idle view" title="Leave idle view"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
         </div>
         <div class="map-hint" id="mapHint"></div>
@@ -392,6 +393,10 @@
         <input class="mm-switch" type="checkbox" role="switch" id="passersToggle" onchange="setPassers(this.checked)">
       </label>
       <div class="conn-hint">Every 5 to 10 minutes a plane crosses the map with an idea: somewhere to go, a popular song or a pack to try. Tap it to go there. Birds, sea life and critters turn up too.</div>
+      <label class="settings-inline" for="christmasToggle" style="margin-top:10px">Christmas mode
+        <input class="mm-switch" type="checkbox" role="switch" id="christmasToggle" onchange="setXmas(this.checked)">
+      </label>
+      <div class="conn-hint">From December 18 to 25, Santa, his reindeer and sleigh bells replace the car, boat and plane, and Tours lists a Christmas trip.</div>
     </div>
     <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">PRIVACY</div></div>
@@ -803,6 +808,14 @@ Rules:
     <div id="syncModalBody" aria-live="polite"></div>
   </div>
 </div>
+<!-- POCKET MODE: a black screen that ignores touches until you slide to unlock -->
+<div id="pocket" hidden>
+  <div id="pocketUi">
+    <div id="pocketText">Pocket mode. Your music keeps playing.</div>
+    <div id="pocketTrack"><span aria-hidden="true">Slide to unlock</span>
+      <button id="pocketKnob" type="button" aria-label="Unlock: slide to the right, or press Enter"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  </div>
+</div>
 <div id="localAlertOverlay" class="modal-overlay center" onclick="if(event.target===this)closeLocalAlert()">
   <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="localAlertTitle" aria-describedby="localAlertMsg">
     <div class="modal-title" id="localAlertTitle" style="margin-bottom:10px"></div>
@@ -961,7 +974,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.40.3</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.41.0</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Traverse: <a href="?traverse=biome-beats" onclick="openTravelLink('packs');return false" style="color:rgba(255,255,255,.75)">Biome Beats road trip</a> · <a href="?traverse=local-listening" onclick="openTravelLink('local');return false" style="color:rgba(255,255,255,.75)">Local Listening world flight</a></div>
 </div>

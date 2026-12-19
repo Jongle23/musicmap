@@ -1570,7 +1570,7 @@ const GUIDES=[
   {title:'Share it', target:'#heroPassportBtn', text:'Save as picture makes an image of your passport to share. Finished tours add a ticket to it.'}]},
  {id:'saved',icon:'💾',name:'Saved, sharing and settings',what:'Favorites, devices and full screen',steps:[
   {title:'Saved', target:'#tab-saved', text:'Everything you’ve hearted: songs, artists, stations and spots.',enter:gSaved},
-  {title:'Full screen', target:'#appFullBtn', text:'Fill the screen with MusicMap. Idle view, above the map, fills it with just the map and the player, and hides the buttons when you leave it alone.',enter:async()=>{ switchTab('player'); }},
+  {title:'Full screen', target:'#appFullBtn', text:'Fill the screen with MusicMap. Idle view, above the map, fills it with just the map and the player, and hides the buttons when you leave it alone. Its lock button is Pocket mode: a black screen that ignores touches until you slide to unlock.',enter:async()=>{ switchTab('player'); }},
   {title:'Settings', target:'#settingsHelpRow', text:'Choose your player, sounds and units, link your devices, and bring back things you removed. These guides are here too.',enter:async()=>{ switchTab('settings'); }}]}
 ];
 let TOUR=GUIDES[0].steps;
@@ -1590,7 +1590,9 @@ async function tourLocal(ch){
 }
 let tourGuide='basics';
 function openTour(id){
-  const g=GUIDES.find(x=>x.id===id)||GUIDES[0]; TOUR=g.steps; tourGuide=g.id; closeGuides();
+  const g=GUIDES.find(x=>x.id===id)||GUIDES[0];
+  if(g.steps.some(s=>s.enter===gPacks||s.enter===gPackTab)&&!tourAllows(()=>openTour(id))){ closeGuides(); return; } // it switches to Biome Beats
+  TOUR=g.steps; tourGuide=g.id; closeGuides();
   document.getElementById('tourCard').hidden=false;
   clearInterval(tourTimer); tourTimer=setInterval(placeTourRing,400); // lists load and move things: keep the ring on its target
   tourDir=1; tourShow(0);
@@ -1797,6 +1799,42 @@ window.addEventListener('resize',fitWideLayout);
 // floating over it; leave it alone for a few seconds and only the map, the place and the track stay (the idle view).
 // Nothing moves in the page, only its styles change, so the music and video carry on.
 let fullKind='', fullFrom='', fullIdleTimer=0, fullWake=null, fullScrollY=0, fullSwallow=false;
+// Pocket mode: a black screen, nothing moving, and touches ignored until you slide to unlock. The music (and a trip) carries on.
+let pocketOn=false, pocketTimer=0;
+function setPocket(on){
+  const app=document.getElementById('geovibes-app'), box=document.getElementById('pocket');
+  if(!app||!box||on===pocketOn||(on&&fullKind!=='map')) return;
+  if(on){ clearTimeout(fullIdleTimer); dropPasser(); dropWild(); leafletMap?.stop(); document.querySelectorAll('.mm-gift').forEach(g=>g.remove()); }
+  pocketOn=on; box.hidden=!on; app.classList.toggle('mm-pocket',on);
+  if(on){ pocketHint(); document.getElementById('pocketKnob').focus({preventScroll:true}); if(!document.fullscreenElement) app.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); }
+  else { clearTimeout(pocketTimer); fullIdle(); refreshMap(); cancelAnimationFrame(rideRaf); rideGlide(); renderTravel(); setTimeout(()=>{ mapViewCenter(); mapMakeRoom(); },300); document.getElementById('pocketBtn')?.focus({preventScroll:true}); }
+  fullKeepAwake();
+}
+function pocketHint(){ // a touch shows how to unlock, for a few seconds, clear of the video
+  const box=document.getElementById('pocket'), ui=document.getElementById('pocketUi'), v=document.getElementById('ytContainer'), W=innerWidth, H=innerHeight;
+  const r=v&&!v.matches('.sp-mode,.sc-mode')?v.getBoundingClientRect():null; let x=W/2, y=H/2;
+  if(r?.width){ if(r.top>170) y=r.top/2; else if(H-r.bottom>170) y=(r.bottom+H)/2; else x=(r.right+W)/2; }
+  ui.style.left=Math.min(W-140,Math.max(140,x))+'px'; ui.style.top=y+'px';
+  box.classList.add('show'); clearTimeout(pocketTimer); pocketTimer=setTimeout(()=>box.classList.remove('show'),4000);
+}
+(()=>{
+  const box=document.getElementById('pocket'), knob=document.getElementById('pocketKnob'); if(!box||!knob) return;
+  let from=null, id=null; const room=()=>knob.parentElement.clientWidth-knob.offsetWidth-6, put=x=>{ knob.style.transform=x?'translateX('+x+'px)':''; };
+  const drop=()=>{ from=id=null; put(0); };
+  knob.addEventListener('pointerdown',e=>{ if(!e.isPrimary||e.button) return; from=e.clientX; id=e.pointerId; try{ knob.setPointerCapture(id); }catch(err){} pocketHint(); });
+  knob.addEventListener('pointermove',e=>{ if(from===null||e.pointerId!==id) return; pocketHint(); put(Math.max(0,Math.min(room(),e.clientX-from))); });
+  knob.addEventListener('pointerup',e=>{ if(from===null||e.pointerId!==id) return; const far=e.clientX-from>=room()*.9; drop(); if(far) setTimeout(()=>setPocket(false),0); });
+  knob.addEventListener('pointercancel',drop); knob.addEventListener('lostpointercapture',drop);
+  box.addEventListener('pointerdown',()=>pocketHint());
+  // nothing gets past it: no scrolling, zooming, long-press menus or stray clicks
+  ['touchstart','touchmove','wheel','contextmenu','dblclick','click'].forEach(n=>box.addEventListener(n,e=>{ if(e.cancelable) e.preventDefault(); e.stopPropagation(); },{passive:false}));
+  document.addEventListener('keydown',e=>{ // Escape unlocks, and Enter or Space on the handle
+    if(!pocketOn||/^(Media|Audio)/.test(e.key)) return;
+    e.stopImmediatePropagation(); if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^F\d/.test(e.key)) e.preventDefault();
+    if(e.key==='Escape'||((e.key==='Enter'||e.key===' ')&&!e.repeat&&document.activeElement===knob)) setPocket(false); else pocketHint();
+  },true);
+  window.addEventListener('resize',()=>{ if(pocketOn) pocketHint(); });
+})();
 function setFull(kind){
   const app=document.getElementById('geovibes-app'); if(!app||kind===fullKind) return;
   if(!fullKind) fullScrollY=window.scrollY;
@@ -1821,7 +1859,7 @@ function toggleFull(){ setFull(fullKind?'':'app'); }
 function closeMapView(){ setFull(fullFrom); }
 function fullIdle(){ // something was touched: show the controls, and start counting again
   const app=document.getElementById('geovibes-app');
-  clearTimeout(fullIdleTimer);
+  clearTimeout(fullIdleTimer); if(pocketOn) return;
   if(app.classList.contains('mm-idle'))app.classList.remove('mm-idle'); // (the map keeps still: a finger may be about to drag it)
   if(fullKind!=='map') return;
   fullIdleTimer=setTimeout(()=>{
@@ -1844,7 +1882,7 @@ function mapViewCenter(){
   let mx=-1,my=-1;
   app.addEventListener('pointermove',e=>{ if(fullKind!=='map'||(e.screenX===mx&&e.screenY===my)) return; mx=e.screenX; my=e.screenY; fullIdle(); },{passive:true});
   // waking the idle view with a tap shouldn't also move your pin
-  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast'); fullIdle(); },true);
+  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast,.mm-travel'); fullIdle(); },true);
   app.addEventListener('click',e=>{ if(fullSwallow){ fullSwallow=false; e.stopPropagation(); e.preventDefault(); } },true);
   app.addEventListener('wheel',()=>{ if(fullKind==='map') fullIdle(); },{passive:true});
   document.addEventListener('keydown',e=>{
@@ -1853,7 +1891,7 @@ function mapViewCenter(){
     if(e.key==='Escape'&&!document.fullscreenElement&&!app.querySelector('.modal-overlay.open')&&tourAt<0) fullKind==='map'?closeMapView():setFull('');
   },true);
   let real=false; // (leaving the video's own full screen isn't leaving ours)
-  document.addEventListener('fullscreenchange',()=>{ if(document.fullscreenElement===app) real=true; else if(!document.fullscreenElement&&real){ real=false; if(fullKind) setFull(''); } }); // Esc, or the browser's own button
+  document.addEventListener('fullscreenchange',()=>{ if(document.fullscreenElement===app) real=true; else if(!document.fullscreenElement&&real){ real=false; if(fullKind&&!pocketOn) setFull(''); } }); // Esc, or the browser's own button
   document.addEventListener('visibilitychange',fullKeepAwake);
 })();
 
@@ -2007,7 +2045,7 @@ function buildSfx(ctx,out,name,t0,local){
   (SOUNDS[name]||SOUNDS.critter)();
 }
 function setModeSound(on){ ss('modeSound',!!on); if(on) modeSound(appMode); }
-function pickMode(mode){ if(mode===appMode) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
+function pickMode(mode){ if(mode===appMode||!tourAllows(()=>pickMode(mode))) return; modeSound(mode); setAppMode(mode); } // a tap on one of the mode tabs
 
 // ── YOUR VEHICLE WHILE LIVE LOCATION IS ON ── a car, a boat on the water, or a plane for a very long jump
 // Parked until your real position moves; then it drives there, puffing exhaust for as long as you're on the move.
@@ -2212,7 +2250,10 @@ async function wildGo(where,p,kind){
     await play([{transform:t(x,y)},{transform:t(nx,ny),...more}],ms,local?'linear':'steps('+Math.max(2,Math.round(ms/90))+')');
     el.classList.remove('go'); x=nx; y=ny;
   };
-  el.querySelectorAll('.mm-beast').forEach(b=>{ L.DomEvent.disableClickPropagation(b); b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); wildTrick(where,k,b,roam,me,x,y); }); });
+  el.querySelectorAll('.mm-beast').forEach(b=>{ L.DomEvent.disableClickPropagation(b); b.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation();
+    wildTrick(where,k,b,roam,me);
+    [...el.querySelectorAll('.mm-beast')].filter(o=>o!==b).forEach((o,i)=>setTimeout(()=>wildTrick(where,k,o,roam,me,true),120*(i+1))); // the rest of the flock follows
+  }); });
   if(where==='sky'){ const size=leafletMap.getSize(), q=here(), side=Math.random()<.5; x=side?-q.x-60:size.x-q.x+60; y=-30+Math.random()*60; await go(0,0); }
   else await play([{transform:t(0,0),opacity:0},{transform:t(0,0),opacity:1}],700);
   for(let n=3+Math.floor(Math.random()*3);n>0&&ok()&&leafletMap.getZoom()===z;n--){
@@ -2233,8 +2274,36 @@ async function wildGo(where,p,kind){
   me.drop();
 }
 const WILD_NOTE=['..KK.','..KYK','..KYK','..K..','KKK..','KYK..','KKK..'], WILD_COIN=['.KKK.','KYYYK','KYWYK','KYYYK','.KKK.'];
-function wildTrick(where,k,beast,roam,me,x,y){
-  if(beast.dataset.busy||me.gone) return; beast.dataset.busy='1'; me.anim?.pause(); sfx(['elephant','chest','slime'].includes(k)?k:where==='sky'||where==='sea'?where:'critter');
+function noteBurst(host,ox,oy,coins){
+  const local=appMode==='local';
+  for(let i=0;i<5;i++){ // a little burst of music (or coins)
+    const n=document.createElement('em'), a=-Math.PI*(.12+.19*i), d=34+Math.random()*16; n.className='mm-note';
+    if(local) n.textContent=i%2?'♫':'♪'; else n.innerHTML=travelPixelSvg(coins?WILD_COIN:WILD_NOTE,3);
+    n.style.left=ox+'px'; n.style.top=(oy-8)+'px'; host.append(n);
+    const end=()=>n.remove(); n.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(a)*d).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d).toFixed(0)+'px))',opacity:1,offset:.65},{transform:'translate(calc(-50% + '+(Math.cos(a)*d*1.200).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d*1.200-8).toFixed(0)+'px))',opacity:0}],{duration:1100,easing:local?'ease-out':'steps(8)'}).finished.then(end,end);
+  }
+}
+// Tap the car, boat or plane and it shows off. It's only for fun: the trip and the music carry on.
+function rideTrick(el){
+  if(el.dataset.busy||el.closest('.mm-out')) return; el.dataset.busy='1'; setTimeout(()=>{ delete el.dataset.busy; },1050);
+  const local=appMode==='local', you=el.classList.contains('mm-you'), kind=you?liveKind:rideKind(), pop=el.querySelector('.mm-pop'), body=[...el.querySelectorAll('.mm-toy,.mm-vehicle,.mm-plane')].find(x=>!x.closest('.mm-shade')); if(!pop||!body) return;
+  sfx(xmas()?'gift':{boat:'sea',plane:'sky'}[kind]||'critter'); if(calm()) return;
+  const b=body.getBoundingClientRect(), h=el.getBoundingClientRect(), x=b.left+b.width/2, y=b.top+b.height/2; noteBurst(el,x-h.left,y-h.top);
+  if(kind==='boat') mapFx(leafletMap.containerPointToLatLng(leafletMap.mouseEventToContainerPoint({clientX:x,clientY:y})),0,0,'mm-boom',FX_PIX.splash,3,650);
+  const go=(e,frames,easing)=>e?.animate(frames.map(([o,t])=>({offset:o,transform:t})),{duration:950,easing});
+  if(local){ // seen from above: up is bigger
+    go(pop,{car:[[0,'scale(1)'],[.12,'scale(.9)'],[.5,'scale(1.550)'],[.86,'scale(.93)'],[1,'scale(1)']],boat:[[0,'scale(1)'],[.45,'scale(1.300)'],[.8,'scale(.95)'],[1,'scale(1)']],plane:[[0,'scale(1)'],[.5,'scale(1.400)'],[1,'scale(1)']]}[kind],'ease-in-out');
+    go(el.querySelector('.mm-rock,.mm-loop'),{car:[[0,'rotateY(0)'],[.14,'rotateY(0)'],[.84,'rotateY(360deg)'],[1,'rotateY(360deg)']],boat:[[0,'rotateX(0)'],[.3,'rotateX(38deg)'],[.55,'rotateX(-24deg) rotateY(26deg)'],[.78,'rotateX(12deg) rotateY(-18deg)'],[1,'rotateX(0)']],plane:[[0,'rotateY(0)'],[1,'rotateY(720deg)']]}[kind],'ease-in-out');
+  } else go(pop,{car:[[0,'none'],[.25,'translateY(-21px)'],[.4,'translateY(-21px) scaleX(-1)'],[.6,'translateY(-12px)'],[.75,'none'],[.87,'translateY(-6px)'],[1,'none']],boat:[[0,'none'],[.25,'translateY(-12px)'],[.5,'translateY(6px)'],[.75,'translateY(-6px)'],[1,'none']],plane:[[0,'none'],[.25,'translateY(-15px) scaleX(-1)'],[.5,'translateY(-24px)'],[.75,'translateY(-15px) scaleX(-1)'],[1,'none']]}[kind],'steps(3)');
+  if(xmas()) setTimeout(()=>santaToss(you?userMarker:travelMarker,kind==='plane'),500); // Santa throws in a present
+}
+function rideTap(e){ // a tap on your ride isn't a tap on the map under it
+  const el=e.target.closest?.('.mm-travel'); if(!el) return;
+  if(!el.classList.contains('mm-you')){ e.stopPropagation(); e.preventDefault(); } // (live location also opens its "You are here")
+  if(e.type==='click') rideTrick(el);
+}
+function wildTrick(where,k,beast,roam,me,follows){
+  if(beast.dataset.busy||me.gone) return; beast.dataset.busy='1'; if(where!=='sky') me.anim?.pause(); if(!follows) sfx(['elephant','chest','slime'].includes(k)?k:where==='sky'||where==='sea'?where:'critter');
   const local=appMode==='local', act=beast.querySelector('i'), R=(dx,dy,r,sx,sy)=>({transform:'translate('+dx+'px,'+dy+'px) rotate('+r+'deg) scale('+(sx||1)+','+(sy||sx||1)+')'});
   const squash=[R(0,0,0),R(0,5,0,1.350,.6),R(0,-22,0,.8,1.250),R(0,4,0,1.250,.7),R(0,-8,0,.95,1.080),R(0,0,0)];
   const moves={
@@ -2250,12 +2319,7 @@ function wildTrick(where,k,beast,roam,me,x,y){
   const ll=leafletMap.containerPointToLatLng(leafletMap.mouseEventToContainerPoint({clientX:beast.getBoundingClientRect().left+22,clientY:beast.getBoundingClientRect().top+22}));
   if(where==='sea') mapFx(ll,0,0,'mm-boom',FX_PIX.splash,3,650);
   const bb=beast.getBoundingClientRect(), rb=roam.getBoundingClientRect(), ox=bb.left+bb.width/2-rb.left, oy=bb.top+bb.height/2-rb.top;
-  for(let i=0;i<5;i++){ // a little burst of music (or coins)
-    const n=document.createElement('em'), a=-Math.PI*(.12+.19*i), d=34+Math.random()*16; n.className='mm-note';
-    if(local) n.textContent=i%2?'♫':'♪'; else n.innerHTML=travelPixelSvg(k==='chest'?WILD_COIN:WILD_NOTE,3);
-    n.style.left=ox+'px'; n.style.top=(oy-8)+'px'; roam.append(n);
-    const end=()=>n.remove(); n.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(a)*d).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d).toFixed(0)+'px))',opacity:1,offset:.65},{transform:'translate(calc(-50% + '+(Math.cos(a)*d*1.200).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d*1.200-8).toFixed(0)+'px))',opacity:0}],{duration:1100,easing:local?'ease-out':'steps(8)'}).finished.then(end,end);
-  }
+  noteBurst(roam,ox,oy,k==='chest');
   const done=()=>{ delete beast.dataset.busy; if(!me.gone&&!roam.querySelector('[data-busy]')&&me.anim?.playState==='paused') me.anim.play(); };
   act.animate(local?solid[k]||solid[where]:moves[k]||moves[where],{duration:950,easing:local?'ease-in-out':'steps(3)'}).finished.then(done,done);
 }
@@ -2581,7 +2645,7 @@ function switchTab(id){
   if(id==='settings'){
     syncDistUnitsSelect();
     
-    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); syncSoundToggles();
+    const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const xt=document.getElementById('christmasToggle'); if(xt) xt.checked=gs('christmas',true)!==false; const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); syncSoundToggles();
     const vt=document.getElementById('showVideoToggle'); if(vt) vt.checked=videoVisible;
     renderCredits();
     renderHiddenTracks();
@@ -2607,7 +2671,7 @@ function toggleMapKey(){
 }
 // ── The map, with the buttons that work on it (hide it with its toggle; remembered) ──
 let mapCenterOnPin=false; // set by a shared link to a place: the map opens on it instead of the state view
-function mapShown(){ return gs('mapShown',true)!==false; }
+function mapShown(){ return !pocketOn&&gs('mapShown',true)!==false; }
 function refreshMap(){
   // Leaflet needs its box visible to measure it: set up on first show, re-measure after
   setTimeout(()=>{
@@ -3189,7 +3253,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.40.3';
+const MM_VERSION = '1.41.0';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -4703,7 +4767,7 @@ function restoreTrack(locId,tIdx){
 // ═══════════════════════════════════════════
 // What syncs. Sign-ins, location, what's playing and per-screen layout stay on each device.
 const SYNC_KEYS=new Set(['userPacks','removedDefaultPacks','starredPacks','packFavs','dislikes','localSaved','packRatings',
-  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','carSound','soundEffects','littleSounds','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen','passport','travelSongs','travelRange','passingPlanes','countSaves','myTours','tourDone','guidesSeen']);
+  'customLocs','distUnits','locationChimes','packCarts','packClick','modeSound','carSound','soundEffects','littleSounds','packShuffle','chanShuffle','shareMarkdown','spotifyClientId','tourSeen','passport','travelSongs','travelRange','passingPlanes','christmas','countSaves','myTours','tourDone','guidesSeen']);
 const SYNC_PACK_KEY=/^pack_.+_(biomeOverrides|locTracks|pins|deletedBiomes)$/;
 const syncable=k=>SYNC_KEYS.has(k)||SYNC_PACK_KEY.test(k);
 const SYNC_CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I to mix up
@@ -4913,7 +4977,7 @@ function syncRefreshUI(fromOther){
   try{ if(isLocalMode()) renderSavedList(); }catch(e){}
   syncState.applying=false;
   
-  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); syncSoundToggles();
+  const pc=document.getElementById('packClickToggle'); if(pc) pc.checked=packClickOn(); const mst=document.getElementById('modeSoundToggle'); if(mst) mst.checked=modeSoundOn(); const xt=document.getElementById('christmasToggle'); if(xt) xt.checked=gs('christmas',true)!==false; const csv=document.getElementById('countSavesToggle'); if(csv) csv.checked=countSavesOn(); const pst=document.getElementById('passersToggle'); if(pst) pst.checked=passersOn(); syncSoundToggles();
   passportCount(); if(passportShown()) renderPassport();
   if(fromOther) syncState.note='Updated with changes from your other devices.';
   renderSyncUI();
@@ -5145,6 +5209,7 @@ function initLeafletMap(){
   leafletMap.on('zoomend',()=>{ mapZooming=false; groupMarkers(); });
   leafletMap.on('zoom',groupMarkers);
   leafletMap.getContainer().addEventListener('click',openMarkerGroup,true);
+  ['click','dblclick'].forEach(n=>leafletMap.getContainer().addEventListener(n,rideTap,true));
 
   // Click to drop a pin
   leafletMap.on('click', e=>{
@@ -5326,7 +5391,7 @@ function dist(lat1,lon1,lat2,lon2){
 function toggleTracking(){
   if(trackingActive){
     stopTracking();
-  } else {
+  } else if(tourAllows(toggleTracking)){
     startTracking();
   }
 }
@@ -8087,6 +8152,7 @@ function announceLocalPlace(fromGps,sticky){
   if(fromGps) chime('switch');
 }
 function moveListenPinTo(lat,lon,city){
+  if(!tourAllows(()=>moveListenPinTo(lat,lon,city))){ renderListenPin(); return; } // (a dragged pin goes back meanwhile)
   const you=userMarker?.getLatLng(), was=you?{lat:you.lat,lon:you.lng}:rideAt();
   travelUserMoved();
   if(trackingActive){ stopTracking(); spotifyShowSnack('Live tracking off. Listening from the pin.'); }
@@ -8561,7 +8627,7 @@ function flyPasser(s){
   el.onclick=()=>{ // its bubble has done its job; the plane finishes its turn and flies on
     if(gone) return; gone=true; go();
     el.classList.add('mm-told'); el.tabIndex=-1; el.setAttribute('aria-hidden','true'); el.blur(); anim.updatePlaybackRate(2);
-    s.go();
+    if(tourAllows(s.go)) s.go();
   };
 }
 function goToScene(s){
@@ -8591,7 +8657,7 @@ function rideLanded(){
 }
 function rideGlide(){ // smooth between ticks
   cancelAnimationFrame(rideRaf); rideRaf=0;
-  const t=rideTrip(); if(!t) return;
+  const t=rideTrip(); if(!t||pocketOn) return; // (in pocket mode travelTick still lands it)
   if(rideHop&&t===rideHop&&rideFrac(t)>=1){ rideLanded(); return; }
   if(travelMarkerKind!=='plane'&&mapShown()&&!mapZooming) drawTravel(); // (Local Listening's plane has its own loop)
   rideRaf=requestAnimationFrame(rideGlide);
@@ -8671,7 +8737,7 @@ const travelKind=t=>t.vehicle||'car';
 // How much of the vehicle is over water, 0 to 1, read from the colors of the map under it. null: can't tell
 // (map hidden, tiles still loading). Small ponds and narrow rivers don't fill enough of it to count.
 let waterCtx=null;
-function mapWater(at){
+function mapWater(at,k=1){ // k: how wide a patch to look at, 1 being the size of a vehicle
   if(!leafletMap||!mapShown()) return null;
   try{
     waterCtx=waterCtx||Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
@@ -8679,11 +8745,11 @@ function mapWater(at){
     const tiles=[...leafletMap.getPane('tilePane').querySelectorAll('img.leaflet-tile-loaded')].map(img=>({img,r:img.getBoundingClientRect()}));
     let wet=0, seen=0;
     for(const dx of [-22,-11,0,11,22]) for(const dy of [-20,-10,0]){
-      const x=box.left+p.x+dx, y=box.top+p.y+dy;
+      const x=box.left+p.x+dx*k, y=box.top+p.y+dy*k;
       const t=tiles.find(({r})=>x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom);
       if(!t) continue;
-      const k=t.img.naturalWidth/t.r.width;
-      waterCtx.drawImage(t.img,Math.floor((x-t.r.left)*k),Math.floor((y-t.r.top)*k),1,1,0,0,1,1);
+      const z=t.img.naturalWidth/t.r.width;
+      waterCtx.drawImage(t.img,Math.floor((x-t.r.left)*z),Math.floor((y-t.r.top)*z),1,1,0,0,1,1);
       const [r,g,b]=waterCtx.getImageData(0,0,1,1).data;
       seen++; if(Math.abs(r-170)<9&&Math.abs(g-211)<9&&Math.abs(b-223)<9) wet++; // OpenStreetMap's water blue
     }
@@ -8727,7 +8793,7 @@ function travelAt(t,f){ // where the vehicle is, f of the way there
 function flightHeading(t,f){ const {a,b,c}=t.curve, p=mix(a,c,f), q=mix(c,b,f); return Math.atan2(q.x-p.x,q.y-p.y)*180/Math.PI; }
 // The plane is always circling, even while it travels. Setting off, it eases from its circle onto the route; arriving,
 // it eases from the route into the circle around the new place. So it never stops, jumps or gets swapped for another drawing.
-const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calm=()=>pocketOn||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const easeIO=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
 const mapPx=p=>leafletMap.project([p.lat,p.lon],leafletMap.getZoom()).subtract(leafletMap.getPixelOrigin()); // unrounded, so it glides
 let planeRaf=0, planeHdg=null, planeDrawnAt=0, planeLast=null, planeSlide=null, mapZooming=false;
@@ -8766,6 +8832,7 @@ function drawPlane(){
   if(pose.t&&pose.f<1&&!mapZooming) planeSky(pose.t,pose.f,px);
 }
 function planeLoop(){
+  if(pocketOn){ planeRaf=0; return; }
   if(travelMarkerKind!=='plane'||!travelMarker){ planeRaf=0; planeHdg=planeLast=planeSlide=null; return; }
   if(mapShown()&&leafletMap.getContainer().clientWidth) drawPlane();
   planeRaf=requestAnimationFrame(planeLoop);
@@ -8817,6 +8884,7 @@ function returnToStamp(dest){
   if(appMode!=='local') return;
   const t=rideTrip();
   if(!t&&localPoint&&dist(localPoint.lat,localPoint.lon,dest.lat,dest.lon)<1500){ travelFocus(dest); return; } // already here
+  if(!tourAllows(()=>returnToStamp(dest))) return;
   spotifyShowSnack('Back to '+dest.city); moveListenPinTo(dest.lat,dest.lon,dest.city);
 }
 // ── TOURS ── trips with a story: set stops, each with a few songs and a line or two about why it matters.
@@ -8909,6 +8977,7 @@ const tourSongCount=()=>appMode==='local'&&tourSongsOn()?chanItems.filter(x=>x.t
 const tourLastStop=()=>!!travelTour&&travelTour.at>=travelTour.tour.stops.length-1;
 async function startTour(t){
   closeTours(); closePassport();
+  if(!tourAllows(()=>startTour(t))) return;
   setFull('map'); // sit back and watch: the idle view (asked for first, as browsers only allow full screen right after a tap)
   if(appMode!=='local') await setAppMode('local');
   switchTab('player'); if(trackingActive){ stopTracking(); spotifyShowSnack('Live location is off while you travel.'); }
@@ -8920,6 +8989,14 @@ async function startTour(t){
 function tourNext(){ // where travelDepart goes next
   const at=travelTour.at+1, s=travelTour.tour.stops[at]; if(!s) return null;
   return {lat:s.lat, lon:s.lon, city:s.city, label:s.city+(s.country?', '+s.country:''), cc:s.cc, tourAt:at};
+}
+// Anything that would take you off a tour asks first. Returns true when it's fine to carry on right away.
+function tourAllows(go){
+  if(!travelTour) return true;
+  const t=travelTour;
+  showLocalAlert('End your tour?','Are you sure? This will end your tour, “'+t.tour.name+'”. You can start it again under Tours.',
+    [{label:'Keep touring',primary:true},{label:'End tour',fn:()=>{ if(travelTour===t) leaveTour(); go(); }}]);
+  return false;
 }
 function leaveTour(){ if(!travelTour) return; travelTour=null; renderTourNote(); }
 function finishTour(){
@@ -8933,6 +9010,9 @@ function toursDone(){ // linked devices share this, so check every field
     .map(x=>({name:x.name.slice(0,60),last:x.last,stops:Number.isInteger(x.stops)&&x.stops>0&&x.stops<=TOUR_MAX.stops?x.stops:0})).sort((a,b)=>b.last-a.last).slice(0,40);
 }
 // The story of the stop you're at, in the Traverse controls
+function tourFold(on){ // read it? Tuck the story away until the next stop
+  document.querySelectorAll('.tour-note').forEach(el=>{ const b=el.querySelector('.tour-fold'); if(!b) return; el.classList.toggle('folded',on); b.textContent=on?'Read story':'Hide story'; b.setAttribute('aria-expanded',String(!on)); });
+}
 function renderTourNote(){
   const s=tourStop(), key=travelTour?travelTour.tour.id+':'+travelTour.at:'';
   const own=travelTour&&travelTour.tour.ch!=='radio'&&localChannel===travelTour.tour.ch&&!!(s||travelTour.tour.stops[0]).songs.length; // the tour decides how long you stay
@@ -8940,6 +9020,7 @@ function renderTourNote(){
   document.querySelectorAll('.tour-note').forEach(el=>{
     if(el.dataset.key===key) return; el.dataset.key=key; el.hidden=!travelTour; el.textContent=''; if(!travelTour) return;
     const t=travelTour.tour, add=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; el.append(e); return e; };
+    const fold=add('button','Hide story','tour-fold'); fold.type='button'; fold.setAttribute('aria-expanded','true'); fold.onclick=()=>tourFold(!el.classList.contains('folded')); el.classList.remove('folded'); // a new stop opens its story
     add('b',t.name); add('small',s?'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city:'Off to '+t.stops[0].city,'tour-note-at');
     add('p',s?s.text:t.about);
     if(s?.src){ const a=add('a','Read more on Wikipedia'); a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(s.src.replace(/ /g,'_')); a.target='_blank'; a.rel='noopener noreferrer'; }
@@ -9290,6 +9371,7 @@ function travelLandNow(t){
 }
 // End: stop traveling, put the car or plane away, close the panel (the music carries on)
 function travelEnd(){
+  if(!tourAllows(travelEnd)) return;
   travelLent=null;
   travelPanelOpen=false; travelReset();
 }
@@ -9801,8 +9883,8 @@ const PLANE_SIDE='<path d="M24 3c2.600 0 3.600 3.200 3.600 6v22c0 4-1.200 8-2.60
   +'<path d="M20.800 32.500 14.200 39.700v2.600h6.300zM24 3.700c1.500 0 2.400 1.100 2.900 2.700h-5.800C21.600 4.800 22.500 3.700 24 3.700z" fill="#c8381c"/>'+[12,16,20,24,28].map(y=>'<circle cx="23" cy="'+y+'" r=".9" fill="#27456b"/>').join('');
 const planeSvg=(inner,cls)=>'<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'+inner+'</svg>';
 // ── CHRISTMAS ── from December 18 through Christmas Day, every year (by this device's calendar), Santa takes over: a sleigh
-// on the road, a boat at sea and the full team in the air. Wherever he's parked, he tosses gifts.
-const xmas=()=>{ const t=new Date(); return t.getMonth()===11&&t.getDate()>=18&&t.getDate()<=25; };
+// on the road, a boat at sea and the full team in the air (unless it's switched off in Settings). Wherever he's parked, he tosses gifts.
+const xmas=()=>{ const t=new Date(); return gs('christmas',true)!==false&&t.getMonth()===11&&t.getDate()>=18&&t.getDate()<=25; };
 // Each has two frames: at rest, and with an arm up for a throw
 const SANTA_PIX={car:[['.........KKK........................','........KRRRK.......................','.......KRRRRRK......................','......KWRRRRRRK.....................','.....KKKWWWWWWK...............K..K..','...KKYYKKFFKFK...............KNKKNK.','..KHXYXHKWWWWFK..............KNNKNNK','.KHHHHHHRWWWWK................KNNNK.','.KHHHHHHRRWWRKK.K.............KMMMK.','KXXHHHHHRRRRRFFYYK............KMKMMK','KXXXXXXXXXXXXXXXXYYYY...KKKKKKMMMMRK','KYYYYYYYYYYYYYYYYK...YYYMMMMMMMMMKK.','KXXXXXXXXXXXXXXXK.....KWMMMMMMMMK...','.KXXXXXXXXXXXXXK.......KMMMMMMMMK...','..KKKKKKKKKKKKK........KMMKKKKMMK...','....K......K......K....KMKMKKMKMK...','.K..K......K.....K.....KNKNKKNKNK...','..KKKKKKKKKKKKKKK.......K.K..K.K....','....................................'],['.........KKK........................','........KRRRK.KK....................','.......KRRRRRKFFK...................','......KWRRRRRRRRK...................','.....KKKWWWWWWRRK.............K..K..','...KKYYKKFFKFRRK.............KNKKNK.','..KHXYXHKWWWWFK..............KNNKNNK','.KHHHHHHRWWWWK................KNNNK.','.KHHHHHHRRWWRK..K.............KMMMK.','KXXHHHHHRRRRRKKYYK............KMKMMK','KXXXXXXXXXXXXXXXXYYYY...KKKKKKMMMMRK','KYYYYYYYYYYYYYYYYK...YYYMMMMMMMMMKK.','KXXXXXXXXXXXXXXXK.....KWMMMMMMMMK...','.KXXXXXXXXXXXXXK.......KMMMMMMMMK...','..KKKKKKKKKKKKK........KMMKKKKMMK...','....K......K......K....KMKMKKMKMK...','.K..K......K.....K.....KNKNKKNKNK...','..KKKKKKKKKKKKKKK.......K.K..K.K....','....................................']],
   fly:[['.........KKK.................................','........KRRRK..........................K..K..','.......KRRRRRK........................KNKKNK.','......KWRRRRRRK.......................KNNKNNK','.....KKKWWWWWWK..............K..K......KNNNK.','...KKYYKKFFKFK..............KNKKNK.....KMMMK.','..KHXYXHKWWWWFK.............KNNKNNK....KMKMMK','.KHHHHHHRWWWWK...............KNNNKKKKKKMMMMRK','.KHHHHHHRRWWRKK.K............KMMMMMMMMMMMMKK.','KXXHHHHHRRRRRFFKXK...........KMKMMMMMMMMMKK..','KXXXXXXXXXXXXXXXXYYY...KKKKKKMMMMKMMMMMMMMMK.','KYYYYYYYYYYYYYYYYK..YYYMMMMMMMMMMMKKKKKMKKNK.','KXXXXXXXXXXXXXXXK....KWMMMMMMMMKNK.....KNKK..','.KXXXXXXXXXXXXXK......KMMMMMMMMMMK......K....','..KKKKKKKKKKKKK......KMMKKKKKMKKNK...........','....K......K......K..KNK.....KNKK............','.K..K......K.....K....K.......K..............','..KKKKKKKKKKKKKKK............................','.............................................'],['.........KKK.................................','........KRRRK.KK.......................K..K..','.......KRRRRRKFFK.....................KNKKNK.','......KWRRRRRRRRK.....................KNNKNNK','.....KKKWWWWWWRRK............K..K......KNNNK.','...KKYYKKFFKFRRK............KNKKNK.....KMMMK.','..KHXYXHKWWWWFK.............KNNKNNK....KMKMMK','.KHHHHHHRWWWWK...............KNNNKKKKKKMMMMRK','.KHHHHHHRRWWRK..K............KMMMMMMMMMMMMKK.','KXXHHHHHRRRRRKKKXK...........KMKMMMMMMMMMKK..','KXXXXXXXXXXXXXXXXYYY...KKKKKKMMMMKMMMMMMMMMK.','KYYYYYYYYYYYYYYYYK..YYYMMMMMMMMMMMKKKKKMKKNK.','KXXXXXXXXXXXXXXXK....KWMMMMMMMMKNK.....KNKK..','.KXXXXXXXXXXXXXK......KMMMMMMMMMMK......K....','..KKKKKKKKKKKKK......KMMKKKKKMKKNK...........','....K......K......K..KNK.....KNKK............','.K..K......K.....K....K.......K..............','..KKKKKKKKKKKKKKK............................','.............................................']],
@@ -9894,25 +9976,37 @@ function santaToss(marker,flying){
   const arm=el.querySelector('.mm-arm')||[...el.querySelectorAll('.mm-santa>span')].find(x=>x.offsetWidth); if(!arm) return;
   const a=arm.getBoundingClientRect(), m=leafletMap.getContainer().getBoundingClientRect(); if(!a.width) return;
   const x=a.left+a.width/2-m.left, y=a.top+(arm.classList.contains('mm-arm')?a.height/2:8)-m.top; if(x<0||y<0||x>m.width||y>m.height) return;
+  let go=0, fall=0, ok=false; // he aims: a few short throws, then longer ones, until one would come down on land
+  for(let i=0;i<14&&!ok;i++){
+    const far=i<5?1:1+(i-4)*.3;
+    go=(Math.random()<.5?-1:1)*(flying?8+Math.random()*26:34+Math.random()*34)*far; fall=flying?64+Math.random()*(far-1)*26:(22+Math.random()*16)*(i>4&&i%2?-far:1);
+    const w=mapWater(leafletMap.containerPointToLatLng([x+go,y+fall+(flying?14:6)]),.45); ok=w===null||w<.1; // (null: can't tell)
+  }
+  if(!ok) return false; // only water around: he keeps it for the next place
   el.classList.add('mm-tossing'); setTimeout(()=>el.classList.remove('mm-tossing'),450);
   const local=appMode==='local', c=['#c8381c','#27456b','#1f6f4a','#8e5bc4'][Math.floor(Math.random()*4)], px=['#e63946','#4361ee','#8e5bc4','#2a9d8f'][Math.floor(Math.random()*4)];
   const art=local?(flying?TOY_CHUTE:TOY_GIFT)(c):travelPixelSvg(SANTA_PIX[flying?'chute':'gift'][0],2,flying?TRAVEL_INK:{...TRAVEL_INK,R:px}); // app-written markup only
-  const go=(Math.random()<.5?-1:1)*(flying?8+Math.random()*26:34+Math.random()*34), ms=flying?5200:4200;
-  const g=L.marker(leafletMap.containerPointToLatLng([x,y]),{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="mm-fx mm-gift'+(flying?' mm-chute':'')+'" style="--go:'+go.toFixed(0)+'px;--fall:'+(flying?64:22+Math.random()*16).toFixed(0)+'px"><i><b>'+art+'</b></i></div>'}),interactive:false,keyboard:false,zIndexOffset:flying?2300:2600}).addTo(leafletMap);
+  const ms=flying?5200:4200;
+  const g=L.marker(leafletMap.containerPointToLatLng([x,y]),{icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="mm-fx mm-gift'+(flying?' mm-chute':'')+'" style="--go:'+go.toFixed(0)+'px;--fall:'+fall.toFixed(0)+'px"><i><b>'+art+'</b></i></div>'}),interactive:false,keyboard:false,zIndexOffset:flying?2300:2600}).addTo(leafletMap);
   setTimeout(()=>g.remove(),ms);
 }
 let santaPopAt=0, santaNext=0, santaOn=xmas();
+function setXmas(on){ ss('christmas',!!on); santaSwap(); }
+function santaSwap(){ // everyone changes vehicle: when Christmas comes or goes with the page open, or it's switched on or off
+  const on=xmas(); if(on===santaOn) return on;
+  santaOn=on; modeRides(); travelMarkerKind=''; travelMarker?.remove(); travelMarker=null; userMarker?.setIcon(userIcon());
+  if(!on) document.querySelectorAll('.mm-gift').forEach(g=>{ g.style.display='none'; });
+  renderTravel(); renderMapLegend(); if(document.getElementById('toursOverlay')?.classList.contains('open')&&!tourDraft) renderTours();
+  return on;
+}
 setInterval(()=>{
-  const on=xmas(); // the page may stay open over midnight: everyone changes vehicle
-  if(on!==santaOn){ santaOn=on; modeRides(); travelMarkerKind=''; travelMarker?.remove(); travelMarker=null; userMarker?.setIcon(userIcon()); renderTravel(); }
+  const on=santaSwap();
   const now=Date.now(); if(!on||now<santaNext||document.hidden||!leafletMap) return;
   const t=rideTrip(), away=t&&travelMarker&&rideFrac(t)<1; // on his way somewhere
   santaNext=now+(away?700+Math.random()*2000:1600+Math.random()*3400);
   if(document.querySelector('.mm-gift')&&now-santaPopAt>20000&&Math.random()<.4){ santaPopAt=now; sfx('gift'); } // a soft pop now and then, not every time
-  if(away){ // gifts for the places he passes: on parachutes from the air, and not into the open sea
-    const fly=t.vehicle==='plane', w=fly?mapWater(travelMarker.getLatLng()):0; if(w!==null&&w>.95){ santaNext=now+500; return; }
-    santaToss(travelMarker,fly);
-  } else if(userMarker){ if(!carMoving) santaToss(userMarker,liveKind==='plane'); }
+  if(away){ if(santaToss(travelMarker,t.vehicle==='plane')===false) santaNext=now+500; } // gifts for the places he passes, on parachutes from the air
+  else if(userMarker){ if(!carMoving) santaToss(userMarker,liveKind==='plane'); }
   else if(travelMarker) santaToss(travelMarker,rideKind()==='plane');
 },600);
 // The mode tabs show each mode's own vehicles: the pixel car and jet, the tin plane and boat
@@ -10606,6 +10700,7 @@ function playSavedStation(st){
   playStation(i);
 }
 function goToSavedSpot(sp){
+  if(!tourAllows(()=>goToSavedSpot(sp))) return;
   if(trackingActive) stopTracking();
   if(['popular','made','roots','genres','radio'].includes(sp.channel)){ localChannel=sp.channel==='genres'?'popular':sp.channel; ss('localChannel',localChannel); }
   setPlayerBusy(true); // your input is being processed

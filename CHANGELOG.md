@@ -1,6 +1,27 @@
 # MusicMap Changelog
 
-## v1.40.3 — Current
+## v1.41.0 — Current
+**Release date:** 2026-12-19
+
+### Added
+- **Pocket mode** in the Idle view (the lock button). The screen goes black, every animation stops and touches are ignored until you slide to unlock, while the music and your trip carry on. YouTube requires its video to stay in view while it plays, so that stays lit unless you've hidden the video; Spotify, SoundCloud and radio go fully black.
+- **Hide story** on a tour: once you've read about a stop, tuck its story away to free up the screen. Read story brings it back, and the next stop opens its own.
+- Tap your own car, boat or plane and it does a trick. At Christmas, Santa throws in a present.
+
+### Changed
+- Tap one bird in a flock and they all loop, one after another, and keep flying instead of stopping in the air.
+
+## v1.40.4
+**Release date:** 2026-12-19
+
+### Added
+- **Christmas mode** switch in Settings. Turn it off to keep the usual car, boat and plane, sounds and tours from December 18 to 25.
+
+### Changed
+- Leaving a tour now asks first. Tapping somewhere else on the map, searching, switching modes, ending the trip or starting another tour shows “End your tour?”, with Keep touring as the first choice.
+- Santa aims his presents at land now. With only water around, he keeps them for the next place.
+
+## v1.40.3
 **Release date:** 2026-12-19
 
 ### Changed

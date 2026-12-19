@@ -547,6 +547,8 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-hold[aria-pressed=true]{background:#14231f;color:#f5e9bd}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .travel-status{color:#2d423c;text-align:left;font-weight:600}
 .musicmap-root:not(#mm-scope) .mm-travel{position:relative;width:0;height:0;pointer-events:none}
+.musicmap-root:not(#mm-scope) .mm-travel .mm-pop :is(.mm-toy,.mm-plane,.mm-vehicle){pointer-events:auto;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mm-travel .mm-pop .mm-shade :is(.mm-toy,.mm-plane){pointer-events:none}
 .musicmap-root:not(#mm-scope) .mm-vehicle{position:absolute;left:0;top:0;transform-origin:50% 50%}
 .musicmap-root:not(#mm-scope) .mm-car,.musicmap-root:not(#mm-scope) .mm-boat{top:auto;bottom:-3px;width:max-content;transform:translateX(-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .musicmap-root:not(#mm-scope) .mm-car svg,.musicmap-root:not(#mm-scope) .mm-boat svg{display:block}
@@ -654,6 +656,14 @@
 .musicmap-root:not(#mm-scope) .tour-note b{font-size:15px;line-height:1.25}
 .musicmap-root:not(#mm-scope) .tour-note small{margin-top:2px;font-size:12px;opacity:.85}
 .musicmap-root:not(#mm-scope) .tour-note p{margin:6px 0 4px}
+.musicmap-root:not(#mm-scope) .tour-fold{float:right;min-height:32px;margin:0 0 4px 10px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font:600 12px/1.2 var(--sans);cursor:pointer}
+.musicmap-root:not(#mm-scope) .mode-local .tour-fold{border-radius:5px}
+.musicmap-root:not(#mm-scope) .tour-note.folded{display:flow-root}
+.musicmap-root:not(#mm-scope) .tour-note.folded :is(b,p,a){display:none}
+.musicmap-root:not(#mm-scope) .tour-note.folded .tour-fold{margin-bottom:0}
+.musicmap-root:not(#mm-scope) .tour-note.folded small{margin:0;line-height:32px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-fold{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note.folded small{line-height:inherit}
 .musicmap-root:not(#mm-scope) .tour-note a{color:inherit;font-size:12px;text-decoration:underline}
 .musicmap-root:not(#mm-scope) .travel-panel.touring .travel-set label:last-child,.musicmap-root:not(#mm-scope) .travel-panel.tour-sets .travel-set{display:none}
 @media (max-width:1000px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note :is(p,a){display:none}}
@@ -1502,6 +1512,19 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn .ic{width:18px;height:18px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(#npDislikeBtn,#npYtBtn){display:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle.mm-mapview .hero-progress,.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note b{display:none}}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket,.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #pocket{background:#000!important;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket::before,.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket::after{display:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket *,.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket *::before,.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket *::after{visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;cursor:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #ytContainer:not(.sp-mode,.sc-mode){visibility:visible!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #ytContainer:not(.sp-mode,.sc-mode) iframe{visibility:visible!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #pocket{visibility:visible!important;pointer-events:auto!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #pocket.show :is(#pocketUi,#pocketUi *){visibility:visible!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-pocket #pocket.show #pocketKnob{pointer-events:auto!important;cursor:pointer!important}
+.musicmap-root:not(#mm-scope) #pocket{position:fixed;inset:0;z-index:0}
+.musicmap-root:not(#mm-scope) #pocketUi{position:absolute;transform:translate(-50%,-50%);width:264px;color:#8a8a8a;font:500 13px/1.4 var(--sans);text-align:center}
+.musicmap-root:not(#mm-scope) #pocketTrack{position:relative;height:56px;margin-top:14px;border:1px solid #3a3a3a;border-radius:28px;line-height:54px;padding-left:44px;box-sizing:border-box}
+.musicmap-root:not(#mm-scope) #pocketKnob{position:absolute;left:3px;top:3px;width:48px;height:48px;padding:0;border:1px solid #555;border-radius:50%;background:#1c1c1c;color:#b5b5b5;display:flex;align-items:center;justify-content:center;touch-action:none}
+.musicmap-root:not(#mm-scope) #pocketKnob:focus-visible{outline:2px solid #b5b5b5;outline-offset:2px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle,.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle #leafletMap{cursor:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.map-search,.mapview-bar,.leaflet-control-zoom){opacity:0;pointer-events:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.hero-controls,.cast-wrap,.travel-ctls,.travel-set,.travel-actions,.local-pin-actions,.loc-status){display:none!important}
