@@ -7,27 +7,13 @@
 Needs Pillow, Chrome or Edge, and the internet (for the app's fonts).
 """
 import json
-import shutil
-import subprocess
-import sys
-import tempfile
-from pathlib import Path
 from PIL import Image
+from app_art import ASSETS, picture
 from make_logo_images import LETTERS
 
-ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / 'wordpress-plugin' / 'musicmap' / 'assets'
-APP = (ROOT / 'musicmap.html').read_text(encoding='utf-8')
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@500;600'
          '&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=block">')
 
-
-def cut(start, end):
-    i = APP.index(start)
-    return APP[i:APP.index(end, i)]
-
-
-ART = cut('const TRAVEL_PIX={', 'function travelIconHtml(') + cut('const STAMP_LOOKS=', 'function stampLook(')
 
 # Every square of the picture is one 10px cell, like a handheld game's screen
 BIOME = '''<style>body{margin:0;background:#141b4d}canvas{display:block}</style>
@@ -74,7 +60,7 @@ b+='<path d="M'+C[0]+'Q'+C[1]+' '+C[2]+'" fill="none" stroke="#c8321c" stroke-wi
 document.getElementById('bg').innerHTML=b;
 const f=.52,p=at(f),q=at(f+.01),h=Math.atan2(q[0]-p[0],-(q[1]-p[1]))*180/Math.PI, size=200;
 const plane=(art,x,y,o)=>'<div class="abs" style="left:'+(x-size/2)+'px;top:'+(y-size/2)+'px;opacity:'+o+';transform:rotate('+h+'deg)">'+planeSvg(art).replace('width="44" height="44"','width="'+size+'" height="'+size+'"')+'</div>';
-const stamp=(cc,city,land,x,y,tilt,r)=>{const s=STAMP_LOOKS[cc];return '<div class="abs st" style="left:'+x+'px;top:'+y+'px;transform:translateX(-50%) rotate('+tilt+'deg);--i:'+s.ink+';--t:'+s.tint+';border-radius:'+r+'"><b>'+s.mark+' '+city+'</b><small>'+land+'</small></div>'};
+const stamp=(cc,city,land,x,y,tilt,r)=>{const s=STAMP_LOOKS[cc];return '<div class="abs st" style="left:'+x+'px;top:'+y+'px;transform:translateX(-50%) rotate('+tilt+'deg);--i:'+s.ink+';--t:'+s.tint+';border-radius:'+r+'"><b>'+city+'</b><small>'+land+'</small></div>'};
 const cloud=(x,y,w)=>'<div class="abs" style="left:'+x+'px;top:'+y+'px">'+cloudSvg().replace('width="120" height="73"','width="'+w+'" height="'+w*.608+'"')+'</div>';
 document.getElementById('more').innerHTML=cloud(1010,30,150)+cloud(560,52,110)+plane('<path d="'+PLANE_SHAPE+'" fill="#14231f"/>',p[0]+34,p[1]+50,.2)+plane(PLANE_ART,p[0],p[1],1)
   +stamp('fr','Paris','France',640,366,-5,'16px')+stamp('jp','Tokyo','Japan',1070,196,5,'999px');
@@ -84,26 +70,11 @@ d+='<span style="left:935px;top:58px;color:#fff">Tokyo</span><i style="position:
 </script>'''
 
 
-def browser():
-    for p in (r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'):
-        if Path(p).exists():
-            return p
-    return shutil.which('google-chrome') or shutil.which('chromium') or sys.exit('Needs Chrome or Edge')
-
-
 def shoot(name, body, colors):
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        page, shot = Path(tmp) / 'card.html', Path(tmp) / 'card.png'
-        page.write_text(f'<!doctype html><meta charset="utf-8">{FONTS}<script>{ART}</script>{body}', encoding='utf-8')
-        subprocess.run([browser(), '--headless=new', f'--user-data-dir={tmp}/profile', '--no-first-run', '--hide-scrollbars',
-                        '--force-device-scale-factor=1', '--window-size=1200,630', '--virtual-time-budget=8000',
-                        f'--screenshot={shot}', page.as_uri()], check=True, capture_output=True, timeout=90)
-        im = Image.open(shot).convert('RGB')
-        if im.size != (1200, 630):
-            sys.exit(f'{name}: got {im.size}, wanted 1200x630')
-        out = ASSETS / f'musicmap-traverse-{name}.png'
-        im.quantize(colors, dither=Image.Dither.NONE).save(out, optimize=True)
-        print('saved', out.name, f'{out.stat().st_size:,} B')
+    im = picture(FONTS + body).convert('RGB')
+    out = ASSETS / f'musicmap-traverse-{name}.png'
+    im.quantize(colors, dither=Image.Dither.NONE).save(out, optimize=True)
+    print('saved', out.name, f'{out.stat().st_size:,} B')
 
 
 shoot('biome-beats', BIOME.replace('__LETTERS__', json.dumps(LETTERS)), 128)

@@ -1,6 +1,24 @@
 # MusicMap Changelog
 
-## v1.38 — Current
+## v1.39 — Current
+**Release date:** 2026-12-18
+
+### Added
+- **Wildlife on the map:** now and then, birds fly over, something swims by in the sea or a critter hops across the land. Local Listening has animals that suit the region. Biome Beats has its own little video game characters. They potter about for a while, then wander off. Tap one and it does a trick.
+
+### Changed
+- **Roots comes first** in Local Listening, then Homegrown, Radio and Popular. New listeners start on Roots; if you'd already picked a channel, it's kept. A country without a Roots list plays its homegrown artists instead.
+- **Idle view** is the new name for the full map, and its button now sits with the main ones above the map.
+- The two mode tabs show their vehicles: the pixel car and jet for Biome Beats, the tin plane and boat for Local Listening. The link-preview picture has the car, plane and boat on it too.
+- In the full map on a wide screen, the passport is on the right again while you use the map. When the map goes idle, the passport's buttons hide, it joins the place and the player on the left, and it scrolls slowly through your stamps. A new stamp brings it back to the top.
+
+### Fixed
+- **Traverse with Spotify** in Local Listening got stuck: Spotify moves on to the next song by itself, and the trip didn't notice. Those songs now count, and the trip lands when one ends. YouTube's own next song counts too.
+- An artist playing from Spotify is now one song, then the next artist, the same as YouTube.
+- The logo was missing on the full-screen views on sites that load pictures late.
+- The buttons above the map were squeezed into one row when the page has a sidebar. They fill even rows now.
+
+## v1.38
 **Release date:** 2026-12-18
 
 ### Added

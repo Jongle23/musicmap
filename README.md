@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.38
+# 🎵 MusicMap v1.39
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -90,7 +90,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.38"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.39"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
@@ -168,10 +168,10 @@ Switch between **Biome Beats** (the game-pack mode — a nod to MusicMap's origi
 
 Pick a channel from the sub-menu at the top of the **Channels** tab:
 
-- **Popular** — the country's top songs (Apple Music charts) plus the same chart split into genre mixes (Pop, Country, Hip-Hop/Rap…). Tap the top songs or a genre to open it: it shuffles and starts playing
+- **Roots** — the country's own traditional and home-grown styles (96 countries so far), with a short note on each style and the artists known for it. This is where new listeners start
 - **Homegrown** — well-known artists born or formed near the pin, most famous first
-- **Roots** — the country's own traditional and home-grown styles (96 countries so far), with a short note on each style and the artists known for it
 - **Radio** — live stations broadcasting near the pin; keeps playing with the screen off
+- **Popular** — the country's top songs (Apple Music charts) plus the same chart split into genre mixes (Pop, Country, Hip-Hop/Rap…). Tap the top songs or a genre to open it: it shuffles and starts playing
 
 **Traverse** scans the world like a radio dial: you hear a few songs (or minutes of Radio) in one city, then travel to another while one more plays. Trips over about 200 miles fly; shorter ones go by car or boat. By default it's usually a nearby country, and now and then somewhere far away it hasn't been for a while; the same settings as in Biome Beats change that. It only lands where the channel you're on has something to play. The same controls work here: Go back, Hold and Skip.
 
