@@ -550,6 +550,19 @@
 .musicmap-root:not(#mm-scope) .mm-travel .mm-pop :is(.mm-toy,.mm-plane,.mm-vehicle){pointer-events:auto;cursor:pointer}
 .musicmap-root:not(#mm-scope) .mm-travel .mm-pop .mm-shade :is(.mm-toy,.mm-plane){pointer-events:none}
 .musicmap-root:not(#mm-scope) .mm-vehicle{position:absolute;left:0;top:0;transform-origin:50% 50%}
+.musicmap-root:not(#mm-scope) .mm-say{position:absolute;z-index:5;width:max-content;max-width:230px;padding:7px 12px;transform:translate(calc(-50% + var(--dx,0px)),-100%);border:1px solid #14231f;border-radius:14px;background:#fffdf4;color:#14231f;text-align:center;pointer-events:none;box-shadow:0 3px 8px rgba(20,35,31,.3);animation:mmSay .28s cubic-bezier(.3,1.500,.6,1) backwards;transition:opacity .35s}
+.musicmap-root:not(#mm-scope) .mm-say b{display:block;font:700 15px/1.3 var(--sans)}
+.musicmap-root:not(#mm-scope) .mm-say small{display:block;font:500 11px/1.3 var(--sans);color:#4d5f59}
+.musicmap-root:not(#mm-scope) .mm-say i{display:block;font:500 13px/1.35 var(--sans)}
+.musicmap-root:not(#mm-scope) .mm-say::after{content:'';position:absolute;left:calc(50% - var(--dx,0px) - 6px);bottom:-6.500px;width:11px;height:11px;border:solid #14231f;border-width:0 1px 1px 0;background:#fffdf4;transform:rotate(45deg)}
+.musicmap-root:not(#mm-scope) .mm-say.bye{opacity:0}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-say{border:0;border-radius:0;padding:9px 12px;background:#fff;color:#1b1b2f;box-shadow:0 -3px 0 #1b1b2f,0 3px 0 #1b1b2f,-3px 0 0 #1b1b2f,3px 0 0 #1b1b2f;animation-timing-function:steps(3)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-say b{font:400 11px/1.5 'Press Start 2P',var(--sans)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-say i{margin-top:2px;font:400 9px/1.5 'Press Start 2P',var(--sans)}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-say small{margin-top:3px;font:400 8px/1.4 'Press Start 2P',var(--sans);color:#55556e}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-say::after{left:calc(50% - var(--dx,0px) - 3px);bottom:-6px;width:6px;height:6px;border:0;background:#fff;transform:none;box-shadow:-3px 0 0 #1b1b2f,3px 0 0 #1b1b2f,0 3px 0 #1b1b2f}
+@keyframes mmSay{from{opacity:0;scale:.5}}
+@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .mm-say{animation:none}}
 .musicmap-root:not(#mm-scope) .mm-car,.musicmap-root:not(#mm-scope) .mm-boat{top:auto;bottom:-3px;width:max-content;transform:translateX(-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .musicmap-root:not(#mm-scope) .mm-car svg,.musicmap-root:not(#mm-scope) .mm-boat svg{display:block}
 .musicmap-root:not(#mm-scope) .mm-vehicle>span{display:none}

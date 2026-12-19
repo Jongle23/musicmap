@@ -2295,6 +2295,7 @@ function rideTrick(el){
     go(pop,{car:[[0,'scale(1)'],[.12,'scale(.9)'],[.5,'scale(1.550)'],[.86,'scale(.93)'],[1,'scale(1)']],boat:[[0,'scale(1)'],[.45,'scale(1.300)'],[.8,'scale(.95)'],[1,'scale(1)']],plane:[[0,'scale(1)'],[.5,'scale(1.400)'],[1,'scale(1)']]}[kind],'ease-in-out');
     go(el.querySelector('.mm-rock,.mm-loop'),{car:[[0,'rotateY(0)'],[.14,'rotateY(0)'],[.84,'rotateY(360deg)'],[1,'rotateY(360deg)']],boat:[[0,'rotateX(0)'],[.3,'rotateX(38deg)'],[.55,'rotateX(-24deg) rotateY(26deg)'],[.78,'rotateX(12deg) rotateY(-18deg)'],[1,'rotateX(0)']],plane:[[0,'rotateY(0)'],[1,'rotateY(720deg)']]}[kind],'ease-in-out');
   } else go(pop,{car:[[0,'none'],[.25,'translateY(-21px)'],[.4,'translateY(-21px) scaleX(-1)'],[.6,'translateY(-12px)'],[.75,'none'],[.87,'translateY(-6px)'],[1,'none']],boat:[[0,'none'],[.25,'translateY(-12px)'],[.5,'translateY(6px)'],[.75,'translateY(-6px)'],[1,'none']],plane:[[0,'none'],[.25,'translateY(-15px) scaleX(-1)'],[.5,'translateY(-24px)'],[.75,'translateY(-15px) scaleX(-1)'],[1,'none']]}[kind],'steps(3)');
+  if(xmas()) santaSay(you?userMarker:travelMarker);
   if(xmas()) setTimeout(()=>santaToss(you?userMarker:travelMarker,kind==='plane'),500); // Santa throws in a present
 }
 function rideTap(e){ // a tap on your ride isn't a tap on the map under it
@@ -3253,7 +3254,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.41.0';
+const MM_VERSION = '1.41.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9991,6 +9992,61 @@ function santaToss(marker,flying){
   setTimeout(()=>g.remove(),ms);
 }
 let santaPopAt=0, santaNext=0, santaOn=xmas();
+// What Santa says, in a language of the place he's in: [greeting, language, its code, the countries]
+const SANTA_SAYS=[
+  ['Merry Christmas!','English','en','us ca au sg hk ng jm tt bb bs bz gy ag dm gd kn lc vc bm ky vg vi gi ug zm mw bw na ls sz lr sl gm fj mm'],['Happy Christmas!','English','en','gb'],
+  ['¡Feliz Navidad!','Spanish','es','es mx ar co cl pe ve ec gt cu bo do hn py sv ni cr pa uy pr gq'],['Feliz Natal!','Portuguese','pt','br pt ao mz cv gw st'],
+  ['Joyeux Noël !','French','fr','fr mc cd cg ci cm ga bj tg bf cf gp mq gf re pf nc'],['Frohe Weihnachten!','German','de','de at ch li'],['Buon Natale!','Italian','it','it sm va'],
+  ['Vrolijk kerstfeest!','Dutch','nl','nl be sr'],['Schéi Chrëschtdeeg!','Luxembourgish','lb','lu'],['Nollaig shona!','Irish','ga','ie'],['Glædelig jul!','Danish','da','dk'],['God jul!','Norwegian','no','no'],['God jul!','Swedish','sv','se'],
+  ['Hyvää joulua!','Finnish','fi','fi'],['Gleðileg jól!','Icelandic','is','is'],['Gleðilig jól!','Faroese','fo','fo'],['Juullimi pilluarit!','Greenlandic','kl','gl'],['Häid jõule!','Estonian','et','ee'],['Priecīgus Ziemassvētkus!','Latvian','lv','lv'],['Linksmų Kalėdų!','Lithuanian','lt','lt'],
+  ['Wesołych Świąt!','Polish','pl','pl'],['Veselé Vánoce!','Czech','cs','cz'],['Veselé Vianoce!','Slovak','sk','sk'],['Boldog karácsonyt!','Hungarian','hu','hu'],['Crăciun fericit!','Romanian','ro','ro md'],['Весела Коледа!','Bulgarian','bg','bg'],
+  ['Καλά Χριστούγεννα!','Greek','el','gr cy'],['Sretan Božić!','Croatian','hr','hr'],['Sretan Božić!','Bosnian','bs','ba'],['Vesel božič!','Slovenian','sl','si'],['Срећан Божић!','Serbian','sr','rs'],['Srećan Božić!','Montenegrin','sr-Latn','me'],['Среќен Божиќ!','Macedonian','mk','mk'],['Gëzuar Krishtlindjet!','Albanian','sq','al xk'],
+  ['З Різдвом!','Ukrainian','uk','ua'],['З Калядамі!','Belarusian','be','by'],['С Рождеством!','Russian','ru','ru'],['გილოცავთ შობას!','Georgian','ka','ge'],['Շնորհավոր Սուրբ Ծնունդ!','Armenian','hy','am'],['Mutlu Noeller!','Turkish','tr','tr'],['Il-Milied it-Tajjeb!','Maltese','mt','mt'],['Bon Nadal!','Catalan','ca','ad'],
+  ['メリークリスマス！','Japanese','ja','jp'],['메리 크리스마스!','Korean','ko','kr'],['圣诞快乐！','Chinese','zh-Hans','cn'],['聖誕快樂！','Chinese','zh-Hant','tw mo'],['Chúc mừng Giáng sinh!','Vietnamese','vi','vn'],['สุขสันต์วันคริสต์มาส!','Thai','th','th'],['Maligayang Pasko!','Filipino','fil','ph'],['Selamat Natal!','Indonesian','id','id tl'],['Selamat Hari Krismas!','Malay','ms','my'],
+  ['क्रिसमस की शुभकामनाएँ!','Hindi','hi','in'],['শুভ বড়দিন!','Bengali','bn','bd'],['සුබ නත්තලක් වේවා!','Sinhala','si','lk'],['کرسمس مبارک!','Urdu','ur','pk'],['عيد ميلاد مجيد!','Arabic','ar','lb eg sy jo ps iq'],['חג שמח!','Hebrew','he','il'],
+  ['መልካም ገና!','Amharic','am','et'],['Heri ya Krismasi!','Swahili','sw','ke tz'],['Ukhisimusi omuhle!','Zulu','zu','za'],['Kisimusi yakanaka!','Shona','sn','zw'],['Afehyia pa!','Twi','tw','gh'],['Noheli nziza!','Kinyarwanda','rw','rw'],['Noheli nziza!','Kirundi','rn','bi'],['Tratra ny Noely!','Malagasy','mg','mg'],
+  ['Jwaye Nwèl!','Haitian Creole','ht','ht'],['Bon Pasco!','Papiamento','pap','aw cw'],['Meri Kirihimete!','Māori','mi','nz'],['Manuia le Kerisimasi!','Samoan','sm','ws'],['Kilisimasi Fiefia!','Tongan','to','to'],['Meri Krismas!','Tok Pisin','tpi','pg']];
+// Places with a language of their own: [country, region, greeting, language, its code]
+const SANTA_REGIONS=[['ca',/qu[eé]bec/i,'Joyeux Noël !','French','fr'],['es',/catal|balear/i,'Bon Nadal!','Catalan','ca'],['es',/galicia/i,'Bo Nadal!','Galician','gl'],['es',/basque|euskadi|pa[ií]s vasco/i,'Eguberri on!','Basque','eu'],
+  ['us',/hawai/i,'Mele Kalikimaka!','Hawaiian','haw'],['us',/puerto rico/i,'¡Feliz Navidad!','Spanish','es'],['gb',/wales|cymru/i,'Nadolig Llawen!','Welsh','cy'],['gb',/scotland/i,'Nollaig Chridheil!','Scottish Gaelic','gd'],
+  ['ch',/gen[eè]v|vaud|neuch|jura/i,'Joyeux Noël !','French','fr'],['ch',/ticino/i,'Buon Natale!','Italian','it'],['be',/walloni|li[eè]ge|hainaut|namur/i,'Joyeux Noël !','French','fr'],['fr',/brittany|bretagne/i,'Nedeleg laouen!','Breton','br']];
+// The ones in another alphabet, spelled out so anyone can read them aloud
+const SANTA_READ={'Весела Коледа!':'Vesela Koleda!','Καλά Χριστούγεννα!':'Kala Christougenna!','Срећан Божић!':'Srećan Božić!','Среќен Божиќ!':'Srekjen Bozhikj!','З Різдвом!':'Z Rizdvom!','З Калядамі!':'Z Kaliadami!','С Рождеством!':'S Rozhdestvom!',
+  'გილოცავთ შობას!':'Gilotsavt Shobas!','Շնորհավոր Սուրբ Ծնունդ!':'Shnorhavor Surb Tsnund!','メリークリスマス！':'Merii Kurisumasu!','메리 크리스마스!':'Meri Keuriseumaseu!','圣诞快乐！':'Shengdan kuaile!','聖誕快樂！':'Shengdan kuaile!','สุขสันต์วันคริสต์มาส!':'Suksan wan Khritmat!',
+  'क्रिसमस की शुभकामनाएँ!':'Krismas ki shubhkamnayen!','শুভ বড়দিন!':'Shubho Borodin!','සුබ නත්තලක් වේවා!':'Suba Naththalak Wewa!','کرسمس مبارک!':'Krismas Mubarak!','عيد ميلاد مجيد!':'Eid Milad Majeed!','חג שמח!':'Chag Sameach!','መልካም ገና!':'Melkam Gena!'};
+function santaGreeting(){
+  let cc='', where='';
+  if(appMode==='local'){ const p=localPoint?.place; cc=p?.cc||''; where=(placeLabel(p)||'')+' '+(p?.region||''); }
+  else { // Biome Beats doesn't look up the country: go by the nearest city on the list, if there's one close by
+    const h=travelHere(); let best=350000;
+    if(h) TRAVEL_CITIES.forEach(c=>c.cities.forEach(x=>{ const m=dist(h.lat,h.lon,x.lat,x.lon); if(m<best){ best=m; cc=c.cc; } }));
+  }
+  const at=SANTA_REGIONS.find(x=>x[0]===cc&&x[1].test(where)); if(at) return at.slice(2);
+  return (cc?SANTA_SAYS.find(x=>x[3].split(' ').includes(cc)):SANTA_SAYS[0])||['Happy holidays!','English','en']; // where Christmas isn't so common
+}
+function santaSay(marker){
+  const el=marker?.getElement()?.querySelector('.mm-travel'), box=leafletMap?.getContainer(); if(!el||el.closest('.mm-out')||!mapShown()||document.hidden||el.querySelector('.mm-say')) return false;
+  const body=el.querySelector('.mm-toy,.mm-vehicle,.mm-plane:not(.mm-shade *)'); if(!body) return false;
+  const b=body.getBoundingClientRect(), h=el.getBoundingClientRect(), m=box.getBoundingClientRect(), [text,language,code]=santaGreeting();
+  const say=document.createElement('div'); say.className='mm-say'; say.setAttribute('aria-hidden','true');
+  const t=document.createElement('b'); t.textContent=text; t.lang=code; t.dir='auto'; say.append(t);
+  if(SANTA_READ[text]){ const i=document.createElement('i'); i.textContent=SANTA_READ[text]; say.append(i); }
+  if(language!=='English'){ const s=document.createElement('small'); s.textContent=language; say.append(s); }
+  const x=b.left+b.width/2; say.style.left=(x-h.left)+'px'; say.style.top=(b.top+b.height/2-h.top-(appMode==='local'?48:b.height/2+10))+'px';
+  const z=marker.options.zIndexOffset||0; marker.setZIndexOffset(9000); // nothing he throws covers his words
+  el.append(say);
+  const w=say.offsetWidth/2, dx=Math.max(m.left+8+w-x,Math.min(0,m.right-8-w-x)); say.style.setProperty('--dx',Math.round(Math.max(-w+18,Math.min(w-18,dx)))+'px'); // stays on the map, its tail stays on Santa
+  setTimeout(()=>say.classList.add('bye'),5200); setTimeout(()=>{ say.remove(); marker.setZIndexOffset(z); },5600);
+  return true;
+}
+let santaAt='', santaSayAt=0;
+function santaTalk(now){ // a few seconds after he gets somewhere, then once in a while
+  const m=userMarker||travelMarker, t=rideTrip(), away=userMarker?carMoving:t&&rideFrac(t)<1;
+  if(!m||away){ santaAt=''; return; }
+  const p=localPoint?.place, h=travelHere(), key=appMode==='local'?(p?.cc?p.cc+(p.city||''):''):h?h.lat.toFixed(1)+','+h.lon.toFixed(1):''; if(!key) return; // (its name is still being looked up)
+  if(appMode+key!==santaAt){ santaAt=appMode+key; santaSayAt=now+3000; return; }
+  if(now>=santaSayAt) santaSayAt=now+(santaSay(m)?60000+Math.random()*60000:5000);
+}
 function setXmas(on){ ss('christmas',!!on); santaSwap(); }
 function santaSwap(){ // everyone changes vehicle: when Christmas comes or goes with the page open, or it's switched on or off
   const on=xmas(); if(on===santaOn) return on;
@@ -10001,7 +10057,8 @@ function santaSwap(){ // everyone changes vehicle: when Christmas comes or goes 
 }
 setInterval(()=>{
   const on=santaSwap();
-  const now=Date.now(); if(!on||now<santaNext||document.hidden||!leafletMap) return;
+  const now=Date.now(); if(!on||document.hidden||!leafletMap) return;
+  santaTalk(now); if(now<santaNext) return;
   const t=rideTrip(), away=t&&travelMarker&&rideFrac(t)<1; // on his way somewhere
   santaNext=now+(away?700+Math.random()*2000:1600+Math.random()*3400);
   if(document.querySelector('.mm-gift')&&now-santaPopAt>20000&&Math.random()<.4){ santaPopAt=now; sfx('gift'); } // a soft pop now and then, not every time

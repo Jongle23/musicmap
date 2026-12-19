@@ -1,6 +1,12 @@
 # MusicMap Changelog
 
-## v1.41.0 — Current
+## v1.41.1 — Current
+**Release date:** 2026-12-19
+
+### Added
+- Santa wishes you a merry Christmas in a speech bubble, in a language of the place he's in: a few seconds after he arrives, now and then while he's parked, and when you tap him. More than 70 languages, with regional ones such as Catalan, Welsh and Hawaiian. Greetings in another alphabet are also spelled out in ours, so you can read them aloud. Where Christmas isn't widely celebrated, he says “Happy holidays!”
+
+## v1.41.0
 **Release date:** 2026-12-19
 
 ### Added
