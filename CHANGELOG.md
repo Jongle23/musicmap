@@ -1,6 +1,20 @@
 # MusicMap Changelog
 
-## v1.40.2 — Current
+## v1.40.3 — Current
+**Release date:** 2026-12-19
+
+### Changed
+- **Idle view on phones is roomier.** Held upright, the video now sits beside the track and its buttons instead of above them. The place card, logo and story take less room, the story scrolls instead of running under the player, and the zoom buttons are gone (pinch instead).
+- The passport has one place in the Idle view: on the left, beside the place and the player. It no longer moves across the screen when the controls fade.
+- **Santa is a solid toy now** in Local Listening. His sleigh, boat, sack, reindeer and dolphins have real height and sides, so they show depth as he leans, hops and rolls, like the other vehicles.
+- **The wildlife in Local Listening is solid too, and seen from above** like everything else on that map. Animals turn to face where they're going, with beating wings, wagging tails, walking legs and flapping ears, and have new tricks when tapped. The mermaid and octopus match.
+- Santa throws gifts along the way too, in both modes. From the air they float down on parachutes over the places he passes, but not into the open sea.
+- New sleigh bells, closer to the real thing: a steady, even jingle, without the clashing chime on landing.
+
+### Fixed
+- With the phone sideways, the top of the left column could be cut off and out of reach.
+
+## v1.40.2
 **Release date:** 2026-12-19
 
 ### Added

@@ -1812,22 +1812,21 @@ function setFull(kind){
   document.getElementById('heroBanner').scrollTop=0;
   if(!kind) window.scrollTo(0,fullScrollY);
   document.getElementById('passportOverlay')?.classList.remove('docked');
-  if(was==='map'&&leafletMap&&fullLeft) leafletMap.panBy([fullLeft/2,0],{animate:false}); fullLeft=0;
+  if(was==='map'&&leafletMap&&(fullLeft||fullTop)) leafletMap.panBy([fullLeft/2,fullTop/2],{animate:false}); fullLeft=fullTop=0;
   fitWideLayout(); refreshMap(); fullIdle(); fullKeepAwake();
   if(kind==='map') setTimeout(()=>{ if(fullKind==='map') mapMakeRoom(); },450); // once the map has its new size
   document.getElementById(kind==='map'?'mapViewExit':was==='map'?'mapFullBtn':'appFullBtn')?.focus({preventScroll:true});
 }
-function idleChanged(){ if(fullKind!=='map'||!document.getElementById('passportOverlay').classList.contains('docked')) return; passportPlace(); mapMakeRoom(); } // the passport changes sides
 function toggleFull(){ setFull(fullKind?'':'app'); }
 function closeMapView(){ setFull(fullFrom); }
 function fullIdle(){ // something was touched: show the controls, and start counting again
   const app=document.getElementById('geovibes-app');
   clearTimeout(fullIdleTimer);
-  if(app.classList.contains('mm-idle')){ app.classList.remove('mm-idle'); idleChanged(); }
+  if(app.classList.contains('mm-idle'))app.classList.remove('mm-idle'); // (the map keeps still: a finger may be about to drag it)
   if(fullKind!=='map') return;
   fullIdleTimer=setTimeout(()=>{
     const busy=app.querySelector('.modal-overlay.open,.leaflet-popup,#mapSearchResults:not([hidden]),.dislike-menu,#castMenu:not([hidden])')||document.activeElement?.matches?.('input,select,textarea')||tourAt>=0;
-    if(busy) fullIdle(); else { app.classList.add('mm-idle'); idleChanged(); passportScroll(); }
+    if(busy) fullIdle(); else { app.classList.add('mm-idle'); document.getElementById('heroBanner').scrollTop=0; mapMakeRoom(); passportScroll(); }
   },5000);
 }
 async function fullKeepAwake(){ // the screen stays on while the map view is up
@@ -2039,17 +2038,14 @@ const FX_PIX={
   boom:['O...O...O','.O.OYO.O.','..OYYYO..','.OYYWYYO.','OYYWWWYYO','.OYYWYYO.','..OYYYO..','.O.OYO.O.','O...O...O']
 };
 // Local Listening's versions: printed-tin smoke, a comic-book burst and a little fire
-const FX_SEA='<path d="M4 47q6-5 12 0t12 0 12 0 12 0" fill="none" stroke="#27456b" stroke-width="2" stroke-linecap="round"/>', FX_STAR=(x,y)=>'<path transform="translate('+x+' '+y+')" d="M0-5l1.500 3.400 3.700.4-2.800 2.500.8 3.700L0 3.100-3.200 5l.8-3.700L-5.200-1.200l3.700-.4z" fill="#f2b705" stroke="#14231f" stroke-width=".9"/>';
 const FX_TOY={
-  mermaid:[0,1].map(f=>'<svg viewBox="0 0 58 54" width="62" height="58"><g stroke="#14231f" stroke-width="1.400" stroke-linejoin="round" stroke-linecap="round"><path d="M36 44c7-2 10-9 9-17-4-1-6-4-6-8 4 0 7 1 9 4 2-3 4-5 8-5 0 5-2 8-6 9 2 11-3 18-12 20z" fill="#1f6f68"/><path d="M14 46V26c0-9 5-15 12-15s12 6 12 15v15z" fill="#c8381c"/><path d="M18 47v-8c0-4 3-6 8-6s9 2 9 6v8z" fill="#f2c9a5"/><path d="M19 47v-4h16v4z" fill="#1f6f68"/><circle cx="26" cy="24" r="8" fill="#f2c9a5"/><path d="M17.500 23c1-7 5-9 9-9s8 3 8 9c-4-1-7-3-9-6-2 3-4 5-8 6z" fill="#c8381c"/><path d="M18 38c-5 0-8-3-9-'+(f?'9':'14')+'" fill="none" stroke="#14231f" stroke-width="5.500"/><path d="M18 38c-5 0-8-3-9-'+(f?'9':'14')+'" fill="none" stroke="#f2c9a5" stroke-width="3"/><circle cx="9" cy="'+(f?28:23)+'" r="3.200" fill="#f2c9a5"/><path d="M21 38a3 3 0 0 0 5 0 3 3 0 0 0 5 0z" fill="#f7edcf"/></g><path d="M22 22l3 1.500M31 22l-3 1.500M23.500 29.500q2.500-2 5 0" fill="none" stroke="#14231f" stroke-width="1.400" stroke-linecap="round"/><circle cx="23.500" cy="25" r="1" fill="#14231f"/><circle cx="29.500" cy="25" r="1" fill="#14231f"/>'+(f?FX_STAR(15,8)+FX_STAR(37,6):FX_STAR(20,5)+FX_STAR(41,10))+FX_SEA+'</svg>'),
-  octopus:[0,1].map(f=>'<svg viewBox="0 0 58 54" width="62" height="58"><g stroke="#14231f" stroke-width="1.400" stroke-linejoin="round"><path d="M13 47c-8-1-10-9-'+(f?'7-13':'9-18')+' 3-2 5 1 4 4-1 4 1 7 4 6-3-18 4-28 15-28s18 10 15 28c3 1 5-2 4-6-1-3 1-6 4-4 '+(f?'1 9-1 17-9 18':'3 5 1 12-7 13')+'z" fill="#7d4a8c"/><circle cx="22" cy="28" r="4.500" fill="#fffdf4"/><circle cx="34" cy="28" r="4.500" fill="#fffdf4"/></g><circle cx="'+(f?23:21)+'" cy="28.500" r="1.800" fill="#14231f"/><circle cx="'+(f?33:35)+'" cy="28.500" r="1.800" fill="#14231f"/><path d="M17 21l7 2.500M39 21l-7 2.500M24 38q4-3.500 8 0" fill="none" stroke="#14231f" stroke-width="1.600" stroke-linecap="round"/>'+(f?FX_STAR(14,9)+FX_STAR(38,6):FX_STAR(19,6)+FX_STAR(43,10))+FX_SEA+'</svg>'),
   splash:['<svg viewBox="0 0 60 60" width="60" height="60"><circle cx="30" cy="30" r="19" fill="none" stroke="#fffdf4" stroke-width="4"/><circle cx="30" cy="30" r="19" fill="none" stroke="#27456b" stroke-width="1.200" stroke-dasharray="7 5"/>'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+' 30 30)" d="M30 1.500c2.200 3 3 4.600 3 6.200a3 3 0 0 1-6 0c0-1.600.8-3.200 3-6.200z" fill="#a9cbd6" stroke="#14231f" stroke-width="1.200"/>').join('')+'</svg>'],
   puff:['<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 18a5 5 0 0 1-.5-9.500A6 6 0 0 1 17 7.500a5.300 5.300 0 0 1 1 10.500z" fill="#fffdf4" stroke="#8fa39d" stroke-width="1.500"/></svg>'],
   boom:['<svg viewBox="0 0 60 60" width="54" height="54"><path d="M30 2l5.500 13L48 7l-3 14 14 1-11 9 10 10-14-.5 2 14-11.500-8.500L29 58l-6-12.500L10 53l4-13.500L1 37l11.500-8L4 17.500l13.500 1.500L17 5.500l9 9z" fill="#c8381c" stroke="#14231f" stroke-width="1.800" stroke-linejoin="round"/><path d="M30 13l3.500 9 8-4-2 9 8.500 2.500-8 4.500 4 8-9-2-3 9-4.500-8-8 4 2-9-9-2.500 8-4.500-4.500-7.500 9 1.500z" fill="#f2b705"/><circle cx="30" cy="30" r="6.500" fill="#fffdf4"/></svg>'],
   fire:[0,1].map(f=>'<svg viewBox="0 0 24 28" width="24" height="28"><g'+(f?' transform="matrix(-1 0 0 1 24 0)"':'')+'><path d="M12 1c1 5 8 8 8 16a8 8 0 0 1-16 1c0-4 2.500-5 3-9 2 1 2.500 2.500 2.500 4C12 10 12.500 6 12 1z" fill="#c8381c" stroke="#14231f" stroke-width="1.400" stroke-linejoin="round"/><path d="M12.500 12c.5 3 3.800 4 3.800 7.500a4.200 4.200 0 0 1-8.400.3c0-2.300 1.600-2.800 2-4.800 1 .5 1.300 1.200 1.500 2 1-1.300 1.300-3 1.100-5z" fill="#f2b705"/></g></svg>')
 };
 function mapFx(at,dx,dy,cls,rows,px,ms){
-  const toy=appMode==='local'?(rows===FX_PIX.splash?FX_TOY.splash:FX_TOY[cls.slice(3)]):null;
+  const toy=appMode==='local'?(rows===FX_PIX.splash?FX_TOY.splash:/mermaid|octopus/.test(cls)?['<div class="mm-up" style="--hdg:'+(Math.random()*70-35).toFixed(0)+'deg">'+wildHtml(cls.slice(3))+'</div>']:FX_TOY[cls.slice(3)]):null;
   if(appMode==='local'&&!toy) return;
   if(!leafletMap||typeof L==='undefined'||document.hidden||!mapShown()||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const ll=leafletMap.layerPointToLatLng(leafletMap.latLngToLayerPoint(at).add([dx,dy]));
@@ -2067,7 +2063,7 @@ function rideTrail(t,odds){ // smoke behind a car or boat on its way; a car driv
   else if(now-(t.bonkAt||0)>3500&&Math.random()<odds*1.3){ t.bonkAt=now; boatBonk(p,3); }
 }
 function carBoom(at,px){
-  if(xmas()) return santaToss(userMarker||travelMarker); // no explosions around the reindeer: a gift goes overboard instead
+  if(xmas()) return; // no explosions around the reindeer: he throws gifts instead
   // a tiny explosion right on the route: over the car, then a fire in its place as it drives on
   mapFx(at,0,0,'mm-fire',FX_PIX.fire,px,10400);
   mapFx(at,0,0,'mm-boom',FX_PIX.boom,px,650);
@@ -2090,26 +2086,91 @@ const WILD_PIX={
       ['...RR........','...KKKKK...W.','..KSSSSSK..W.','..KSKKKKK..W.','..KSKYKYK..W.','..KSSSSSK..W.','.KKKKKKKKKYYY','KRKSSSSSSSKY.','KRKSSLLSSK...','.KKSSSSSK....','...KLKLK.....','...KKKKK.....']],
     chest:[['.KKKKKKKKKK.','KMMMMYYMMMMK','KNNNNYYNNNNK','KWKWKWKWKWKK','KKKYKKKKYKKK','KRRRRRRRRRRK','KWKWKWKWKWKK','KMMMMYYMMMMK','KNNNNNNNNNNK','.KKKKKKKKKK.','..KK....KK..'],['............','............','.KKKKKKKKKK.','KMMMMYYMMMMK','KNNNNYYNNNNK','KWKWKWKWKWKK','KMMMMYYMMMMK','KNNNNNNNNNNK','KNNNNNNNNNNK','.KKKKKKKKKK.','...KK..KK...']]}
 };
-const WILD_TOY=(()=>{
-  const svg=(b,w)=>'<svg viewBox="0 0 48 40" width="'+(w||46)+'" aria-hidden="true"><g stroke="#14231f" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round">'+b+'</g></svg>', eye=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="1.100" fill="#14231f" stroke="none"/>';
-  const gull=w=>svg('<path d="M8 23l-5-3 1 6z" fill="#f7edcf"/><path d="M7 23c6-5 16-7 23-5 4-3 10-2 11 2-2 5-9 8-17 8-7 0-13-2-17-5z" fill="#fffdf4"/><path d="M41 19l6 2-6 2z" fill="#f2b705"/>'+w+eye(37,19.500),40);
-  return {
-    sky:{gull:[gull('<path d="M18 20C14 12 8 7 3 5c9-1 20 4 25 14z" fill="#8fb3c4"/>'),gull('<path d="M18 21c-5 5-8 10-9 16 8-2 16-8 19-16z" fill="#8fb3c4"/>')]},
-    sea:{
-      fish:[svg('<path d="M12 20L3 12v16z" fill="#c8381c"/><path d="M20 12q6-7 12-3l-1 4z" fill="#c8381c"/><path d="M10 20c6-10 24-12 34 0-10 12-28 10-34 0z" fill="#f2b705"/><path d="M33 12.500q-5 7.500 0 15" fill="none"/><path d="M23 18q4 3 0 6" fill="none"/>'+eye(38,18),34)],
-      dolphin:[svg('<path d="M6 30L1 24l1 12z" fill="#5d8aa0"/><path d="M22 12q0-8-6-9-1 6 0 11z" fill="#5d8aa0"/><path d="M5 30C8 14 24 6 37 14c3 2 5 4 9 5-2 4-8 4-11 3-10-2-20 1-30 8z" fill="#5d8aa0"/><path d="M9 28c7-8 18-9 26-6-3 3-6 3-9 3-6 0-11 1-17 3z" fill="#f7edcf"/><path d="M27 24l3 8 4-9z" fill="#5d8aa0"/>'+eye(36,17))],
-      whale:[svg('<path d="M33 13V7M33 7q-5-5-8-1M33 7q5-5 8-1" fill="none" stroke="#1f6f9c" stroke-width="2"/><path d="M9 25C3 25 2 18 1 14c4-1 7 1 8 4 2-3 5-4 8-3 0 5-3 8-5 9z" fill="#27456b"/><path d="M7 24c8 0 10-10 24-10 10 0 15 6 15 13 0 5-4 8-12 8H21C13 35 8 30 7 24z" fill="#27456b"/><path d="M21 35c8-1 16-3 25-7 0 5-5 7-12 7z" fill="#f7edcf"/>'+'<circle cx="38" cy="23" r="1.500" fill="#fffdf4" stroke="none"/>',56)]},
-    land:{
-      fox:[svg('<path d="M12 24C4 25 1 17 4 11c5 1 9 5 11 10z" fill="#c8381c"/><path d="M4 11c3 0 5 2 6 4l-6 3c-1-3-1-5 0-7z" fill="#f7edcf"/><path d="M13 26v10M18 27v9M29 27v9M33 25v11" stroke-width="3.500"/><path d="M11 24c3-6 14-7 22-5l3 5c-3 5-9 5-13 5s-11 1-12-5z" fill="#c8381c"/><path d="M29 20l1-12 5 4 5-4 1 8 6 4c-2 4-8 5-12 5-4 0-6-2-6-5z" fill="#c8381c"/><path d="M47 20c-2 4-8 5-12 5 2-3 6-5 12-5z" fill="#f7edcf"/>'+eye(39,17))],
-      rabbit:[svg('<circle cx="10" cy="27" r="4" fill="#fffdf4"/><path d="M28 16C22 8 22 2 25 2s6 6 6 13zM33 15c-1-8 1-13 4-13s3 7 0 14z" fill="#d9c3a0"/><path d="M11 31c0-9 7-13 15-11 5 1 8 5 8 10 0 4-4 5-8 5H17c-4 0-6-1-6-4z" fill="#d9c3a0"/><circle cx="33" cy="20" r="7" fill="#d9c3a0"/><path d="M14 35h11M28 35h7" stroke-width="3"/><path d="M39.500 20l2 1" />'+eye(35,18),38)],
-      elephant:[svg('<path d="M5 18q-4 4-2 10" fill="none" stroke-width="2"/><path d="M6 37V20C6 10 15 7 24 8c4-4 14-4 16 4 1 5 1 9 2 13 1 4 4 4 5 2 1 6-7 9-9 2l-2-8c-2 2-5 3-7 3v13h-6v-9H13v9z" fill="#8d99a3"/><path d="M24 9c-6 1-7 12-1 14 5 1 8-5 7-11-1-3-3-4-6-3z" fill="#b7c0c7"/><path d="M36 23q1 5 6 4" fill="none" stroke="#14231f"/><path d="M36 22q2 4 5 3" fill="none" stroke="#fffdf4" stroke-width="2"/>'+eye(35,13),52)],
-      kangaroo:[svg('<path d="M14 28C10 34 5 36 1 35" fill="none" stroke-width="5"/><path d="M14 28C10 34 5 36 1 35" fill="none" stroke="#b06a35" stroke-width="2.500"/><path d="M12 28c1-9 9-12 14-14l3-5c0-4 0-7 2-7s2 2 3 4c1-3 3-4 4-2s0 4-1 5l5 3c0 3-4 4-8 4-1 6-2 12-7 15l-3 2 6 1v3H17l-1-5c-3 0-4-2-4-4z" fill="#b06a35"/><path d="M28 19l6 3-2 3" fill="none" stroke-width="2"/><path d="M27 18c2 5 0 10-4 12 0-5 0-9 4-12z" fill="#f7edcf" stroke="none"/>'+eye(36,9))],
-      penguin:[svg('<path d="M17 36h8M26 36h8" stroke="#f2b705" stroke-width="3.500"/><path d="M14 24C14 10 18 3 25 3s11 7 11 20c0 8-4 12-11 12s-11-3-11-11z" fill="#27456b"/><path d="M22 14c3-3 9-3 11 1 2 6 2 18-6 18s-9-14-5-19z" fill="#fffdf4"/><path d="M36 10l7 2-7 2z" fill="#f2b705"/><path d="M17 17c-4 4-6 8-6 12 4-1 7-4 8-8z" fill="#27456b"/>'+eye(31,10),38)]}
-  };
-})();
+// ── Solid toys ── Local Listening's Santa and its animals are seen from above, nose up, and cut into thin slices from the
+// ground (0) up. Stacked with a gap between them, the slices show real sides when the toy leans, hops or rolls.
+function slicer(n){
+  const L=Array.from({length:n},()=>''), INK='#14231f', put=(z,s)=>{ L[z]+=s; }, ink=w=>' stroke="'+INK+'" stroke-width="'+w+'" stroke-linejoin="round"';
+  return {L,put,ink,INK,
+    oval:(z,x,y,rx,ry,fill,w)=>put(z,'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'"'+(w?ink(w):'')+'/>'),
+    path:(z,p,fill,w,more)=>put(z,'<path d="'+p+'" fill="'+fill+'"'+(w?ink(w):'')+(more||'')+'/>'),
+    line:(z,p,color,w)=>put(z,'<path d="'+p+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>')};
+}
+const tint=(hex,k)=>'#'+[1,3,5].map(i=>{ const v=parseInt(hex.slice(i,i+2),16); return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0'); }).join(''); // k: -1 black, 0 as it is, 1 white
+// Each animal: w is its size on the map, low the slice level with the ground, and wings the parts that beat or flap: [slice, drawing]
+const WILD_ART={};
+function wildArt(k){
+  if(WILD_ART[k]) return WILD_ART[k];
+  const T=slicer(17), {put,ink,oval,path,line,INK}=T, wings=[]; let w=46;
+  const dome=(z,n,x,y,rx,ry,c)=>{ for(let i=0;i<n;i++){ const u=(i+.5)/n, q=u<.45?.78+.49*u:Math.sqrt(1-((u-.45)/.62)**2); oval(z+i,x,y,+(rx*q).toFixed(2),+(ry*q).toFixed(2),tint(c,u<.75?-.45+.6*u:(u-.75)*.7),u<.62?.9:0); } }; // a round back: dark underneath, light on top
+  const legs=(z,list,rad,c)=>list.forEach(([x,y],i)=>{ for(let j=0;j<z;j++) put(j,'<g class="mm-step'+(i===1||i===2?' b':'')+'"><ellipse cx="'+x+'" cy="'+y+'" rx="'+rad+'" ry="'+rad*1.250+'" fill="'+tint(c,-.45+j*.1)+'"'+(j?'':ink(.8))+'/></g>'); });
+  const eyes=(z,x,y,s)=>[-1,1].forEach(q=>oval(z,24+q*x,y,s||.8,s||.8,INK));
+  const wag=(z,y,s)=>put(z,'<g class="mm-wag" style="transform-origin:24px '+y+'px">'+s+'</g>');
+  const shape=(p,fill,q)=>'<path d="'+p+'" fill="'+fill+'"'+(q===0?'':ink(q||.9))+'/>';
+  const pair=(z,p,fill,more,cls)=>[0,1].forEach(m=>wings.push([z,'<g'+(m?' transform="matrix(-1 0 0 1 48 0)"':'')+'>'+shape(p,fill)+(more||'')+'</g>',(cls||'')+(m?' r':'')]));
+  ({
+    gull(){ w=48; const c='#fffdf4';
+      wag(3,32,shape('M22 31l-3.500 9q5.500 2 11 0L26 31z','#e3e8e2')); dome(2,6,24,24,3.400,9,c); dome(4,5,24,14.500,2.700,3.100,c);
+      path(6,'M22.900 12.200L24 7.800l1.100 4.400z','#f2b705',.8); eyes(7,1.700,13.800,.7);
+      pair(6,'M22.500 19C17 14.500 9 15 1.500 22c6-1.500 8 .5 11 2.500s7 4 10 3z','#b4ccd6','<path d="M8 17.600C5.500 18.700 3.500 20.200 1.500 22c2.300-.6 4-.6 5.500-.3z" fill="#2d3b45"/><path d="M20 20.500q-6-2.500-12-.5" fill="none" stroke="#fffdf4" stroke-width="1.200"/>','beat'); },
+    fish(){ w=32; const c='#f2a51f';
+      [2,3,4].forEach((z,i)=>wag(z,31,shape('M24 30l-5 11q5-3 5-3t5 3z',tint('#c8381c',-.3+i*.18),i?0:1))); dome(0,8,24,21,5.600,11.500,c);
+      line(6,'M19.800 17q4.200-3 8.400 0','#fff0c4',2); line(6,'M19.500 23.500q4.500-2.500 9 0','#c8381c',1.800); line(7,'M21 19.500q3-1.500 6 0','#fff0c4',1.200);
+      pair(2,'M19.500 19c-4 .5-7 3.500-7.500 7.500 3-.5 6-1.500 8.500-4z','#c8381c','','ear'); [7,8,9].forEach((z,i)=>path(z,'M24 '+(15+i*2)+'c1.200 3 1.200 6.500 0 10-1.200-3.500-1.200-7 0-10z',tint('#c8381c',-.2+i*.15),i?0:.8)); eyes(5,4,12.500,1); },
+    dolphin(){ w=50; const c='#6f9fb8';
+      [0,1].forEach(z=>wag(z,35,shape('M24 36c-1.500 3.500-4.500 5-8 7 3.500 1 6.500.3 8-1.500 1.500 1.800 4.500 2.500 8 1.500-3.500-2-6.500-3.500-8-7z',z?'#5f8fa8':'#35586b',z?.5:1)));
+      pair(1,'M20.500 19.500c-4.500.5-7 3.500-8 8 3.500-.5 6.500-1.500 9-4z','#4a7388','','ear'); dome(0,8,24,23,5.200,14.500,c); [1,2,3].forEach(z=>oval(z,24,9.500,1.700,4.200,tint(c,-.3+z*.1),z<3?.9:0)); dome(1,6,24,14,3.900,5,c); eyes(4,3.500,13.500,.8);
+      [8,9,10,11].forEach((z,i)=>path(z,'M24 '+(20+i*1.400)+'c1.300 2.200 1.300 4 0 6.500-1.300-2.500-1.300-4.300 0-6.500z',tint('#4a7388',-.2+i*.12),i?0:.8)); line(7,'M22.500 12q1.500-1 3 0','#a9d0e0',1); },
+    whale(){ w=68; const c='#33587f';
+      [1,2].forEach(z=>wag(z,36,shape('M24 35c-1.500 5-7 5.500-11 9.500 4.500 1.500 9 .8 11-1.500 2 2.300 6.500 3 11 1.500-4-4-9.500-4.500-11-9.500z',z>1?'#3d6690':'#1c3450',z>1?.4:1)));
+      pair(1,'M16.500 19C11 20 7.500 24 6.500 29.500c4.500-.5 8.500-2.500 11-6z','#27456b','','ear'); dome(0,11,24,20,9.500,17.500,c); oval(0,24,16,8,12,'#e9e2cf',.9);
+      [-1,1].forEach(q=>line(8,'M'+(24+q*5.500)+' 9q'+q*1.500+' 6 0 12','#5d84ac',1)); oval(10,24,14,1.300,.8,INK); eyes(4,8.300,12,1);
+      for(let z=11;z<17;z++) put(z,'<g class="mm-spout">'+[0,60,120,180,240,300].map(a=>'<circle cx="'+(24+Math.cos(a/57.3)*(z-10)*.8).toFixed(1)+'" cy="'+(14+Math.sin(a/57.3)*(z-10)*.8).toFixed(1)+'" r="'+(1.500-(z-11)*.12).toFixed(2)+'" fill="'+(a%120?'#fffdf4':'#a9d6ea')+'"'+(z===11?ink(.5):'')+'/>').join('')+'</g>'); },
+    fox(){ const c='#d2522a';
+      legs(4,[[20.500,19],[27.500,19],[20.500,31],[27.500,31]],1.500,'#5a2415');
+      [3,4,5,6,7].forEach((z,i)=>wag(z,33,'<ellipse cx="24" cy="40" rx="'+[2.800,3.300,3.300,2.600,1.600][i]+'" ry="'+[6.300,7,7,5.800,4][i]+'" fill="'+tint(c,-.35+i*.13)+'"'+(i<3?ink(.9):'')+'/>'+(i>1?'<ellipse cx="24" cy="45" rx="'+[0,0,2.200,1.900,1.100][i]+'" ry="2" fill="#fff6e0"/>':'')));
+      dome(3,7,24,26,4.700,9.500,c); dome(5,6,24,14.500,4.800,4.500,c); [5,6,7].forEach(z=>path(z,'M21.500 12.500L24 5.500l2.500 7z',z>6?'#fffdf4':'#e9d9c0',z<7?.9:0)); oval(8,24,6.600,1,1,INK);
+      [-1,1].forEach(q=>{ oval(9,24+q*3,12.500,1.300,1.800,'#fff6e0'); [9,10,11,12].forEach((z,i)=>path(z,'M'+(24+q*1.300)+' 16.500L'+(24+q*(4.300+i*.2))+' '+(12.600+i*.5)+'L'+(24+q*4.900)+' 17.500z',i===3?INK:tint(c,-.25+i*.1),i?0:.9)); }); eyes(10,1.900,11.800,.8); },
+    rabbit(){ w=46; const c='#d3b88d';
+      [0,1].forEach(z=>[-1,1].forEach(q=>oval(z,24+q*5.200,31,1.900,4.700,tint(c,z?-.1:-.4),z?0:.9))); legs(3,[[21.500,17],[26.500,17]],1.500,c);
+      dome(1,9,24,28,6.800,8.800,c); dome(3,5,24,37.500,2.600,2.600,'#ffffff'); dome(4,8,24,15.500,4.400,4.900,c); path(8,'M23 10.800h2l-1 1.500z','#d9808a',.5); eyes(8,3.300,14,.9);
+      [-1,1].forEach(q=>[11,12,13].forEach((z,i)=>put(z,'<g transform="rotate('+q*-14+' '+(24+q*1.800)+' 17)"><ellipse cx="'+(24+q*2)+'" cy="23" rx="'+(1.900-i*.15)+'" ry="6.500" fill="'+tint(c,-.3+i*.2)+'"'+(i?'':ink(.9))+'/>'+(i===2?'<ellipse cx="'+(24+q*2)+'" cy="23" rx=".9" ry="4.600" fill="#e8a9a4"/>':'')+'</g>'))); },
+    elephant(){ w=62; const c='#97a3ad';
+      legs(4,[[18.500,20],[29.500,20],[18.500,34],[29.500,34]],2.900,c); wag(6,38,'<path d="M24 38v6" stroke="'+INK+'" stroke-width="1.600" stroke-linecap="round"/><circle cx="24" cy="45" r="1.200" fill="'+INK+'"/>');
+      dome(3,10,24,28,8.800,11.500,c); dome(6,8,24,14.500,5.800,6.200,c);
+      [4,5,6,7,8].forEach((z,i)=>wag(z,9,'<path d="M24 10V'+(-3+i*.6)+'" stroke="'+(i?tint(c,-.3+i*.1):INK)+'" stroke-width="'+(i?4.400-i*.25:5.600)+'" stroke-linecap="round" fill="none"/>')); line(9,'M22.600 7h2.800M22.700 4.600h2.600M22.900 2.200h2.200M23 0h2',tint(c,-.35),.6);
+      [6,7].forEach(z=>line(z,'M20 10Q17.600 5.500 19.800 1.500M28 10q2.400-4.500.2-8.500',z<7?INK:'#fffdf4',z<7?2.600:1.600));
+      pair(10,'M20 10.500C15 9 9.500 12 8.500 17.500c-.8 4.500.5 9 3 10.500 2-1.500 2.800-3 4.500-4.500 2.500-2 4-4.500 4-7z',tint(c,-.14),'<path d="M17.500 13c-3 0-5.800 2.200-6.300 5.500-.3 2.400 0 4.500.8 6 1-1.700 2.300-2.800 3.500-4z" fill="'+tint(c,.16)+'"/>','ear'); eyes(11,3.800,11,.9); },
+    kangaroo(){ w=54; const c='#bf7a42';
+      [1,2,3,4].forEach((z,i)=>wag(z,32,shape('M21 31Q21.500 41 24 47.500 26.500 41 27 31z',tint(c,-.35+i*.14),i<2?.9:0))); [0,1,2].forEach(z=>[-1,1].forEach(q=>oval(z,24+q*5,27.500,1.700,6,tint(c,-.4+z*.15),z?0:.9)));
+      dome(2,9,24,28,5.800,7.500,c); dome(6,7,24,20,3.900,5.200,c); [7,8].forEach(z=>line(z,'M20.700 18.500q-2-1-1.800-4M27.300 18.500q2-1 1.800-4',z>7?c:INK,z>7?1.500:2.500));
+      dome(9,6,24,12,2.900,4.300,c); oval(13,24,8.700,1.200,1,'#5a2f18'); eyes(13,2.200,11.500,.75);
+      [-1,1].forEach(q=>[13,14,15].forEach((z,i)=>put(z,'<g transform="rotate('+q*24+' '+(24+q*1.500)+' 14)"><ellipse cx="'+(24+q*1.800)+'" cy="17" rx="1.400" ry="3.500" fill="'+(i===2?'#e3b9a0':tint(c,-.25+i*.2))+'"'+(i?'':ink(.8))+'/></g>'))); },
+    penguin(){ w=52; const c='#2f4f7a';
+      [0,1].forEach(z=>put(z,[-1,1].map((q,i)=>'<g class="mm-step'+(i?' b':'')+'"><path d="M'+(24+q*3.500-2.200)+' 17.500l2.200-5 2.200 5z" fill="'+(z?'#f2b705':'#a87c00')+'"'+(z?'':ink(.9))+'/></g>').join('')));
+      dome(1,10,24,24,8.200,7.600,c); for(let z=3;z<8;z++) path(z,'M17.500 20.500q6.500-6 13 0-6.500-2.500-13 0z','#fffdf4',z<4?.8:0); wag(1,30,shape('M21.500 30.500L24 36l2.500-5.500z','#1c3450'));
+      pair(6,'M17 19.500c-4.500 1.500-6.500 6-6 11.500 3.500-1.500 6-4.500 7-8.500z','#27456b','','ear'); dome(9,7,24,21.500,5,4.900,c); [11,12].forEach(z=>path(z,'M22.300 17.500L24 12l1.700 5.500z',z>11?'#f2b705':'#c98a00',z>11?0:.9)); [-1,1].forEach(q=>oval(13,24+q*3,20,1.300,1.500,'#fffdf4')); eyes(14,2.600,19.300,.75); },
+    mermaid(){ w=66; const g='#1f8a7e', s='#f2c9a5';
+      [0,1,2,3].forEach(z=>wag(z,27,shape('M19 26Q19 35 22.800 41L16.500 46.500Q21 47.500 24 44.500 27 47.500 31.500 46.500L25.200 41Q29 35 29 26z',tint(g,-.45+z*.18),z<2?1:0)+(z===3?'<path d="M21 29.500q1.500 1.500 3 0 1.500 1.500 3 0M21.700 33q1.200 1.400 2.300 0 1.200 1.400 2.300 0" fill="none" stroke="#bfe8dc" stroke-width=".8"/>':'')));
+      dome(1,5,24,23,5.200,5,s); [-1,1].forEach(q=>oval(5,24+q*2.200,20.800,1.900,1.700,'#c8587a',.7));
+      [2,3].forEach(z=>line(z,'M19.500 20Q13.500 21 11 26',z>2?s:INK,z>2?2.200:3.600)); [3,4].forEach(z=>put(z,'<g class="mm-fist"><path d="M28.500 20Q34 18.500 35 11" fill="none" stroke="'+(z>3?s:INK)+'" stroke-width="'+(z>3?2.200:3.600)+'" stroke-linecap="round"/><circle cx="35" cy="10.500" r="2.200" fill="'+s+'"'+ink(.9)+'/></g>'));
+      [2,3].forEach(z=>path(z,'M18.500 14q-2.500 7 .5 12 2-3 5-3t5 3q3-5 .5-12z','#8f2413',z<3?1:0)); dome(4,7,24,14,5.200,5.300,'#c8381c'); path(8,'M20.500 10.500Q24 6.500 27.500 10.500 24 13.500 20.500 10.500z',s,.7); line(10,'M24 11.500v6','#8f2413',.8); oval(10,27,13.500,1.500,1.500,'#f2b705',.6); },
+    octopus(){ w=66; const c='#8e5bb0';
+      [0,1,2,3].forEach(z=>put(z,[0,45,90,135,180,225,270,315].map((a,i)=>'<g transform="rotate('+(a+22)+' 24 24)"><g class="mm-wag'+(i%2?' b':'')+'" style="transform-origin:24px 18px"><path d="M24 18C21 12 27 9 24.500 4.500 23 2 20 3.500 21 6" fill="none" stroke="'+(z?tint(c,-.4+z*.17):INK)+'" stroke-width="'+(z?4-z*.5:5)+'" stroke-linecap="round"/></g></g>').join('')));
+      dome(2,11,24,25,8.800,9.600,c); [-1,1].forEach(q=>{ oval(9,24+q*3.800,17.800,2.500,2.500,'#fffdf4',.9); oval(10,24+q*3.800,17,1.200,1.300,INK); line(11,'M'+(24+q*1.800)+' 15.800L'+(24+q*6)+' 13.800',INK,1.200); }); [[21,27],[26.500,29.500],[25,24.500]].forEach(([x,y])=>oval(12,x,y,.9,.8,tint(c,.45))); }
+  })[k]();
+  const L=T.L.filter(Boolean); // app-written markup only
+  return WILD_ART[k]={w,L,wings};
+}
+function wildHtml(k){
+  const {w,L,wings}=wildArt(k), gap=1.250*w/46, svg=(art,css,cls)=>'<svg class="mm-slice'+(cls||'')+'" style="'+css+'" viewBox="0 0 48 48" width="'+w+'" height="'+w+'" aria-hidden="true">'+art+'</svg>';
+  const box=' style="width:'+w+'px;height:'+w+'px;left:'+-w/2+'px;top:'+-w/2+'px"';
+  return '<div class="mm-cast"'+box+'><div>'+svg(L.slice(0,6).join('')+wings.map(x=>x[1]).join(''),'')+'</div></div><div class="mm-solid"'+box+'>'
+    +L.map((art,z)=>svg(art,'transform:translateZ('+((z-3)*gap).toFixed(1)+'px)')+wings.filter(x=>x[0]===z).map(x=>svg(x[1],'--z:'+((z-2.600)*gap).toFixed(1)+'px',' mm-wing '+x[2])).join('')).join('')+'</div>';
+}
+const WILD_TOY={sky:['gull'],sea:['fish','dolphin','whale'],land:['fox','rabbit','elephant','kangaroo','penguin']};
 function wildKind(where,at){ // who lives there
   if(appMode!=='local') return Object.keys(WILD_PIX[where]);
-  if(where!=='land') return Object.keys(WILD_TOY[where]);
+  if(where!=='land') return WILD_TOY[where];
   const lat=at.lat, lon=((at.lng+180)%360+360)%360-180;
   if(lat<-45) return ['penguin'];
   if(lat>-40&&lat<-10&&lon>112&&lon<155) return ['kangaroo','kangaroo','rabbit'];
@@ -2135,17 +2196,18 @@ function wildTick(now){
 // One visitor: it turns up, potters about for a while, then wanders off the edge of the map. Tap it and it does a trick.
 async function wildGo(where,p,kind){
   const local=appMode==='local', mode=appMode, at=leafletMap.containerPointToLatLng(p), z=leafletMap.getZoom(), list=wildKind(where,at), k=kind||list[Math.floor(Math.random()*list.length)];
-  const art=local?WILD_TOY[where][k]:WILD_PIX[where][k].map(f=>travelPixelSvg(f,3)); // app-written markup only
+  const art=local?[wildHtml(k)]:WILD_PIX[where][k].map(f=>travelPixelSvg(f,3)); // app-written markup only
   const one=(x,y)=>'<span class="mm-beast" style="left:'+x+'px;top:'+y+'px"><i><b>'+art.join('')+'</b></i></span>', flock=(k==='gull'||k==='bat')&&Math.random()<.6;
-  const m=skyMarker({lat:at.lat,lon:at.lng},'mm-wild mm-'+where+(art.length>1?' two':'')+(k==='whale'||k==='serpent'?' slow':''),'<div class="mm-roam"><div class="mm-face">'+one(0,0)+(flock?one(-34,-19)+one(-38,19):'')+'</div></div>',where==='sky'?2700:600);
+  const m=skyMarker({lat:at.lat,lon:at.lng},'mm-wild mm-'+where+(art.length>1?' two':'')+(k==='whale'||k==='serpent'?' slow':'')+(k==='rabbit'||k==='kangaroo'?' hops':''),'<div class="mm-roam"><div class="mm-face">'+one(0,0)+(flock?(local?one(-26,32)+one(24,36):one(-34,-19)+one(-38,19)):'')+'</div></div>',where==='sky'?2700:600);
   const el=m.getElement().querySelector('.mm-wild'), roam=el.querySelector('.mm-roam'), face=el.querySelector('.mm-face'), speed={sky:80,sea:34,land:30}[where]*(k==='whale'||k==='elephant'?.6:1);
   const me={gone:false, anim:null, drop(){ me.gone=true; me.anim?.cancel(); wilds.delete(me); m.remove(); }}; wilds.add(me);
   const ok=()=>!me.gone&&appMode===mode&&mapShown(), here=()=>leafletMap.latLngToContainerPoint(at);
-  let x=0, y=0;
+  let x=0, y=0, hdg=Math.random()*360;
+  const turn=h=>{ hdg=h; face.style.setProperty('--hdg',h.toFixed(1)+'deg'); }; if(local) turn(hdg); // seen from above: it turns to face the way it's going
   const t=(a,b)=>'translate('+Math.round(a)+'px,'+Math.round(b)+'px)';
   const play=async(frames,ms,easing)=>{ me.anim=roam.animate(frames,{duration:Math.max(1,ms),easing:easing||'linear',fill:'forwards'}); try{ await me.anim.finished; }catch(e){} };
   const go=async(nx,ny,quick,more)=>{
-    if(Math.abs(nx-x)>3) face.style.transform='scaleX('+(nx<x?-1:1)+')';
+    if(local) turn(turnTo(hdg,Math.atan2(nx-x,y-ny)*180/Math.PI)); else if(Math.abs(nx-x)>3) face.style.transform='scaleX('+(nx<x?-1:1)+')';
     const ms=Math.hypot(nx-x,ny-y)/speed/(quick||1)*1000; el.classList.add('go');
     await play([{transform:t(x,y)},{transform:t(nx,ny),...more}],ms,local?'linear':'steps('+Math.max(2,Math.round(ms/90))+')');
     el.classList.remove('go'); x=nx; y=ny;
@@ -2180,9 +2242,14 @@ function wildTrick(where,k,beast,roam,me,x,y){
     slime:squash, elephant:[R(0,0,0),R(0,-6,-14),R(0,-6,-14),R(0,0,0),R(0,-5,-12),R(0,0,0)], penguin:[R(0,0,0),R(6,8,80),R(34,8,86),R(34,8,86),R(10,2,20),R(0,0,0)],
     chest:[R(0,0,0),R(-3,0,-9),R(3,-4,9),R(-3,0,-9),R(0,-16,0,1.150),R(0,0,0)], knight:[R(0,0,0),R(8,-18,0),R(14,-24,180),R(14,-10,360),R(0,0,360)],
     rabbit:[R(0,0,0),R(6,-26,-12),R(12,0,0),R(6,-30,12),R(0,0,0)], kangaroo:[R(0,0,0),R(0,5,0,1.100,.8),R(14,-48,-10),R(24,0,0),R(10,-30,8),R(0,0,0)], fox:[R(0,0,0),R(6,-24,-30),R(12,-34,-180),R(10,-14,-320),R(0,0,-360)]};
+  const V=(dy,rz,s,rx,ry)=>({transform:'translate(0,'+dy+'px) rotate('+rz+'deg) scale('+s+') rotateX('+rx+'deg) rotateY('+ry+'deg)'}), still=V(0,0,1,0,0); // from above: toward you is bigger, forward is up
+  const solid={
+    sky:[still,V(-10,0,1.200,0,90),V(-18,0,1.350,0,180),V(-10,0,1.200,0,270),V(0,0,1,0,360)], sea:[still,V(-8,0,1.250,35,40),V(-20,0,1.500,0,180),V(-30,0,1.250,-35,320),V(0,0,1,0,360)], whale:[still,V(-6,0,1.200,38,0),V(-10,0,1.300,20,24),V(-8,0,1.150,-12,-18),still],
+    elephant:[still,V(4,0,1.150,34,0),V(4,-6,1.150,34,0),still,V(4,6,1.120,28,0),still], penguin:[still,V(-10,0,1,-50,0),V(-46,8,1,-50,0),V(-46,-8,1,-50,0),V(-14,0,1,0,0),still], rabbit:[still,V(-8,0,1.450,16,0),V(-14,0,1,0,0),V(-8,180,1.450,16,0),V(0,360,1,0,0)],
+    kangaroo:[still,V(2,0,.9,0,0),V(-16,0,1.750,18,0),V(-26,0,1,-8,0),V(-12,0,1.400,-14,0),still], fox:[still,V(-4,-170,1.100,0,18),V(0,-360,1.100,0,18),V(-4,-540,1.100,0,18),V(0,-720,1,0,0)]};
   const ll=leafletMap.containerPointToLatLng(leafletMap.mouseEventToContainerPoint({clientX:beast.getBoundingClientRect().left+22,clientY:beast.getBoundingClientRect().top+22}));
   if(where==='sea') mapFx(ll,0,0,'mm-boom',FX_PIX.splash,3,650);
-  const ox=parseFloat(beast.style.left)*(/-1/.test(roam.firstElementChild.style.transform)?-1:1), oy=parseFloat(beast.style.top);
+  const bb=beast.getBoundingClientRect(), rb=roam.getBoundingClientRect(), ox=bb.left+bb.width/2-rb.left, oy=bb.top+bb.height/2-rb.top;
   for(let i=0;i<5;i++){ // a little burst of music (or coins)
     const n=document.createElement('em'), a=-Math.PI*(.12+.19*i), d=34+Math.random()*16; n.className='mm-note';
     if(local) n.textContent=i%2?'♫':'♪'; else n.innerHTML=travelPixelSvg(k==='chest'?WILD_COIN:WILD_NOTE,3);
@@ -2190,7 +2257,7 @@ function wildTrick(where,k,beast,roam,me,x,y){
     const end=()=>n.remove(); n.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(a)*d).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d).toFixed(0)+'px))',opacity:1,offset:.65},{transform:'translate(calc(-50% + '+(Math.cos(a)*d*1.200).toFixed(0)+'px),calc(-50% + '+(Math.sin(a)*d*1.200-8).toFixed(0)+'px))',opacity:0}],{duration:1100,easing:local?'ease-out':'steps(8)'}).finished.then(end,end);
   }
   const done=()=>{ delete beast.dataset.busy; if(!me.gone&&!roam.querySelector('[data-busy]')&&me.anim?.playState==='paused') me.anim.play(); };
-  act.animate(moves[k]||moves[where],{duration:950,easing:local?'ease-in-out':'steps(3)'}).finished.then(done,done);
+  act.animate(local?solid[k]||solid[where]:moves[k]||moves[where],{duration:950,easing:local?'ease-in-out':'steps(3)'}).finished.then(done,done);
 }
 function boatBonk(at,px){ // it bumps into someone who lives here: a splash, stars, and a shaken fist as it sails on
   const who=Math.random()<.65?'mermaid':'octopus';
@@ -2222,6 +2289,24 @@ function travelSound(kind,phase){
     setTimeout(()=>out.disconnect(),6000);
   }catch(e){}
 }
+// A strap of sleigh bells, shaken at a trot. Each shake is a cluster of tiny strikes on the same few bells, then a softer
+// one as they swing back. Setting off, it fades into the distance; landing, it slows to a last soft shake.
+const bellsMade={};
+function sleighBells(rate,up){
+  const key=rate+(up?'u':'d'); if(bellsMade[key]) return bellsMade[key];
+  const out=new Float32Array(Math.ceil(rate*(up?2.1:1.7)));
+  const BELLS=[[2500,.5,.045],[5300,1,.05],[6500,.9,.045],[8300,.6,.035],[9800,.35,.03]]; // pitch, loudness, how long it rings
+  const strike=(at,vol)=>BELLS.forEach(([f,v,ring])=>{ // a ringing bell: a sine that dies away, worked out step by step
+    const w=2*Math.PI*f*(.985+Math.random()*.03)/rate, k=Math.exp(-1/(ring*rate)), c=2*k*Math.cos(w), k2=k*k, i0=Math.floor(at*rate), end=Math.min(out.length,i0+Math.ceil(ring*6*rate));
+    let y1=0, y2=-Math.sin(w)/k*vol*v*(.5+Math.random()*.5);
+    for(let i=i0;i<end;i++){ const y=c*y1-k2*y2; out[i]+=y; y2=y1; y1=y; }
+  });
+  const shake=(at,vol)=>{ for(let i=0;i<14;i++){ const x=Math.random(); strike(at+x*x*.07,vol*(1-x*.6)); } for(let i=0;i<6;i++) strike(at+.105+Math.random()*.04,vol*.3); };
+  (up?[[0,.7],[.23,1],[.46,.75],[.69,.95],[.92,.6],[1.150,.7],[1.380,.38],[1.610,.3]]:[[0,.6],[.23,.85],[.48,.55],[.78,.65],[1.150,.35]]).forEach(([at,v])=>shake(at+.005,v));
+  let peak=0; for(const x of out) peak=Math.max(peak,Math.abs(x));
+  for(let i=0;i<out.length;i++) out[i]*=.1/peak; // quiet, under the music
+  return bellsMade[key]=out;
+}
 function buildTravelSound(ctx,out,kind,up,t0){
   const tone=(type,f0,f1,at,len,vol,cutoff)=>{
     const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter(), hold=Math.max(0.02,len*0.6);
@@ -2230,16 +2315,9 @@ function buildTravelSound(ctx,out,kind,up,t0){
     g.gain.setValueAtTime(0.0001,t0+at); g.gain.exponentialRampToValueAtTime(vol,t0+at+0.015); g.gain.setValueAtTime(vol,t0+at+hold); g.gain.exponentialRampToValueAtTime(0.0001,t0+at+len);
     o.connect(lp); lp.connect(g); g.connect(out); o.start(t0+at); o.stop(t0+at+len+0.02);
   };
-  if(xmas()){ // Santa's sleigh bells: a soft trotting shake that fades as he sets off, or slows to a quiet chime as he lands
-    const ring=(f,at,len,vol)=>{
-      const o=ctx.createOscillator(), g=ctx.createGain(), t=t0+at; o.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+len);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t+len+.02);
-    };
-    // many little bells struck a hair apart, none quite in tune with the others, is what makes it a jingle and not a beep
-    const shake=(at,vol)=>[2490,3140,3730,4420,5280,6350].forEach(f=>ring(f*(.985+Math.random()*.03),at+Math.random()*.022,.16+Math.random()*.16,vol*Math.min(1,3400/f)));
-    (up?[[0,.6],[.2,1],[.4,.65],[.6,.95],[.8,.5],[1,.7],[1.2,.35],[1.4,.4],[1.6,.2]]:[[0,.5],[.2,.8],[.42,.5],[.68,.6],[.98,.3]]).forEach(([at,v])=>shake(at,v*.03));
-    if(!up) [[1568,1.05,.9,.05],[2349,1.2,1,.035],[3136,1.2,.5,.012]].forEach(x=>ring(...x));
+  if(xmas()){ // Santa's sleigh bells instead of an engine
+    const s=sleighBells(ctx.sampleRate,up), buf=ctx.createBuffer(1,s.length,ctx.sampleRate), n=ctx.createBufferSource();
+    buf.getChannelData(0).set(s); n.buffer=buf; n.connect(out); n.start(t0);
     return;
   }
   if(kind==='plane'){
@@ -3111,7 +3189,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.40.2';
+const MM_VERSION = '1.40.3';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -8502,7 +8580,7 @@ function rideRoute(t){ return Array.from({length:t.curve?49:t.bends?97:2},(_,i,n
 function rideFrame(t){ // glide to the whole route
   leafletMap.stop();
   if(!mapShown()||!leafletMap.getContainer().clientWidth) return;
-  const side=fullKind==='map'&&innerWidth>1000?90:40, gap=mapViewGaps(); fullLeft=gap.left-gap.right;
+  const side=fullKind==='map'&&innerWidth>1000?90:40, gap=mapViewGaps(); fullLeft=gap.left-gap.right; fullTop=gap.top-gap.bottom;
   const view={paddingTopLeft:[side+gap.left,side+gap.top],paddingBottomRight:[side+gap.right,side+gap.bottom],maxZoom:t.vehicle==='plane'?6:13};
   if(calm()) leafletMap.fitBounds(rideRoute(t),{...view,animate:false}); else leafletMap.flyToBounds(rideRoute(t),{...view,duration:1.4});
 }
@@ -9466,20 +9544,10 @@ async function travelHasMusic(city,cc){
   }catch(e){ return false; }
 }
 // Local Listening: the song ended (or was skipped) while the plane is on its way. Land, and play the new place.
-// The full map on a wide screen: the passport is on the right while you're using the map. Once it's idle, it joins the
-// place and the player on the left: between them if there's room, or else in a column of its own beside them.
+// The full map on a wide screen: the passport stands in its own column on the left, beside the place and the player, and
+// stays there whether you're using the map or not. (Where exactly is in the styles.)
 function passportPlace(){
-  const box=document.getElementById('passportOverlay'); if(!box?.classList.contains('docked')) return;
-  const el=document.getElementById('geovibes-app'), idle=el.classList.contains('mm-idle'), was=box.getBoundingClientRect(), side=box.dataset.side;
-  const set=(k,v)=>box.style.setProperty('--pp-'+k,typeof v==='number'?Math.round(v)+'px':v);
-  if(!idle){ set('left','auto'); set('right',16); set('top',72); set('bottom',24); set('width',344); }
-  else {
-    const app=el.getBoundingClientRect(), {place,player}=fullPanels(), room=player.top-place.bottom-20; set('right','auto');
-    if(room>=230){ set('left',16); set('top',place.bottom-app.top+10); set('bottom',app.bottom-player.top+10); set('width',380); }
-    else { set('left',Math.max(place.right,player.right)-app.left+12); set('top',16); set('bottom',24); set('width',344); }
-  }
-  box.dataset.side=idle?'left':'right';
-  if(side&&side!==box.dataset.side&&was.width&&!calm()) box.firstElementChild.animate([{transform:'translateX('+(was.left-box.getBoundingClientRect().left)+'px)'},{transform:'none'}],{duration:700,easing:'ease-in-out'}); // it glides across
+  const box=document.getElementById('passportOverlay'); if(box?.classList.contains('docked')) box.dataset.side='left';
 }
 // Idle: the passport turns its pages by itself, slowly down and back up. A new stamp brings it to the top (see passportLand).
 let passportRoll=0, passportRest=0;
@@ -9500,10 +9568,10 @@ function passportScroll(){
   passportRoll=requestAnimationFrame(step);
 }
 function fullPanels(){ return {player:document.querySelector('#geovibes-app .hero-player').getBoundingClientRect(), place:document.querySelector(appMode==='local'?'#localRow':'#geovibes-app .hero-biome-row').getBoundingClientRect()}; }
-let fullLeft=0; // how much more of the left side than the right was covered when the map was last lined up
+let fullLeft=0, fullTop=0; // how much more of the left than the right, and of the top than the bottom, was covered when the map was last lined up
 function mapMakeRoom(){ // something opened or closed there: slide the map so what you were looking at stays in the middle of the clear part
-  const gap=mapViewGaps(), left=gap.left-gap.right, by=left-fullLeft; fullLeft=left;
-  if(leafletMap&&Math.abs(by)>4) leafletMap.panBy([-by/2,0],{animate:!calm(),duration:.5});
+  const gap=mapViewGaps(), left=gap.left-gap.right, top=gap.top-gap.bottom, by=left-fullLeft, down=top-fullTop; fullLeft=left; fullTop=top;
+  if(leafletMap&&Math.abs(by)+Math.abs(down)>4) leafletMap.panBy([-by/2,-down/2],{animate:!calm(),duration:.5});
 }
 (()=>{
   const player=document.querySelector('#geovibes-app .hero-player'), app=document.getElementById('geovibes-app'); if(!player||typeof ResizeObserver!=='function') return;
@@ -9536,7 +9604,7 @@ function travelFocus(at){ // center the map on where you are now
   let lon=at.lon; const c=leafletMap.getCenter(), turns=Math.round((c.lng-lon)/360);
   if(turns) leafletMap.setView([c.lat,c.lng-turns*360],leafletMap.getZoom(),{animate:false}); // landed past the date line: same view, on the main copy of the map
   const z=appMode!=='local'?13:rideKind()==='plane'?6:11, gap=mapViewGaps();
-  const to=leafletMap.unproject(leafletMap.project([at.lat,lon],z).add([(gap.right-gap.left)/2,(gap.bottom-gap.top)/2]),z); fullLeft=gap.left-gap.right; // the middle of the part you can see
+  const to=leafletMap.unproject(leafletMap.project([at.lat,lon],z).add([(gap.right-gap.left)/2,(gap.bottom-gap.top)/2]),z); fullLeft=gap.left-gap.right; fullTop=gap.top-gap.bottom; // the middle of the part you can see
   if(calm()) leafletMap.setView(to,z,{animate:false}); else leafletMap.flyTo(to,z,{duration:1.8});
 }
 function travelLandIfReady(){
@@ -9716,7 +9784,7 @@ function toyHtml(kind,paint){
   const p=toyParts(kind,paint), turn=(cls,inner)=>'<div class="mm-turn"><div class="mm-toy mm-toy'+kind+'">'+(cls?'<div class="'+cls+'">'+inner+'</div>':inner)+'</div></div>';
   const wake=kind==='boat'?'<div class="mm-turn"><div class="mm-toy mm-wake">'+toyLayer('<path d="M15 45q9 4 18 0M12 41q-3 3-5 6M36 41q3 3 5 6" fill="none" stroke="#fffdf4" stroke-width="2" stroke-linecap="round"/>',44)+'</div></div>':'';
   return '<div class="mm-toyshade mm-shade-'+kind+'">'+turn('',toyLayer('<path d="'+(xmas()&&kind==='car'?SLEIGH_SHAPE:TOY_SHAPE[kind])+'" fill="#14231f"/>',44))+'</div>'+wake
-    +turn('mm-rock',toyLayer(p[0],44,'l0')+toyLayer(p[0],44,'l1')+toyLayer(p[1],44,'l2')+toyLayer(p[2],44,'l3'));
+    +turn('mm-rock',xmas()?santaLayers(kind,paint):toyLayer(p[0],44,'l0')+toyLayer(p[0],44,'l1')+toyLayer(p[1],44,'l2')+toyLayer(p[2],44,'l3'));
 }
 // A 1950s propeller airliner seen from above, nose up: cream and red, a tin toy rather than pixel art
 const PLANE_SHAPE='M24 3c2.6 0 3.6 3.2 3.6 6v8.6l3.2.7V14h4v5.3L45 22c1.2.4 1.8 1.2 1.8 2.3v1.4L27.6 28v3c0 2.4-.4 5-1.1 7.5l7 2.4V43L24 42.6 14.500 43v-2.100l7-2.400c-.7-2.500-1.100-5.100-1.100-7.500v-3L1.200 25.700v-1.400c0-1.100.6-1.900 1.800-2.300l10.200-2.700V14h4v4.300l3.200-.7V9c0-2.800 1-6 3.600-6z';
@@ -9748,25 +9816,76 @@ function santaHtml(kind,dir,ink){
   const v=(cls,f)=>'<span class="'+cls+'">'+f.map(x=>travelPixelSvg(x,2,santaInk(ink))).join('')+'</span>', S=SANTA_PIX;
   return '<div class="mm-vehicle mm-santa '+(kind==='plane'?'mm-santafly':'mm-'+kind)+'" data-dir="'+sideways(kind,dir)+'">'+v('v-side',S[kind==='plane'?'fly':kind])+(kind==='boat'?'':v('v-up',S.up)+v('v-down',S.down))+'</div>';
 }
-// Local Listening's tin Santa, seen from above, nose up. Same layers as the other toys: sides, body, what stands on top
-const TOY_DEER=(x,y,nose)=>'<g transform="translate('+x+' '+y+')" stroke="#14231f" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round"><path d="M-1.400-7.500c-1-1.500-3.400-1.300-3.800-3.500M-3.400-8.800l-2.200.5M1.400-7.500c1-1.500 3.400-1.300 3.800-3.500M3.400-8.800l2.200.5" fill="none" stroke="#6b3f1d" stroke-width="1.300"/><ellipse rx="2.900" ry="5.200" fill="#b9783f"/><path d="M-.9 5h1.800l-.9 2.200z" fill="#fffdf4"/><ellipse cy="-6.500" rx="2" ry="3" fill="#c98a4e"/>'+(nose?'<circle cy="-9.300" r="1.300" fill="#ff3b2f" stroke-width=".6"/>':'')+'</g>';
-// On the water it's two dolphins that pull him, in red harnesses
-const TOY_DOLPHIN=(x,y,lean)=>'<g transform="translate('+x+' '+y+') rotate('+lean+')" stroke="#14231f" stroke-width=".9" stroke-linejoin="round"><path d="M0 8.500c-1.500 2.200-4 2.600-5.200 4.200 2.200.3 4.200-.2 5.200-1.200 1 1 3 1.500 5.200 1.200C4 11.100 1.500 10.700 0 8.500z" fill="#4a7388"/><path d="M-3-2.500c-2.600.6-4 2.300-4.500 4.700 2-.2 3.800-.8 5-2zM3-2.500c2.600.6 4 2.300 4.500 4.700-2-.2-3.800-.8-5-2z" fill="#4a7388"/><path d="M0-13c1 0 1.300 1.600 1.500 3C3.200-9 4-6.500 3.800-3.500 3.500 2 1.800 7 0 10.500-1.800 7-3.500 2-3.800-3.500-4-6.500-3.200-9-1.500-10c.2-1.400.5-3 1.500-3z" fill="#6f9fb8"/><path d="M-3.700-4.500q3.700-1.800 7.400 0v2.200q-3.700-1.800-7.400 0z" fill="#c8281c"/><path d="M0 0c1.200 1.500 1.200 3.300 0 5-1.200-1.700-1.200-3.500 0-5z" fill="#4a7388"/><circle cx="-2" cy="-7.700" r=".6" fill="#14231f" stroke="none"/><circle cx="2" cy="-7.700" r=".6" fill="#14231f" stroke="none"/></g>';
-const TOY_SANTA=(y,paint)=>'<g transform="translate(0 '+y+')" stroke="#14231f" stroke-width=".9" stroke-linejoin="round"><path d="M18.500 6.500q5.500-3.500 11 0l1.500 6q-7 3-14 0z" fill="#9a6234"/><path d="M19.500 8h3.600v3.600h-3.600z" fill="#f2b705"/><path d="M24.500 7h4v4h-4z" fill="'+(paint==='#f2b705'?'#1f6f4a':'#27456b')+'"/>'
-  +'<ellipse cx="24" cy="1.500" rx="7" ry="4.300" fill="#c8281c"/><path d="M18 0q-2.500-3-1-6" fill="none" stroke="#c8281c" stroke-width="3" stroke-linecap="round"/><g class="mm-arm"><path d="M30 0q2.500-3 1-6" fill="none" stroke="#c8281c" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="-6.500" r="1.700" fill="#fffdf4"/></g>'
-  +'<path d="M20.500-2.500q3.500-4.500 7 0l-1 2h-5z" fill="#fffdf4"/><circle cx="24" cy=".5" r="4" fill="#fffdf4"/><circle cx="24" cy=".8" r="3" fill="#c8281c" stroke="none"/><circle cx="25.600" cy="3.600" r="1.500" fill="#fffdf4"/></g>';
+// Local Listening's tin Santa, seen from above, nose up. He's a solid little model cut into thin slices, from the ground (0)
+// up to his pom-pom (14): stacked with a gap between them, they show real sides when he leans, hops or rolls.
 const SLEIGH='M16 29c0-2.500 3-3.500 8-3.500s8 1 8 3.500v13.500c0 2.300-1.500 3.500-3.500 3.500h-9c-2 0-3.500-1.200-3.500-3.500z', deerShape=(x,y)=>'M'+(x-2.900)+' '+y+'a2.900 5.200 0 1 0 5.800 0a2.900 5.200 0 1 0-5.800 0zM'+(x-2)+' '+(y-6.500)+'a2 3 0 1 0 4 0a2 3 0 1 0-4 0z';
 const SLEIGH_SHAPE=SLEIGH+deerShape(18.500,14)+deerShape(29.500,14), TEAM_SHAPE=SLEIGH_SHAPE+deerShape(24,-1);
-const SLEIGH_REINS='<path d="M18.500 9v18M29.500 9v18" stroke="#14231f" stroke-width=".9" fill="none"/>';
-function santaParts(kind,paint){
-  const gold=paint==='#f2b705', coat=gold?'#f2b705':'#1f6f4a', side=gold?'#a87c00':'#0f4029', ink='stroke="#14231f" stroke-width="1.400" stroke-linejoin="round"';
-  if(kind==='boat') return ['<path d="'+TOY_SHAPE.boat+'" fill="'+side+'" '+ink+'/>',
-    '<path d="M24 8 13-5M24 8 35-5" stroke="#d3a32c" stroke-width="1.300"/>'+TOY_DOLPHIN(12,-4,-5)+TOY_DOLPHIN(36,-4,5)+'<path d="'+TOY_SHAPE.boat+'" fill="'+coat+'" '+ink+'/><path d="M24 6c4.500 4.500 7 10.500 7 17.500V40H17V23.500C17 16.500 19.500 10.500 24 6z" fill="#b9783f" stroke="#14231f" stroke-width=".9"/>',
-    TOY_SANTA(25,paint)];
-  return ['<path d="M13.500 24v21M34.500 24v21" stroke="#14231f" stroke-width="1.800" stroke-linecap="round"/><path d="'+SLEIGH+'" fill="'+side+'" '+ink+'/>',
-    '<path d="M13.500 45V24q0-2.500 3-2.500M34.500 45V24q0-2.500-3-2.500" fill="none" stroke="#d3a32c" stroke-width="1.600" stroke-linecap="round"/><path d="'+SLEIGH+'" fill="'+coat+'" '+ink+'/><path d="M18 43.500h12" stroke="#f7edcf" stroke-width="1.300" stroke-linecap="round"/>'+SLEIGH_REINS,
-    TOY_DEER(18.500,14,kind!=='plane')+TOY_DEER(29.500,14)+(kind==='plane'?TOY_DEER(24,-1,true):'')+TOY_SANTA(31.500,paint)];
+const SANTA_GAP=1.3, SANTA_LOW=5; // how far apart the slices are, and which one sits level with the map marker
+function santaStack(kind,paint){
+  const {L,put,ink,oval,path,line,INK}=slicer(15), gold=paint==='#f2b705', coat=gold?'#f2b705':'#1f6f4a', lit=gold?'#ffd04a':'#2c8a5e', side=gold?'#a87c00':'#0f4029', mid=gold?'#c79600':'#165338';
+  const about=(x,y,k)=>' transform="translate('+x+' '+y+') scale('+k+') translate(-'+x+' -'+y+')"';
+  const deer=(x,y,nose)=>{
+    for(let z=0;z<3;z++) [[-1.900,-2.800],[1.900,-2.800],[-1.900,3.200],[1.900,3.200]].forEach(([i,j])=>oval(z,x+i,y+j,.95,1.100,z?'#7a4a22':'#2b1a0c'));
+    [[3,.82,'#5e3716',.9],[4,.97,'#85501f',.9],[5,1,'#9c6230',.9],[6,.94,'#b9783f',0],[7,.74,'#cb8d50',0],[8,.42,'#dba66c',0]].forEach(([z,k,c,w])=>oval(z,x,y,2.900*k,5.200*k,c,w)); // a round back
+    path(5,'M'+(x-1)+' '+(y+4.800)+'h2l-1 2.500z','#fffdf4',.7);
+    line(7,'M'+(x-2.500)+' '+(y-2.200)+'q2.500 1.300 5 0','#c8281c',1.200);
+    oval(6,x,y-4.600,1.900,2.200,'#85501f',.8); oval(7,x,y-5.200,1.800,2.200,'#9c6230',0);
+    oval(8,x,y-6.700,2,3,'#a86b35',.9); oval(9,x,y-6.600,1.700,2.500,'#c98a4e',0); oval(10,x,y-6.200,1,1.500,'#dba66c',0);
+    line(8,'M'+(x-1.800)+' '+(y-5.200)+'l-1.700.7M'+(x+1.800)+' '+(y-5.200)+'l1.700.7','#85501f',1.200);
+    oval(9,x,y-9.300,nose?1.350:.8,nose?1.350:.7,nose?'#ff3b2f':INK,nose?.6:0);
+    const horns='M'+(x-1)+' '+(y-6.500)+'c-1-1.500-3.200-1.300-3.800-3.500M'+(x-3.300)+' '+(y-7.900)+'l-2.200.5M'+(x+1)+' '+(y-6.500)+'c1-1.500 3.200-1.300 3.800-3.500M'+(x+3.300)+' '+(y-7.900)+'l2.200.5';
+    line(10,horns,'#4a2a12',1.300); line(11,horns,'#8a5a30',1.100);
+  };
+  const santa=(y,z)=>{ // z: the slice he sits on
+    [[0,6.200,3.600,'#5f3a1c',.9],[1,6.600,3.900,'#7d4f27',.9],[2,6.300,3.600,'#9a6234',0],[3,5.200,2.900,'#b27a47',0]].forEach(([k,rx,ry,c,w])=>oval(z+k,24,y+9,rx,ry,c,w)); // the sack, and what's sticking out of it
+    for(const k of [3,4]){ const top=k===4; path(z+k,'M20 '+(y+7)+'h3.800v3.800h-3.800z',top?'#f2b705':'#a87c00',.8); path(z+k,'M25 '+(y+6.200)+'h3.600v3.600h-3.600z',top?(gold?'#2c8a5e':'#3a64a0'):(gold?'#0f4029':'#182c49'),.8); }
+    line(z+4,'M21.900 '+(y+7.300)+'v3.200M20.300 '+(y+8.900)+'h3.200M26.800 '+(y+6.500)+'v3M25.300 '+(y+8)+'h3','#fff6c2',.8);
+    [[0,6.300,3.700,'#6f140d',.9],[1,6.900,4.100,'#8f1b11',.9],[2,6.900,4.100,'#b02317',.9],[3,6,3.500,'#cf3022',0]].forEach(([k,rx,ry,c,w])=>oval(z+k,24,y+1.500,rx,ry,c,w));
+    for(const k of [2,3]) line(z+k,'M18.500 '+y+'q-2.500-3-1.200-5.500',k===3?'#cf3022':'#8f1b11',3);
+    oval(z+3,17.300,y-5.800,1.600,1.600,'#fffdf4',.8);
+    put(z+4,'<g class="mm-arm" style="transform-origin:29.500px '+y+'px"><path d="M29.500 '+y+'q2.500-3 1.200-5.500" fill="none" stroke="#cf3022" stroke-width="3" stroke-linecap="round"/><circle cx="30.700" cy="'+(y-5.800)+'" r="1.700" fill="#fffdf4"'+ink(.8)+'/></g>');
+    oval(z+3,24,y-2.300,3.500,2.600,'#e9e2cf',.9); oval(z+4,24,y-1.900,3.100,2.300,'#fffdf4',0); oval(z+4,24,y-1.200,1.900,1.500,'#f0b48c',0); // beard and face
+    oval(z+5,24,y+.600,4,3.900,'#fffdf4',.9); oval(z+6,24,y+.900,3.200,3.100,'#b02317',.7); oval(z+7,24.300,y+1.500,2.400,2.300,'#cf3022',0); oval(z+8,24.800,y+2.300,1.500,1.500,'#e04a3a',0);
+    oval(z+8,25.700,y+3.700,1.500,1.500,'#fffdf4',.8); // the pom-pom
+  };
+  if(kind==='boat'){
+    [12,36].forEach((x,i)=>{ // two dolphins in red harnesses pull him
+      const g=s=>'<g transform="translate('+x+' -4) rotate('+(i?5:-5)+')">'+s+'</g>', body='M0-13c1 0 1.300 1.600 1.500 3C3.200-9 4-6.500 3.800-3.500 3.500 2 1.800 7 0 10.500-1.800 7-3.500 2-3.800-3.500-4-6.500-3.200-9-1.500-10c.2-1.400.5-3 1.500-3z';
+      put(0,g('<path d="M0 8.500c-1.500 2.200-4 2.600-5.200 4.200 2.200.3 4.200-.2 5.200-1.200 1 1 3 1.500 5.200 1.200C4 11.100 1.500 10.700 0 8.500zM-3-2.500c-2.600.6-4 2.300-4.500 4.700 2-.2 3.800-.8 5-2zM3-2.500c2.600.6 4 2.300 4.500 4.700-2-.2-3.800-.8-5-2z" fill="#3d6377"'+ink(.9)+'/>'));
+      [['#35586b',1,.9],['#4a7388',1,.9],['#5f8fa8',.92,0],['#79aac2',.74,0],['#97c4d8',.48,0]].forEach(([c,k,w],z)=>put(z,g('<path d="'+body+'" fill="'+c+'"'+(w?ink(w):'')+' transform="translate(0 -1.500) scale('+k+' '+(.5+k/2)+') translate(0 1.500)"/>')));
+      put(2,g('<circle cx="-2.200" cy="-7.700" r=".7" fill="'+INK+'"/><circle cx="2.200" cy="-7.700" r=".7" fill="'+INK+'"/><path d="M-3.600-3.400q3.600-1.700 7.200 0" fill="none" stroke="#c8281c" stroke-width="2"/>')); put(3,g('<path d="M-2.800-3.800q2.800-1.300 5.600 0" fill="none" stroke="#e04a3a" stroke-width="2"/>'));
+      [4,5,6].forEach((z,k)=>put(z,g('<path d="M0 '+(k*1.200)+'c1.100 1.500 1.100 2.800 0 4.600-1.100-1.800-1.100-3.100 0-4.600z" fill="'+(k===2?'#5f8fa8':'#3d6377')+'"'+(k?'':ink(.6))+'/>')));
+    });
+    line(2,'M24 7 13-5M24 7 35-5','#8f6a12',1.300); line(3,'M24 7 13-5M24 7 35-5','#e0b43c',1.100);
+    [[0,.8,INK],[1,.88,side],[2,.94,side],[3,.98,mid],[4,1,mid],[5,1,side]].forEach(([z,k,c])=>path(z,TOY_SHAPE.boat,c,z?1.200:1.400,about(24,26,k)));
+    path(6,TOY_SHAPE.boat,coat,1.400); path(6,'M24 6c4.500 4.500 7 10.500 7 17.500V40H17V23.500C17 16.500 19.500 10.500 24 6z','#8a5528',.9); line(6,'M20.500 14v25M24 8v31M27.500 14v25','#6b3f1d',.7);
+    line(6,'M15.300 24C15.300 15.500 18 9 24 3.500','#ffffff66',.9); path(7,'M15 38.500h18v2.500c0 1.300-.8 1.900-2 1.900H17c-1.200 0-2-.6-2-1.900z',lit,1);
+    santa(23.500,6);
+    return L;
+  }
+  const rails='M13.500 45V24q0-2.500 3-2.500M34.500 45V24q0-2.500-3-2.500';
+  line(0,rails,INK,2.600); line(1,rails,'#a87c1c',1.900); line(2,rails,'#e0b43c',1.500);
+  [2,3].forEach(z=>line(z,'M14 28h4M30 28h4M14 41h4M30 41h4','#a87c1c',1.300));
+  [[3,.84,INK],[4,.92,side],[5,.97,side],[6,1,mid],[7,1,side]].forEach(([z,k,c])=>path(z,SLEIGH,c,1.200,about(24,36,k)));
+  path(8,SLEIGH,coat,1.400); path(8,'M18 30c0-1.800 2.500-2.600 6-2.600s6 .8 6 2.600v12H18z',side,.8); line(8,'M17.300 41v-12c0-1.700 2.500-2.500 6.700-2.600','#ffffff66',.8); // the well he sits in
+  [9,10,11].forEach(z=>path(z,'M16 42.800h16.200c0 2-1.300 3.300-3.200 3.300h-9.800c-1.900 0-3.200-1.300-3.200-3.300z',z===11?lit:mid,z===10?0:1.100)); line(11,'M18 44.600h12','#fff0c4',1); // its high back
+  line(7,'M18.500 10v17M29.500 10v17'+(kind==='plane'?'M24-4v30':''),'#8f6a12',.9);
+  deer(18.500,14,kind!=='plane'); deer(29.500,14); if(kind==='plane') deer(24,-1,true);
+  santa(31.500,6);
+  return L;
 }
+const santaParts=(kind,paint)=>['',santaStack(kind,paint).join('')]; // flat, for the map key and the mode tabs
+// Edge-on, in a roll, slices are only lines: upright side views stand inside the model (his left is up), one for each row
+function santaSides(){
+  const at=z=>+(24-(z-SANTA_LOW)*SANTA_GAP*48/44).toFixed(1), ink=' stroke="#14231f" stroke-width=".9" stroke-linejoin="round"';
+  const deer=(y,nose)=>'<path d="M'+at(0)+' '+(y-3)+'H'+at(4)+'M'+at(0)+' '+(y+3)+'H'+at(4)+'" stroke="#5e3716" stroke-width="1.900" stroke-linecap="round"/><path d="M'+at(3)+' '+(y-4.500)+'L'+at(6)+' '+(y-6)+' '+at(8)+' '+(y-9)+' '+at(9.500)+' '+(y-8)+' '+at(9.500)+' '+(y-5)+' '+at(7.500)+' '+(y-3)+' '+at(7.500)+' '+(y+4)+' '+at(5)+' '+(y+5.200)+' '+at(3)+' '+(y+4)+'Z" fill="#9c6230"'+ink+'/><path d="M'+at(9.500)+' '+(y-6)+'L'+at(12)+' '+(y-7)+'M'+at(11)+' '+(y-6.600)+'l-1 2" stroke="#6b3f1d" stroke-width="1.200" fill="none" stroke-linecap="round"/><circle cx="'+at(8.500)+'" cy="'+(y-9.200)+'" r="'+(nose?1.300:.7)+'" fill="'+(nose?'#ff3b2f':'#14231f')+'"/>';
+  const sled='<path d="M'+at(0)+' 45V24q0-2 '+(at(2)-at(0))+'-2.500M'+at(0)+' 28H'+at(4)+'M'+at(0)+' 41H'+at(4)+'" fill="none" stroke="#d3a32c" stroke-width="1.700" stroke-linecap="round"/>'
+    +'<path d="M'+at(8)+' 33q-4-1-3.500 4l2 7H'+at(8)+'z" fill="#8a5a30"'+ink+'/><path d="M'+at(8)+' 29H'+at(10)+'L'+at(11)+' 32.500 '+at(10)+' 36H'+at(8)+'z" fill="#c8281c"'+ink+'/><circle cx="'+at(11)+'" cy="32" r="2.600" fill="#fffdf4"'+ink+'/><path d="M'+at(11.500)+' 29.500L'+at(14)+' 34 '+at(11.500)+' 35.500z" fill="#c8281c"'+ink+'/>'
+    +'<path d="M'+at(3)+' 28.500Q'+at(3)+' 26.500 '+at(8)+' 25.800V42.800H'+at(11)+'V46H'+at(5)+'Q'+at(3)+' 46 '+at(3)+' 43z" fill="#1f6f4a"'+ink+'/>';
+  const side=(x,art)=>'<svg class="mm-slice" style="transform:translateX('+x+'px) rotateY(90deg)" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'+art+'</svg>';
+  return side(-5,deer(14))+side(0,deer(-1,true)+sled)+side(5,deer(14));
+}
+const santaLayers=(kind,paint)=>(kind==='plane'?santaSides():'')+santaStack(kind,paint).map((art,z)=>'<svg class="mm-slice" style="transform:translateZ('+((z-SANTA_LOW)*SANTA_GAP).toFixed(1)+'px)" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">'+art+'</svg>').join('');
 // One gift, thrown from wherever Santa's arm is. From the air it comes down on a parachute.
 const TOY_GIFT=c=>'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 5.500h12V15H2z" fill="'+c+'" stroke="#14231f" stroke-width="1.200" stroke-linejoin="round"/><path d="M8 5.500V15M2 10h12" stroke="#fff6c2" stroke-width="1.800"/><path d="M8 5.500C5 5 4 1.500 6 1.200S8 4 8 5.500 8 .9 10 1.200 11 5 8 5.500z" fill="#f2b705" stroke="#14231f" stroke-width=".9"/></svg>';
 const TOY_CHUTE=c=>'<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M2 11 12 24 22 11M8 11l4 13 4-13" fill="none" stroke="#14231f" stroke-width=".9"/><path d="M1.500 11.500C1.500 5 6 1.500 12 1.500S22.500 5 22.500 11.500q-2.500-2-5 0-2.700-2-5.500 0-2.800-2-5.500 0-2.500-2-5 0z" fill="#fffdf4" stroke="#14231f" stroke-width="1.200" stroke-linejoin="round"/><path d="M6.500 11.500C7 6 9 2.500 12 1.500c3 1 5 4.500 5.500 10q-2.700-2-5.500 0-2.800-2-5.500 0z" fill="#c8381c"/><path d="M7.500 23h9v8.500h-9z" fill="'+c+'" stroke="#14231f" stroke-width="1.200"/><path d="M12 23v8.500M7.500 27h9" stroke="#fff6c2" stroke-width="1.500"/></svg>';
@@ -9787,10 +9906,14 @@ setInterval(()=>{
   const on=xmas(); // the page may stay open over midnight: everyone changes vehicle
   if(on!==santaOn){ santaOn=on; modeRides(); travelMarkerKind=''; travelMarker?.remove(); travelMarker=null; userMarker?.setIcon(userIcon()); renderTravel(); }
   const now=Date.now(); if(!on||now<santaNext||document.hidden||!leafletMap) return;
-  santaNext=now+1600+Math.random()*3400;
+  const t=rideTrip(), away=t&&travelMarker&&rideFrac(t)<1; // on his way somewhere
+  santaNext=now+(away?700+Math.random()*2000:1600+Math.random()*3400);
   if(document.querySelector('.mm-gift')&&now-santaPopAt>20000&&Math.random()<.4){ santaPopAt=now; sfx('gift'); } // a soft pop now and then, not every time
-  if(userMarker){ if(!carMoving) santaToss(userMarker,liveKind==='plane'); }
-  else if(travelMarker&&!(rideTrip()&&rideFrac(rideTrip())<1)) santaToss(travelMarker,rideKind()==='plane');
+  if(away){ // gifts for the places he passes: on parachutes from the air, and not into the open sea
+    const fly=t.vehicle==='plane', w=fly?mapWater(travelMarker.getLatLng()):0; if(w!==null&&w>.95){ santaNext=now+500; return; }
+    santaToss(travelMarker,fly);
+  } else if(userMarker){ if(!carMoving) santaToss(userMarker,liveKind==='plane'); }
+  else if(travelMarker) santaToss(travelMarker,rideKind()==='plane');
 },600);
 // The mode tabs show each mode's own vehicles: the pixel car and jet, the tin plane and boat
 function modeRides(){
@@ -9826,7 +9949,7 @@ function vehicleSwap(marker,was,kind){
 function travelIconHtml(kind,moving,dir,swap,was){
   if(kind==='plane'&&appMode==='local'){
     const at=inner=>'<div class="mm-turn"><div class="mm-plane">'+inner+'</div></div>';
-    return '<div class="mm-travel mm-fly'+(swap?swapClass(was,kind):'')+'"><div class="mm-pop"'+(swap?'':' style="animation:none"')+'><div class="mm-shade">'+at(planeSvg('<path d="'+(xmas()?TEAM_SHAPE:PLANE_SHAPE)+'" fill="#14231f"/>'))+'</div>'+at('<div class="mm-loop"><div class="mm-bank">'+(xmas()?planeSvg('<path d="'+TEAM_SHAPE+'" fill="#8a5a34" stroke="#14231f" stroke-width="1.400"/>','mm-belly')+planeSvg(santaParts('plane','').join('')):planeSvg(PLANE_SIDE,'mm-side')+planeSvg(PLANE_BELLY,'mm-belly')+planeSvg(PLANE_ART))+'</div></div>')+'</div></div>';
+    return '<div class="mm-travel mm-fly'+(swap?swapClass(was,kind):'')+'"><div class="mm-pop"'+(swap?'':' style="animation:none"')+'><div class="mm-shade">'+at(planeSvg('<path d="'+(xmas()?TEAM_SHAPE:PLANE_SHAPE)+'" fill="#14231f"/>'))+'</div>'+at('<div class="mm-loop"><div class="mm-bank">'+(xmas()?santaLayers('plane',''):planeSvg(PLANE_SIDE,'mm-side')+planeSvg(PLANE_BELLY,'mm-belly')+planeSvg(PLANE_ART))+'</div></div>')+'</div></div>';
   }
   return '<div class="mm-travel'+(moving?' mm-driving':appMode==='local'?' mm-beside':'')+(swap?swapClass(was,kind):'')+'" style="--hdg:'+rideHdg.toFixed(1)+'deg"><div class="mm-pop"'+(swap?'':' style="animation:none"')+'>'+vehicleHtml(kind,dir,kind==='plane'?2:3)+'</div></div>';
 }

@@ -577,7 +577,7 @@
 .musicmap-root:not(#mm-scope) .mm-santafly:is([data-dir=ne],[data-dir=se],[data-dir=nw],[data-dir=sw])>.v-side{display:block}
 .musicmap-root:not(#mm-scope) .mm-santafly:is([data-dir=nw],[data-dir=sw])>.v-side{transform:scaleX(-1)}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-santafly>span>svg{animation:mmHoverJet .96s steps(2) infinite}
-.musicmap-root:not(#mm-scope) .mm-arm{transform-origin:29px 1px;transition:transform .16s}
+.musicmap-root:not(#mm-scope) .mm-arm{transition:transform .16s}
 .musicmap-root:not(#mm-scope) .mm-tossing .mm-arm{transform:rotate(70deg) scale(1.25)}
 .musicmap-root:not(#mm-scope) .mm-gift i,.musicmap-root:not(#mm-scope) .mm-gift b{position:absolute;left:0;top:0;display:block}
 .musicmap-root:not(#mm-scope) .mm-gift i{animation:mmGiftX .9s linear both,mmGiftGone .5s 3.6s ease-in forwards}
@@ -656,8 +656,7 @@
 .musicmap-root:not(#mm-scope) .tour-note p{margin:6px 0 4px}
 .musicmap-root:not(#mm-scope) .tour-note a{color:inherit;font-size:12px;text-decoration:underline}
 .musicmap-root:not(#mm-scope) .travel-panel.touring .travel-set label:last-child,.musicmap-root:not(#mm-scope) .travel-panel.tour-sets .travel-set{display:none}
-@media (max-width:1000px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .tour-note p{max-height:6em;overflow:auto}
-.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note :is(p,a){display:none}}
+@media (max-width:1000px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note :is(p,a){display:none}}
 .musicmap-root:not(#mm-scope) .roots-card{grid-column:1/-1;margin:0 0 10px;padding:13px;border:1px solid var(--border2);border-radius:10px;color:var(--text);font-size:13px;line-height:1.5}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .roots-card{border-color:var(--ink);border-radius:6px;background:#fbf6e4;color:var(--ink)}
 .musicmap-root:not(#mm-scope) .roots-title{margin-bottom:9px;font-size:16px;font-weight:700;line-height:1.25}
@@ -725,6 +724,7 @@
 .musicmap-root:not(#mm-scope) .mm-playing .mm-fly .mm-bank{animation:mmBank 1.92s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .mm-fly :is(.mm-loop,.mm-bank){position:relative;width:44px;height:44px;transform-style:preserve-3d}
 .musicmap-root:not(#mm-scope) .mm-bank svg{position:absolute;left:0;top:0;backface-visibility:hidden}
+.musicmap-root:not(#mm-scope) .mm-bank .mm-slice{backface-visibility:visible}
 .musicmap-root:not(#mm-scope) .mm-bank .mm-belly{transform:rotateY(180deg)}
 .musicmap-root:not(#mm-scope) .mm-bank .mm-side{transform:rotateY(90deg);backface-visibility:visible}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-fly .mm-loop{animation:mmRoll 15.36s linear infinite}
@@ -768,16 +768,16 @@
 .musicmap-root:not(#mm-scope) .passport-save{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:1px solid #ecd79c;border-radius:6px;background:#ecd79c;color:#1d2f52;font:700 14px/1 var(--sans);cursor:pointer}
 .musicmap-root:not(#mm-scope) .passport-save:hover{background:#f7e8bd}
 .musicmap-root:not(#mm-scope) .passport-save[hidden]{display:none}
-.musicmap-root:not(#mm-scope) #passportOverlay.docked{display:block;inset:var(--pp-top,72px) var(--pp-right,16px) var(--pp-bottom,24px) var(--pp-left,auto);width:var(--pp-width,344px);padding:0;background:none;pointer-events:none;z-index:4}
+.musicmap-root:not(#mm-scope) #passportOverlay.docked{display:block;inset:16px auto 24px 408px;width:344px;padding:0;background:none;pointer-events:none;z-index:4}
 .musicmap-root:not(#mm-scope) #geovibes-app #passportOverlay.docked .passport-book{max-height:100%;pointer-events:auto;animation:ppDock .35s ease-out}
 .musicmap-root:not(#mm-scope) #passportOverlay.docked .passport-page{scrollbar-width:thin;grid-template-columns:repeat(2,1fr);gap:12px 6px;padding:14px 8px}
 .musicmap-root:not(#mm-scope) #passportOverlay .pp-fly{position:absolute;z-index:2;margin:0;background:#f7efd6;pointer-events:none}
-.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:not(.mm-idle):has(#passportOverlay.docked) .leaflet-top.leaflet-left{right:366px}
-.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:not(.mm-idle):has(#passportOverlay.docked) .mm-mapbrand{right:376px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:has(#passportOverlay.docked) :is(.map-search,.map-search-results){left:768px;width:min(340px,calc(100% - 988px));transform:none}
+@media (max-width:1230px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:has(#passportOverlay.docked) .map-search{display:none}}
 .musicmap-root:not(#mm-scope) .mm-idle #passportOverlay.docked :is(.passport-foot,.passport-mrz,.modal-close){display:none}
 .musicmap-root:not(#mm-scope) .mm-idle #passportOverlay.docked .passport-page{scrollbar-width:none;border-radius:5px;outline:0}
-@media (min-width:1001px) and (min-height:501px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mm-idle:has(#passportOverlay.docked) :is(.hero-biome-row,.local-row){width:380px;box-sizing:border-box}}
-@keyframes ppDock{from{transform:translateX(40px);opacity:0}}
+@media (min-width:1001px) and (min-height:501px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:has(#passportOverlay.docked) :is(.hero-biome-row,.local-row){width:380px;box-sizing:border-box}}
+@keyframes ppDock{from{transform:translateX(-40px);opacity:0}}
 .musicmap-root:not(#mm-scope) .passport-page.empty{display:block;text-align:center;font-size:13px;line-height:1.6;padding:30px 20px}
 .musicmap-root:not(#mm-scope) .pp-stamp{justify-self:center;max-width:100%;box-sizing:border-box;padding:10px 14px 11px;border:2px solid var(--ink2);outline:1px solid var(--tint);outline-offset:-8px;box-shadow:inset 0 0 0 2.5px var(--third,transparent);border-radius:7px;color:var(--ink2);text-align:center;transform:rotate(var(--tilt,0deg));overflow-wrap:anywhere}
 .musicmap-root:not(#mm-scope) .pp-stamp.lv{box-shadow:inset 0 0 0 2.5px var(--third,transparent),0 0 0 2px #f7efd6,0 0 0 5px var(--metal)}
@@ -822,8 +822,8 @@
 @keyframes mmBurn{0%,80%{opacity:1}100%{opacity:0}}
 @keyframes mmFlicker{0%{visibility:visible}50%,100%{visibility:hidden}}
 .musicmap-root:not(#mm-scope) :is(.mm-mermaid,.mm-octopus){animation:mmSurface 5.500s ease-in-out forwards}
-.musicmap-root:not(#mm-scope) :is(.mm-mermaid,.mm-octopus) svg{transform:translate(-50%,-72%);animation:mmFlicker .6s steps(1) infinite}
-.musicmap-root:not(#mm-scope) :is(.mm-mermaid,.mm-octopus) svg+svg{animation-delay:-.3s}
+.musicmap-root:not(#mm-scope) .mode-packs :is(.mm-mermaid,.mm-octopus) svg{transform:translate(-50%,-72%);animation:mmFlicker .6s steps(1) infinite}
+.musicmap-root:not(#mm-scope) .mode-packs :is(.mm-mermaid,.mm-octopus) svg+svg{animation-delay:-.3s}
 .musicmap-root:not(#mm-scope) .mode-packs :is(.mm-mermaid,.mm-octopus){animation-timing-function:steps(6)}
 @keyframes mmSurface{0%{opacity:0;transform:translateY(16px)}7%{opacity:1;transform:translateY(-7px)}12%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(18px)}}
 .musicmap-root:not(#mm-scope) .mm-bonk>.mm-pop{animation:mmBonk .5s ease-out!important}
@@ -835,19 +835,48 @@
 .musicmap-root:not(#mm-scope) .mm-wild.two svg+svg{animation-delay:-.45s}
 .musicmap-root:not(#mm-scope) .mm-wild.two:is(.go,.mm-sky) svg{animation-duration:.45s}
 .musicmap-root:not(#mm-scope) .mm-wild.two:is(.go,.mm-sky) svg+svg{animation-delay:-.225s}
-.musicmap-root:not(#mm-scope) .mm-wild.mm-sky i{filter:drop-shadow(5px 16px 1px rgba(20,35,31,.28))}
-.musicmap-root:not(#mm-scope) .mm-wild.mm-land b{animation:mmBreathe 2s ease-in-out infinite}
-.musicmap-root:not(#mm-scope) .mm-wild.mm-sea b{animation:mmSwell 2.400s ease-in-out infinite}
-.musicmap-root:not(#mm-scope) .mm-wild.mm-land.go b{animation:mmHop .5s ease-in-out infinite}
-.musicmap-root:not(#mm-scope) .mm-wild.mm-sea.go:not(.slow) b{animation:mmLeap 1.600s ease-in-out infinite}
-.musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-land b{animation:none}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-sky i{filter:drop-shadow(5px 16px 1px rgba(20,35,31,.28))}
+.musicmap-root:not(#mm-scope) .mode-local .mm-wild .mm-face,.musicmap-root:not(#mm-scope) .mm-up{transform:rotate(var(--hdg,0deg));transition:transform .6s}
+.musicmap-root:not(#mm-scope) .mode-local .mm-beast,.musicmap-root:not(#mm-scope) .mm-up{perspective:170px}
+.musicmap-root:not(#mm-scope) .mm-up{position:absolute;width:0;height:0}
+.musicmap-root:not(#mm-scope) .mode-local .mm-beast :is(i,b),.musicmap-root:not(#mm-scope) .mm-solid{transform-style:preserve-3d}
+.musicmap-root:not(#mm-scope) .mm-solid,.musicmap-root:not(#mm-scope) .mm-cast,.musicmap-root:not(#mm-scope) .mm-cast>div{position:absolute}
+.musicmap-root:not(#mm-scope) .mm-cast{opacity:.24;filter:brightness(0);transform:rotate(calc(var(--hdg,0deg)*-1)) translate(3px,5px)}
+.musicmap-root:not(#mm-scope) .mm-sky .mm-cast{opacity:.2;transform:rotate(calc(var(--hdg,0deg)*-1)) translate(12px,20px)}
+.musicmap-root:not(#mm-scope) .mm-cast>div{inset:0;transform:rotate(var(--hdg,0deg))}
+.musicmap-root:not(#mm-scope) :is(.mm-solid,.mm-cast) svg{position:absolute;left:0;top:0;transform:none;overflow:visible}
+.musicmap-root:not(#mm-scope) .mm-solid{animation:mmIdle3d 3.600s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-land.go .mm-solid{animation:mmTrot .5s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-land.hops.go .mm-solid{animation:mmBound .62s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-sea.go:not(.slow) .mm-solid{animation:mmBreach 1.700s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-sky .mm-solid{animation:mmBankBird 2.600s ease-in-out infinite}
+@keyframes mmIdle3d{0%,100%{transform:rotateY(-12deg) rotateX(5deg)}50%{transform:rotateY(12deg) rotateX(-4deg)}}
+@keyframes mmTrot{0%,100%{transform:rotateY(-10deg) rotate(-2.500deg)}50%{transform:rotateY(10deg) rotate(2.500deg)}}
+@keyframes mmBound{0%,100%{transform:scale(.97) rotateX(-8deg)}45%{transform:scale(1.220) rotateX(14deg)}}
+@keyframes mmBreach{0%,100%{transform:scale(.93) rotateX(-18deg)}25%{transform:scale(1.080) rotateX(26deg)}50%{transform:scale(1.200) rotateY(10deg)}75%{transform:scale(1.060) rotateX(-26deg)}}
+@keyframes mmBankBird{0%,100%{transform:rotateY(-20deg)}50%{transform:rotateY(20deg)}}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-wing{--at:8deg;transform:translateZ(var(--z,0)) rotateY(8deg);animation:mmFlap 2.400s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-wing.r{animation-name:mmFlapR}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-wing.beat{--at:38deg;animation-duration:.62s}
+.musicmap-root:not(#mm-scope) .go .mm-solid .mm-wing.ear{--at:22deg;animation-duration:.9s}
+@keyframes mmFlap{0%,100%{transform:translateZ(var(--z,0)) rotateY(calc(var(--at)*-.6))}50%{transform:translateZ(var(--z,0)) rotateY(var(--at))}}
+@keyframes mmFlapR{0%,100%{transform:translateZ(var(--z,0)) rotateY(calc(var(--at)*.6))}50%{transform:translateZ(var(--z,0)) rotateY(calc(var(--at)*-1))}}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-wag{animation:mmWag 1.600s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .go .mm-solid .mm-wag{animation-duration:.6s}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-wag.b{animation-direction:reverse}
+@keyframes mmWag{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(13deg)}}
+.musicmap-root:not(#mm-scope) .go .mm-solid .mm-step{animation:mmStep .5s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .go .mm-solid .mm-step.b{animation-delay:-.25s}
+@keyframes mmStep{0%,100%{transform:translateY(-2.200px)}50%{transform:translateY(2.200px)}}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-spout{transform-origin:24px 14px;animation:mmSpout 4.200s ease-out infinite}
+@keyframes mmSpout{0%,60%{opacity:0;transform:scale(.3)}68%{opacity:1;transform:scale(1)}85%,100%{opacity:0;transform:scale(1.700)}}
+.musicmap-root:not(#mm-scope) .mm-solid .mm-fist{transform-origin:28.500px 20px;animation:mmFist .4s ease-in-out infinite}
+@keyframes mmFist{50%{transform:rotate(-26deg)}}
 .musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-land.go b{animation:mmHop .5s steps(2) infinite}
 .musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-sea b,.musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-sea.go:not(.slow) b{animation:mmSwell 1.700s steps(3) infinite}
 .musicmap-root:not(#mm-scope) .mm-note{position:absolute;font:700 20px/1 var(--sans);color:#14231f;text-shadow:0 0 3px #fff8e1,0 0 3px #fff8e1;pointer-events:none}
 .musicmap-root:not(#mm-scope) .mm-note svg{position:static;transform:none}
-@keyframes mmBreathe{50%{transform:scale(1.030,.95)}}
 @keyframes mmHop{50%{transform:translateY(-6px)}}
-@keyframes mmLeap{0%,100%{transform:translateY(5px) rotate(24deg)}15%{transform:translateY(-3px) rotate(-26deg)}50%{transform:translateY(-15px)}85%{transform:translateY(-2px) rotate(26deg)}}
 @keyframes mmSwell{50%{transform:translateY(-4px)}}
 .musicmap-root:not(#mm-scope) :is(.mm-skid,.mm-foam) i{position:absolute;left:0;top:0;width:3px;height:9px;margin:-4px 0 0 -1.500px;background:#2d2926;border-radius:1px}
 .musicmap-root:not(#mm-scope) .mm-skid{animation:mmFadeOut 3.800s linear forwards;--op:.5}
@@ -1368,6 +1397,7 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{left:16px;bottom:24px;width:min(380px,calc(100% - 32px));max-width:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-packs .hero-player,.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-packs .hero-biome-row{background:rgba(16,16,34,.9)}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-biome-row,.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-row{left:16px;top:16px;right:auto;width:auto;max-width:min(380px,calc(100% - 32px));padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-biome-row,.local-row){max-height:calc(100% - var(--player-h,230px) - 52px);overflow:hidden auto;scrollbar-width:thin}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-local .local-row{background:#e6efea;border-color:var(--ink);border-radius:6px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-pin-actions>:not(.travel-btn,#toursBtn,#passportBtn){display:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mapview-bar{display:flex;gap:8px;top:16px;right:16px}
@@ -1425,6 +1455,53 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand-text{padding:6px 11px 7px 23px;gap:3px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand .mm-word{font-size:23px}}
 @media (max-height:500px) and (orientation:landscape){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mm-mapbrand{left:8px;right:auto;bottom:20px}}
+@media (max-width:600px) and (orientation:portrait){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{display:flow-root;left:8px;right:8px;bottom:22px;width:auto;padding:10px;border-radius:14px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mode-local .hero-player{border-radius:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #ytContainer{float:left;width:200px;margin:0 10px 0 0;border-radius:8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #ytContainer iframe{height:200px;min-height:200px;aspect-ratio:auto}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .np-sub-row{flex-wrap:wrap;gap:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-progress{gap:5px;margin:8px 0 10px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-progress-time{min-width:0;font-size:10px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-controls{flex-wrap:wrap;justify-content:center;gap:8px 2px;max-width:34vw}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn{width:8.600vw;height:max(8.600vw,32px)}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn.primary{width:11vw;height:11vw}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn .ic{width:18px;height:18px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn.ghost{order:1}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(#npDislikeBtn,#npYtBtn){display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search{top:8px;left:8px;right:8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .map-search-results{top:56px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mapview-bar{top:58px;right:8px;gap:6px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-biome-row,.local-row){left:8px;top:58px;max-width:calc(100% - 64px);max-height:calc(100% - var(--player-h,230px) - 90px);padding:8px 12px}}
+@media (max-width:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .leaflet-control-zoom{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .local-place{font-size:22px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .tour-note b{font-size:14px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .tour-note{font-size:12.500px;line-height:1.45}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:not(.mm-idle) .mm-mapbrand{display:none}
+.musicmap-root:not(#mm-scope) .mm-mapbrand-logo{width:40px;height:35px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand-logo{width:30px;height:26px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand-badge{width:42px;height:42px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand-text{padding:4px 9px 5px 21px;gap:2px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand .mm-word{font-size:18px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .mm-mapbrand small{font-size:11px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .hero-biome-emoji{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle.mm-mapview .travel-panel{margin-top:2px;padding:0;border:0;background:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .travel-panel.touring .travel-foot{display:none}}
+@media (max-width:600px) and (orientation:portrait){.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle.mm-mapview :is(.hero-biome-row,.local-row){top:8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .mm-mapbrand{left:8px;bottom:calc(var(--player-h,230px) + 34px)}}
+@media (max-height:500px) and (orientation:landscape){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #heroBanner{justify-content:flex-start;gap:6px;padding:6px!important}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-player{order:-1;margin-top:0;padding:6px 8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(.hero-biome-row,.local-row){max-height:none;overflow:visible;padding:6px 10px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #ytContainer{margin-bottom:5px;border-radius:8px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview #ytContainer iframe{height:200px;min-height:200px;aspect-ratio:auto}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .np-sub-row{min-height:18px;margin-top:0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-progress{margin:5px 0}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-controls{gap:4px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn{width:38px;height:38px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn.primary{width:44px;height:44px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn.ghost{width:32px;height:38px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .hero-ctrl-btn .ic{width:18px;height:18px}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview :is(#npDislikeBtn,#npYtBtn){display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle.mm-mapview .hero-progress,.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note b{display:none}}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle,.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle #leafletMap{cursor:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.map-search,.mapview-bar,.leaflet-control-zoom){opacity:0;pointer-events:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle :is(.hero-controls,.cast-wrap,.travel-ctls,.travel-set,.travel-actions,.local-pin-actions,.loc-status){display:none!important}
