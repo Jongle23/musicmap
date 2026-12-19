@@ -5,7 +5,7 @@
  * Chat apps and social sites build a preview from these tags without running JavaScript, so they are
  * written here, server-side. A MusicMap share link (?ml_ch=…) gets text about what was shared:
  *   ml_ch=song  + ml_t / ml_a           → "♪ Title — Artist"
- *   ml_ch=radio|popular|made + ml_n/ml_p → "Listen to <name> near <place>" / "Listen around <place>"
+ *   ml_ch=radio|popular|made|roots + ml_n/ml_p → "Listen to <name> near <place>" / "Listen around <place>"
  * A Traverse link (?traverse=biome-beats or local-listening) has its own fixed text and banner, and is a page of its
  * own for search engines. Anything else in that parameter is ignored.
  * Everything from the address is untrusted: limited in length, stripped of tags, always placed inside a
@@ -19,6 +19,7 @@ class MusicMap_Preview {
 	const CHANNELS = array(
 		'popular' => 'Popular',
 		'made'    => 'Homegrown',
+		'roots'   => 'Roots',
 		'genres'  => 'Popular',
 		'radio'   => 'Radio',
 		'song'    => '',

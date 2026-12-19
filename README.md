@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.37
+# 🎵 MusicMap v1.38
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -60,7 +60,9 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **Spotify (optional)** — play Spotify tracks in the browser with Premium, import your own playlists as packs
 - **OSM-powered biome detection** — uses real map data, not just address guessing
 - **Traverse** — a road trip: a few songs at each stop, then a car, boat or plane takes you to a real place of a biome you haven't heard lately, while one more song plays. The **Traverse** button starts and stops it. Choose how long to stay (1 to 10 songs) and how far to go: **anywhere**, **explore this area**, **road trip** or **far and wide**. Its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, and **Skip** (a quick trip to the next place)
-- **Passport**: every city you visit in Local Listening gets a stamp with its country's outline. Keep it open beside the full-screen map, or save it as a picture
+- **Passport**: every city you visit in Local Listening gets a stamp with its country's outline. The longer you listen in a city, the better its stamp gets. Tap a stamp on the map to go back there. Keep the passport open beside the full-screen map, or save it as a picture
+- **Tours**: trips with a story in Local Listening. Follow a built-in one, or make your own and share it as a link (the whole tour is in the link, nothing is stored)
+- **Guides**: the **?** at the top has a short guide to each part of MusicMap, and to making packs and tours
 - **Always a vehicle on the map** — a car, a boat on water, or a plane for long trips. It parks where you are, travels when you move, and turns yellow and follows you with live location on, with short start and stop sounds (Settings → Travel sounds)
 - **Passing planes** — every 5 to 10 minutes a plane crosses the map with a speech bubble: a famous scene somewhere, a public pack you haven't tried or one you haven't heard in a while (Biome Beats), or a song listeners save (Local Listening). Tap it to go there (off switch in Settings)
 - **Popular on MusicMap** — the songs, artists and stations listeners save and share, counted anonymously: one number per item per week, nothing about who, where or on what device (off switch in Settings → Privacy)
@@ -88,7 +90,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.37"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.38"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
@@ -168,6 +170,7 @@ Pick a channel from the sub-menu at the top of the **Channels** tab:
 
 - **Popular** — the country's top songs (Apple Music charts) plus the same chart split into genre mixes (Pop, Country, Hip-Hop/Rap…). Tap the top songs or a genre to open it: it shuffles and starts playing
 - **Homegrown** — well-known artists born or formed near the pin, most famous first
+- **Roots** — the country's own traditional and home-grown styles (96 countries so far), with a short note on each style and the artists known for it
 - **Radio** — live stations broadcasting near the pin; keeps playing with the screen off
 
 **Traverse** scans the world like a radio dial: you hear a few songs (or minutes of Radio) in one city, then travel to another while one more plays. Trips over about 200 miles fly; shorter ones go by car or boat. By default it's usually a nearby country, and now and then somewhere far away it hasn't been for a while; the same settings as in Biome Beats change that. It only lands where the channel you're on has something to play. The same controls work here: Go back, Hold and Skip.
@@ -198,6 +201,7 @@ musicmap.html       — The full app (single file, self-contained) — the sourc
 wordpress-plugin/   — The MusicMap WordPress plugin ([musicmap] shortcode, settings, data, API)
 tools/              — build_plugin.py: builds the plugin's assets (and zip) from musicmap.html
                       bump_version.py: sets the version everywhere (`patch` for fixes, `minor` for features)
+                      make_roots.py: rebuilds the Roots data from Wikidata and Wikipedia, using the lists in tools/data
                       make_share_card.py: redraws the link-preview image (needs Pillow)
 dist/musicmap.zip   — Ready-to-upload plugin zip (rebuilt with tools/build_plugin.py --zip)
 musicmap-api.php    — Legacy standalone share-code snippet (WPCode / PHP Snippets)
@@ -215,6 +219,10 @@ alpha/              — Prototype of the upcoming Local Music Vibes mode (not li
 - [Overpass API](https://overpass-api.de/) — OSM biome tag detection
 - [Leaflet.js](https://leafletjs.com/) — interactive maps
 - [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference) — music playback
+- [Wikidata](https://www.wikidata.org/) (CC0) — artists for Homegrown and Roots, and which styles UNESCO lists
+- [Wikipedia](https://en.wikipedia.org/) (CC BY-SA) — notes about styles and artists, and the sources behind the tours
+- [Wikimedia Commons](https://commons.wikimedia.org/) — artist photos
+- [Nager.Date](https://date.nager.at/) — public holidays for the passing planes
 - [html2canvas](https://html2canvas.hertzen.com/) — screenshots for problem reports (loaded only when the form opens)
 - [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) — pixel font
 - Generated with assistance from [Claude](https://claude.ai) (Anthropic)

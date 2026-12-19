@@ -1,0 +1,17 @@
+# In these countries Wikidata's plain "folk" tag mostly means modern singer-songwriters. Artists with only that tag are
+# left out of Roots there, except these. (Artists tagged with one of the country's own styles aren't affected.)
+at Hubert von Goisern|Die Lavanttaler Schützenjäger|Ursprung Buam|Klostertaler
+au Eric Bogle|Redgum|Mark Atkins|Gary Shearston|Glen Tomasetti|John Dengate|Bruce Watson
+ca Susan Aglukark|Stan Rogers|La Bottine Souriante|Kate McGarrigle|Anna McGarrigle|Heather Rankin|The Be Good Tanyas|Florent Vollant|Chloé Sainte-Marie|Lisa LeBlanc
+ch Pfuri Gorps & Kniri|Minstrels|Fräkmündt
+de Franz Josef Degenhardt|Franzl Lang|Kastelruther Spatzen|Wellküren|Laway|Piatkowski & Rieck|Duivelspack|Werner Lämmerhirt|Versengold
+dk Valravn|Trio Mio
+fi Maria Kalaniemi|Martti Pokela|Susan Aho|Kuunkuiskaajat|Barbara Helsingius
+gb Ewan MacColl|Kate Rusby|Shirley Collins|Davey Graham|Ralph McTell|Vashti Bunyan
+ie The Chieftains|Jim McCann|Liam Clancy|The Fureys|John Spillane|Heidi Talbot|Luka Bloom|Tír na nÓg
+is
+nl
+no Ingebjørg Bratland|Siri Nilsen
+se Evert Taube|Sven-Bertil Taube|Monica Törnell|Sofia Karlsson|Åsa Jinder|Hedningarna|Emma Härdelin
+us Pete Seeger
+za Des and Dawn Lindberg

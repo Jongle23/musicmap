@@ -1,0 +1,171 @@
+# Each country's own styles for Roots: "cc Wikidata id=name|…". Written by hand; tools/make_roots.py finds the artists.
+# A * after the code: Wikidata has no citizens for it, so the style alone decides who counts.
+us Q9759=Blues|Q1127539=Delta blues|Q649823=Country blues|Q213714=Bluegrass music|Q972424=Old-time music|Q180268=Gospel music|Q212024=Spirituals|Q1026089=Cajun music|Q245296=Zydeco|Q1730388=Western swing|Q431415=Tejano music|Q4780884=Appalachian music|Q1071834=Hawaiian music|Q185652=Ragtime|Q1071873=Chicago blues|Q1541229=American folk music|Q1109497=Piedmont blues
+pr* Q2715398=Plena|Q208239=Salsa music|Q107040857=Jíbaro music
+ca Q17513988=Canadian folk music|Q2956224=Inuit throat singing|Q4668375=First Nations music
+mx Q464129=Mariachi|Q727634=Ranchera|Q15830404=Bolero|Q1797650=Son jarocho|Q7560584=Son huasteco|Q869210=Corrido|Q2812726=Banda music
+gt Q4428744=Son
+cu Q4428744=Son cubano|Q388475=Cuban rumba|Q15830404=Bolero|Q1165358=Danzón|Q1646666=Mambo|Q787663=Guajira|Q2420447=Trova|Q1552806=Guaracha|Q208370=Cha-cha-chá|Q5393053=Filin|Q371745=Timba|Q497957=Nueva trova
+jm Q9794=Reggae|Q54365=Ska|Q1262697=Mento|Q573484=Rocksteady|Q98528251=Nyabinghi|Q212688=Dub music|Q1299260=Roots reggae
+ht Q2726026=Kompa|Q3333303=Méringue|Q3419744=Rara|Q7295057=Mizik rasin
+do Q282131=Merengue|Q40461=Bachata|Q6819034=Merengue típico
+tt Q752785=Calypso music|Q1051735=Soca music|Q3365745=Parang|Q1090048=Chutney music
+bb Q752785=Calypso music
+bs Q1612069=Junkanoo|Q30587620=Rake-and-scrape
+bz Q283405=Punta|Q3410876=Punta rock|Q968165=Brukdown
+hn Q283405=Punta
+ni Q6132088=Son nica
+pa Q6138499=Tamborito
+cr Q752785=Calypso music
+gp* Q2915789=Gwo ka|Q227045=Zouk|Q814402=Biguine
+mq* Q227045=Zouk|Q814402=Biguine|Q2929369=Bèlè
+ve Q1202208=Joropo|Q535328=Gaita zuliana|Q4694554=Aguinaldo
+co Q723418=Cumbia|Q1574985=Vallenato|Q527675=Bambuco|Q3069904=Porro|Q1061165=Champeta|Q5794983=Currulao|Q1202208=Joropo|Q7142141=Pasillo
+ec Q7142141=Pasillo|Q6120148=Sanjuanito|Q492096=Andean music|Q4940448=Bomba
+pe Q2307786=Huayno|Q2509521=Vals criollo|Q6950428=Música criolla|Q222445=Marinera|Q5445668=Festejo|Q3217069=Landó|Q16993565=Afro-Peruvian music|Q1143741=Chicha|Q492096=Andean music
+bo Q492096=Andean music|Q2307786=Huayno|Q63197384=Saya|Q536422=Caporales|Q10970468=Taquirari
+cl Q766240=Cueca|Q1151259=Nueva canción|Q3392209=Tonada|Q492096=Andean music|Q3879286=Nueva canción chilena
+ar Q14390274=Tango|Q597493=Chacarera|Q3106448=Zamba|Q1060475=Chamamé|Q942955=Milonga|Q354204=Argentine folklore|Q1151259=Nueva canción
+uy Q14390274=Tango|Q1033073=Candombe|Q1452181=Murga|Q942955=Milonga
+py Q3278092=Guarania|Q7134728=Paraguayan polka
+br Q11403=Samba|Q486263=Bossa nova|Q1076539=Choro|Q586110=Forró|Q2879962=Baião|Q1958273=Música sertaneja|Q1753071=Maracatu|Q1455932=Frevo|Q4215151=Samba-canção|Q106594814=Música caipira|Q1435485=Axé|Q3360459=Pagode|Q1036183=Carimbó
+pt Q185676=Fado|Q106556293=Portuguese folk music
+es Q9764=Flamenco|Q15042720=Copla|Q252626=Jota|Q976634=Sevillanas|Q3321920=Rumba flamenca|Q3327514=Galician folk music|Q1413570=Sardana
+fr Q1062400=Chanson|Q7770873=Bal-musette|Q910606=Breton music|Q2956178=French folk music
+it Q1195630=Canzone napoletana|Q324617=Tarantella|Q2036172=Pizzica|Q1048249=Italian folk music|Q1432540=Trallalero
+mt Q1452401=Għana
+ie Q7482056=Irish folk music|Q771291=Sean-nós singing
+gb Q1771297=English folk music|Q17018487=Scottish folk music|Q48297861=Welsh folk music|Q854451=Celtic music|Q1195253=Sea shanty
+de Q107819512=German folk music
+at Q700440=Schrammelmusik|Q41923=Yodeling|Q878948=Viennese waltz|Q107819512=Volksmusik
+ch Q41923=Yodeling|Q107819512=Volksmusik
+nl Q2138639=Levenslied
+be Q106561159=Flemish folk music
+dk Q5219868=Danish folk music
+no Q11992449=Norwegian folk music|Q744327=Joik
+se Q7654953=Swedish folk music|Q7050752=Nordic folk music|Q744327=Joik
+fi Q11894761=Finnish folk music|Q4400125=Runo song|Q1051575=Humppa|Q744327=Joik|Q1762761=Finnish tango
+is Q5985802=Icelandic folk music
+fo Q108297239=Faroese folk music
+gl Q919948=Greenlandic music
+ee Q4400125=Regilaul|Q16408598=Estonian folk music
+lv Q1427690=Daina|Q108562050=Latvian folk music
+lt Q54891495=Lithuanian folk music
+pl Q11822344=Polish folk music|Q153071=Polka|Q151942=Mazurka
+cz Q108297225=Czech folk music|Q153071=Polka
+sk Q7541571=Slovak folk music
+hu Q722989=Hungarian folk music|Q725991=Csárdás|Q220535=Verbunkos
+ro Q12736123=Romanian folk music|Q2138543=Doina|Q98528195=Lăutari music|Q653485=Hora
+md Q111440420=Moldovan folk music|Q2138543=Doina
+bg Q12274232=Bulgarian folk music
+rs Q25047660=Serbian folk music|Q7602145=Starogradska muzika|Q805044=Balkan brass
+ba Q674684=Sevdalinka|Q4947422=Bosnian root music
+hr Q1428470=Klapa|Q133502585=Tamburitza|Q107331898=Croatian folk music
+si Q108321843=Slovenian folk music|Q15975701=Oberkrainer|Q153071=Polka
+me Q107022533=Montenegrin folk music
+mk Q108866081=Macedonian folk music|Q3408409=Čalgija
+al Q106641595=Albanian folk music
+gr Q220528=Rebetiko|Q2087267=Laïko|Q12876995=Greek folk music|Q53806314=Éntekhno|Q12881722=Nisiotika
+cy Q12876995=Greek folk music
+tr Q1810546=Turkish folk music|Q1518063=Ottoman classical music|Q623824=Arabesque
+ua Q66364245=Ukrainian folk music|Q2583965=Duma
+by Q105657448=Belarusian folk music
+ru Q4400498=Russian folk music|Q508790=Chastushka|Q4400837=Russian romance|Q108757333=Tuvan throat singing|Q4056436=Bard song
+ge Q107814971=Georgian folk music|Q113025278=Georgian polyphonic singing
+am Q4069711=Armenian folk music
+az Q1474372=Mugham|Q2500734=Meykhana|Q7097633=Ashik
+kz Q25513043=Kazakh folk music|Q4251198=Kui
+kg Q13170510=Kyrgyz folk music
+uz Q3091180=Shashmaqam|Q110250068=Uzbek folk music
+tj Q3091180=Shashmaqam|Q5431633=Falak
+mn Q1785243=Long song|Q19880374=Mongolian folk music|Q16801007=Khoomei|Q1067089=Throat singing
+cn Q51446080=Chinese folk music|Q335101=Peking opera|Q2708318=Cantonese opera
+hk Q2708318=Cantonese opera
+tw Q10915563=Taiwanese folk music|Q31918=Taiwanese opera
+jp Q873478=Enka|Q901610=Min'yō|Q718540=Gagaku|Q3541635=Tsugaru-jamisen|Q869750=Okinawan music|Q2278881=Shima-uta|Q3867028=Rōkyoku
+kr Q482981=Pansori|Q116256909=Korean traditional music|Q485915=Trot|Q710917=Sanjo|Q901610=Minyo
+kp Q107000797=Korean folk music
+vn Q81105=Ca trù|Q5202988=Cải lương|Q10757361=Vietnamese folk music|Q15830404=Bolero
+la Q1753803=Lam
+th Q1753803=Mor lam|Q665286=Luk thung|Q13025600=Thai classical music|Q6665252=Phleng phuea chiwit|Q6701559=Luk krung
+kh Q6149344=Pinpeat
+mm Q108297205=Burmese classical music
+my Q5276535=Dikir barat|Q1930107=Keroncong
+id Q194492=Gamelan|Q1930107=Keroncong|Q1159539=Dangdut|Q3160589=Jaipongan|Q3274667=Campursari
+ph Q6444335=Kundiman|Q106634883=Kulintang|Q25339674=Harana
+in Q1770695=Hindustani classical music|Q956883=Carnatic music|Q854775=Bhajan|Q854844=Bhangra|Q512410=Qawwali|Q811449=Baul|Q3345491=Rabindra Sangeet|Q6022257=Indian folk music|Q2722134=Lavani|Q69596=Thumri|Q59158=Dhrupad|Q1323698=Indian classical music
+pk Q512410=Qawwali|Q281111=Ghazal|Q1755959=Sufi music|Q8564213=Punjabi folk music|Q6346110=Kafi|Q1770695=Hindustani classical music
+bd Q811449=Baul|Q15410867=Nazrul Sangeet|Q3345491=Rabindra Sangeet|Q3346909=Bhatiali
+lk Q2879826=Baila|Q109378709=Sinhalese folk music
+np Q25620807=Dohori|Q7016547=Newar music
+bt Q4181641=Zhungdra|Q4937089=Boedra
+af Q281111=Ghazal
+ir Q11223087=Persian traditional music
+iq Q12193614=Iraqi maqam|Q624044=Arabic music|Q1793004=Kurdish music|Q108866070=Kurdish folk music
+sy Q624044=Arabic music|Q1956166=Muwashshah|Q1156570=Dabke|Q107189715=Arabic classical music
+lb Q624044=Arabic music|Q1156570=Dabke
+jo Q624044=Arabic music|Q1156570=Dabke
+ps Q3328739=Palestinian music|Q1156570=Dabke|Q624044=Arabic music
+il Q212944=Klezmer|Q2738544=Mizrahi music|Q781402=Piyyut|Q106590078=Israeli folk music
+sa Q7410295=Samri|Q585588=Khaliji music|Q624044=Arabic music
+ae Q585588=Khaliji music
+kw Q2516031=Sawt|Q585588=Khaliji music
+bh Q2516031=Sawt|Q5448207=Fijiri|Q585588=Khaliji music
+qa Q585588=Khaliji music|Q5448207=Fijiri
+om Q585588=Khaliji music
+ye Q3328786=Yemeni music
+eg Q624044=Arabic music|Q107189715=Arabic classical music|Q133826466=Saidi|Q16323732=Shaabi
+sd Q4117103=Sudanese music
+ly Q624044=Arabic music
+tn Q4118941=Mezwed|Q624044=Arabic music|Q2329445=Stambeli
+dz Q839029=Raï|Q2961766=Chaabi|Q623904=Andalusian classical music|Q3328694=Kabyle music
+ma Q2961766=Chaabi|Q2000173=Gnawa|Q623904=Andalusian classical music|Q3328601=Berber music|Q3305039=Malhun|Q22949256=Aita
+mr Q98528231=Moorish music|Q107123896=Griot music
+ml Q98528238=Mande music|Q7800608=Desert blues|Q107123896=Griot music|Q7972788=Wassoulou music|Q2907328=African blues|Q108574405=Kora
+ne Q7800608=Tishoumaren|Q3868609=Hausa music
+sn Q556959=Mbalax|Q108574405=Kora|Q107123896=Griot music|Q98528238=Mande music
+gm Q108574405=Kora|Q107123896=Griot music|Q98528238=Mande music|Q556959=Mbalax
+gn Q98528238=Mande music|Q107123896=Griot music|Q108574405=Kora
+gw Q5618068=Gumbe|Q108574405=Kora
+sl Q5480212=Palm-wine music|Q5618068=Goombay
+lr Q5480212=Palm-wine music
+ci Q227036=Zouglou|Q3575673=Zoblazo|Q199415=Ziglibithy|Q513357=Coupé-décalé
+bf Q98528238=Mande music
+gh Q963061=Highlife|Q5480212=Palm-wine music|Q1014887=Burger-highlife|Q16733731=Kpanlogo|Q388296=Afrobeat|Q1619932=Hiplife
+tg Q30632442=Agbadja
+bj Q388296=Afrobeat|Q109273016=Tchink system|Q30632442=Agbadja
+ng Q963061=Highlife|Q1715700=Jùjú music|Q3509353=Fuji music|Q617338=Apala|Q388296=Afrobeat|Q7402829=Sakara music|Q18208255=Igbo highlife|Q9095433=Waka music
+cm Q1815364=Makossa|Q860196=Bikutsi|Q590662=Bend-skin|Q2867170=Assiko
+ga Q3328684=Gabonese music
+cg Q1752683=Soukous|Q3453150=Congolese rumba
+cd Q1752683=Soukous|Q3453150=Congolese rumba|Q3337494=Ndombolo
+ao Q1470503=Semba|Q1597549=Kizomba|Q1191544=Kuduro
+mz Q1786724=Marrabenta|Q2159891=Timbila
+zw Q5099460=Chimurenga music|Q95366506=Jit|Q109538468=Sungura
+zm Q1669802=Kalindula|Q145980=Zamrock
+mw Q1736883=Kwela
+za Q1914924=Mbaqanga|Q6783396=Maskanda|Q1673922=Isicathamiya|Q1736883=Kwela|Q2798694=Marabi|Q6799787=Mbube|Q3310676=Boeremusiek|Q7565881=South African jazz|Q8044009=Xhosa music
+ls Q5433431=Famo
+sz Q956717=Kwaito
+na Q7555120=Langarm
+ke Q6301761=Benga|Q1564596=Taarab|Q3349878=Ohangla
+tz Q1564596=Taarab|Q630689=Bongo flava|Q3868787=Muziki wa dansi
+ug Q17108262=Kadongo kamu
+et Q3591962=Ethio-jazz|Q7810544=Tizita|Q2917508=Ethiopian music|Q108297186=Azmari
+er Q110241458=Tigrinya music|Q6942070=Eritrean music
+so Q6942277=Somali music|Q728579=Balwo
+dj Q6942277=Somali music
+mg Q3032090=Salegy|Q3553356=Hiragasy|Q25093633=Tsapiky|Q1091536=Malagasy music
+mu Q1781796=Sega|Q3477737=Seggae
+re* Q496929=Maloya|Q1781796=Sega
+sc Q11693803=Moutya|Q1781796=Sega
+cv Q502535=Morna|Q2982341=Coladeira|Q3090876=Funaná|Q2891921=Batuque
+au Q17000631=Australian folk music|Q5001430=Bush ballad|Q6024704=Aboriginal music|Q2340395=Indigenous Australian music
+nz Q106589886=Waiata|Q1892019=Māori music
+pg Q7623969=String band
+fj Q6942076=Fijian music
+ws Q16191837=Samoan music
+pf Q5765288=Himene tarava|Q6942287=Tahitian music
+vu Q7623969=String band
+sr Q610022=Kaseko|Q2249365=Kawina
+gy Q1090048=Chutney music|Q752785=Calypso music

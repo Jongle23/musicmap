@@ -4,6 +4,8 @@
  *
  *   GET /wp-json/musicmap/v1/chart?cc=us                → country's most-played songs (Apple Music charts, no key)
  *   GET /wp-json/musicmap/v1/made?lat=..&lon=..         → well-known artists from around a point (Wikidata, no key)
+ *   GET /wp-json/musicmap/v1/roots?cc=ve                → a country's own styles and the artists known for them (data/roots.json)
+ *   GET /wp-json/musicmap/v1/holidays                   → public holidays around the world, this week (Nager.Date, no key)
  *   GET /wp-json/musicmap/v1/artist?id=Q123             → about an artist (Wikidata facts, Wikipedia summary, no key)
  *   GET /wp-json/musicmap/v1/ytplaylist?list=PL…        → a YouTube playlist's videos (title, length), for making packs
  *   GET /wp-json/musicmap/v1/resolve?artist=..&title=.. → a playable YouTube video for a song or artist (YouTube key)
@@ -46,6 +48,32 @@ class MusicMap_Channels {
 						},
 					),
 				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/roots',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $public,
+				'callback'            => array( __CLASS__, 'roots' ),
+				'args'                => array(
+					'cc' => array(
+						'required'          => true,
+						'validate_callback' => function ( $v ) {
+							return is_string( $v ) && preg_match( '/^[A-Za-z]{2}$/D', $v );
+						},
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/holidays',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $public,
+				'callback'            => array( __CLASS__, 'holidays' ),
 			)
 		);
 		register_rest_route(
@@ -436,6 +464,99 @@ class MusicMap_Channels {
 			);
 		}
 		return array( $songs ? $songs : null, $code );
+	}
+
+	// ── Roots: each country's own styles, from a file that ships with the plugin (tools/make_roots.py) ──
+
+	/** The whole file, read once per request: array( 'styles' => …, 'countries' => … ). */
+	private static function roots_data() {
+		static $data = null;
+		if ( null === $data ) {
+			$file = MUSICMAP_DIR . 'data/roots.json';
+			$data = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions -- a local file of ours
+			$data = is_array( $data ) && isset( $data['styles'], $data['countries'] ) ? $data : array( 'styles' => array(), 'countries' => array() );
+		}
+		return $data;
+	}
+
+	/** One artist from the file, in the same shape as Homegrown's. */
+	private static function roots_row( array $a, array $styles ) {
+		$mine = array_values( array_filter( (array) ( $a['g'] ?? array() ), function ( $q ) use ( $styles ) {
+			return isset( $styles[ $q ] );
+		} ) );
+		return array(
+			'name'     => self::str( $a['n'] ?? '', 120 ),
+			'place'    => self::str( $a['p'] ?? '', 80 ),
+			'genre'    => $mine ? self::str( $styles[ $mine[0] ]['n'], 40 ) : 'Folk',
+			'styles'   => $mine,
+			'fame'     => (int) ( $a['f'] ?? 0 ),
+			'youtube'  => (string) ( $a['y'] ?? '' ),
+			'spotify'  => (string) ( $a['s'] ?? '' ),
+			'wikidata' => (string) ( $a['q'] ?? '' ),
+			'image'    => empty( $a['i'] ) ? '' : self::commons_thumb( 'https://commons.wikimedia.org/wiki/Special:FilePath/' . rawurlencode( (string) $a['i'] ) ),
+		);
+	}
+
+	/** An artist in the file by Wikidata id, or null (for counting hearts). */
+	public static function roots_artist( $qid ) {
+		$d = self::roots_data();
+		foreach ( $d['countries'] as $c ) {
+			foreach ( $c['a'] as $a ) {
+				if ( ( $a['q'] ?? '' ) === $qid ) {
+					return self::roots_row( $a, $d['styles'] );
+				}
+			}
+		}
+		return null;
+	}
+
+	public static function roots( WP_REST_Request $req ) {
+		if ( ! self::allowed( 'roots', 600 ) ) {
+			return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
+		}
+		$d = self::roots_data();
+		$c = $d['countries'][ strtolower( (string) $req['cc'] ) ] ?? null;
+		if ( ! $c ) {
+			return self::reply( array( 'ok' => false, 'code' => 'no_roots', 'error' => 'There’s no Roots list for this country yet.' ), 404 );
+		}
+		$styles = array();
+		foreach ( $c['g'] as $q ) {
+			$g        = $d['styles'][ $q ];
+			$styles[] = array( 'id' => $q, 'name' => $g['n'], 'text' => $g['t'] ?? '', 'wiki' => $g['w'] ?? '', 'unesco' => ! empty( $g['u'] ) );
+		}
+		$artists = array_map( function ( $a ) use ( $d ) {
+			return self::roots_row( $a, $d['styles'] );
+		}, $c['a'] );
+		return self::reply( array( 'ok' => true, 'styles' => $styles, 'artists' => self::with_known_videos( $artists, true ) ), 200, 3600 );
+	}
+
+	// ── What's being celebrated: one list for everyone, fetched at most twice a day ──
+
+	public static function holidays() {
+		$hit = MusicMap_Store::cache_get( 'holidays1' );
+		if ( ! is_array( $hit ) ) {
+			if ( ! self::allowed( 'holidays', 30 ) ) {
+				return self::fail( 'rate_limited', 'Too many requests — try again later', 429 );
+			}
+			$busy = self::busy( 'holidays', 1 );
+			if ( $busy ) {
+				return $busy;
+			}
+			list( $code, $rows ) = self::get_json( 'https://date.nager.at/api/v3/NextPublicHolidaysWorldwide', 10 );
+			$days = array();
+			foreach ( 200 === $code && is_array( $rows ) ? array_slice( $rows, 0, 600 ) : array() as $h ) {
+				$name = self::str( is_array( $h ) ? ( $h['name'] ?? '' ) : '', 60 );
+				// only whole-country days, and nothing solemn: a cheerful little plane is the wrong way to mention those
+				if ( '' === $name || empty( $h['global'] ) || ! preg_match( '/^\d{4}-\d\d-\d\d$/D', (string) ( $h['date'] ?? '' ) ) || ! preg_match( '/^[A-Z]{2}$/D', (string) ( $h['countryCode'] ?? '' ) )
+					|| preg_match( '/mourning|memorial|remembrance|martyr|genocide|victim|fallen|veteran|massacre|good friday|ashura|yom kippur|dead\b|bank holiday|substitute/i', $name ) ) {
+					continue;
+				}
+				$days[] = array( 'date' => $h['date'], 'cc' => strtolower( $h['countryCode'] ), 'name' => $name );
+			}
+			$hit = array( 'days' => $days );
+			MusicMap_Store::cache_set( 'holidays1', 'holidays', $hit, $days ? 12 * HOUR_IN_SECONDS : HOUR_IN_SECONDS ); // (none, or no answer: ask again in an hour)
+		}
+		return self::reply( array( 'ok' => true, 'days' => $hit['days'] ?? array() ), 200, 3600 );
 	}
 
 	// ── Homegrown: notable artists born or formed near a point (Wikidata) ─

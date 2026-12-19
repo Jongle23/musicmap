@@ -1,6 +1,35 @@
 # MusicMap Changelog
 
-## v1.37 — Current
+## v1.38 — Current
+**Release date:** 2026-12-18
+
+### Added
+- **Roots channel:** each country's own traditional and home-grown music (96 countries so far) in Local Listening, between Homegrown and Radio. A card at the top explains the sound of the place: tap a style to read about it, see whether UNESCO lists it, and hear who plays it.
+- **Tours:** trips with a story, in Traverse. Follow the blues up the river, jazz by train, rumba across the Atlantic and back, and five more, with a few songs and a short note at every stop. Finishing one puts a ticket in your passport.
+- **Make your own tour:** pick the stops, write the story, add songs, and share it as a link. The tour is in the link itself, so nothing is stored on the server.
+- **Stamps that grow:** the longer you listen in a city, the better its stamp: bronze, silver, gold, platinum, diamond, then a star for every 8 hours more.
+- **Holidays by plane:** passing planes in Local Listening also mention public holidays around the world, today and tomorrow. Tap one to go there.
+- **Guides:** the ? now opens a list: the basics, one guide for each part of MusicMap, and how to make your own packs and tours.
+- Tap a stamp on the map to go back to that city.
+- The full-screen views show the MusicMap logo and the site's address.
+- Boats now and then bump into someone who lives in the sea.
+
+### Changed
+- Cars and boats wander along winding routes, and drift round the bends with tire marks, smoke or foam.
+- In the full map on a wide screen, the passport opens on the left with the other panels, and the map centers on the space beside them.
+- Credits list where the new details come from: Wikidata, Wikipedia, Wikimedia Commons, UNESCO and Nager.Date.
+
+## v1.37.1
+**Release date:** 2026-12-18
+
+### Changed
+- Passport stamps use the whole flag: each country's shape and the bar under it are filled with its flag's colors, in the flag's own order, and a third color joins the border.
+- All 237 countries and territories have their own colors and stamp shape. 99 of them used to share a plain teal.
+
+### Fixed
+- On the map's stamps, the country's shape sat outside the corner of the stamp.
+
+## v1.37
 **Release date:** 2026-12-18
 
 ### Changed

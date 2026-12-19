@@ -1,0 +1,32 @@
+# Artists to leave out of Roots (Wikidata ids), with why
+Q2514348 # Titica: pop
+Q3311629 # Alfredo Le Pera: lyricist
+Q266305 # Enrique Cadícamo: lyricist
+Q116787323 # Ljilja Bela: pop
+Q7445785 # Seeker Lover Keeper: pop
+Q677098 # Constantin Brăiloiu: collected music, did not perform it
+Q439028 # Irma: pop
+Q12246707 # Mais Hamdan: actor
+Q230601 # KT Tunstall: pop
+Q3050399 # Elaine Morgan: another person has this name
+Q1166718 # Darryl Hunt: bass player of a punk band
+Q25345201 # Mr Eazi: pop
+Q57512 # Joseph Michel Martelly: politician
+Q3347367 # Julia Perez: actor
+Q116608602 # Bunda Corla: internet personality
+Q485905 # Yoo Jae-suk: TV host
+Q449397 # Choi Eun-hee: actor
+Q486079 # Kim Ja-ok: actor
+Q496842 # Kyeon Mi-ri: actor
+Q2642090 # Cyrine Abdelnour: actor
+Q285536 # Imelda Marcos: politician
+Q381296 # Faiz Ahmad Faiz: poet
+Q2700803 # Harry Brauner: collected music, did not perform it
+Q737833 # Timur Mutsurayev: songs of war propaganda
+Q23656289 # Yelena Petrovskaya: actor
+Q16473 # Steve Martin: comedian first
+Q3298620 # Jennifer Peña: pop
+Q686301 # Tyler Perry: film maker
+Q286570 # Tia Carrere: actor
+Q888065 # Bob Lind: pop
+Q3390376 # Horacio Ferrer: lyricist

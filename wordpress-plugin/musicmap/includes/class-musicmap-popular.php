@@ -118,6 +118,10 @@ class MusicMap_Popular {
 				}
 			}
 		}
+		$roots = $song ? null : MusicMap_Channels::roots_artist( $id );
+		if ( $roots ) {
+			return array_intersect_key( $roots, array_flip( array( 'name', 'place', 'genre', 'youtube', 'spotify', 'wikidata', 'image' ) ) );
+		}
 		if ( null !== $best ) {
 			unset( $best['rank'] );
 			return $best;

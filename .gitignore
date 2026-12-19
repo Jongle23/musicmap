@@ -1,3 +1,6 @@
 dist/*
 !dist/musicmap.zip
 .claude/
+
+# answers kept by tools/make_roots.py
+tools/data/cache/
