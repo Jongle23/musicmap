@@ -655,7 +655,7 @@
 .musicmap-root:not(#mm-scope) .tour-note small{margin-top:2px;font-size:12px;opacity:.85}
 .musicmap-root:not(#mm-scope) .tour-note p{margin:6px 0 4px}
 .musicmap-root:not(#mm-scope) .tour-note a{color:inherit;font-size:12px;text-decoration:underline}
-.musicmap-root:not(#mm-scope) .travel-panel.touring .travel-set label:last-child{display:none}
+.musicmap-root:not(#mm-scope) .travel-panel.touring .travel-set label:last-child,.musicmap-root:not(#mm-scope) .travel-panel.tour-sets .travel-set{display:none}
 @media (max-width:1000px){.musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview .tour-note p{max-height:6em;overflow:auto}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .tour-note :is(p,a){display:none}}
 .musicmap-root:not(#mm-scope) .roots-card{grid-column:1/-1;margin:0 0 10px;padding:13px;border:1px solid var(--border2);border-radius:10px;color:var(--text);font-size:13px;line-height:1.5}

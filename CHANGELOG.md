@@ -1,6 +1,14 @@
 # MusicMap Changelog
 
-## v1.40 — Current
+## v1.40.1 — Current
+**Release date:** 2026-12-19
+
+### Changed
+- **Tours play their own list.** You stay at each stop for exactly the songs the tour picked, however many there are, and travel on during the last one. Regular channel songs no longer fill in between stops, and the "Stay for" menu is hidden while the tour decides. Stops without songs, and Radio tours, still use your Traverse setting.
+- Tour songs start as soon as you land, instead of waiting for the channel to load.
+- Shuffle no longer mixes up a tour stop's songs.
+
+## v1.40
 **Release date:** 2026-12-19
 
 ### Added
