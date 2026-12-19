@@ -8,6 +8,8 @@
  *   ml_ch=radio|popular|made|roots + ml_n/ml_p → "Listen to <name> near <place>" / "Listen around <place>"
  * A Traverse link (?traverse=biome-beats or local-listening) has its own fixed text and banner, and is a page of its
  * own for search engines. Anything else in that parameter is ignored.
+ * A pack link (?mm_pack=CODE) names the pack if it's a public one, and a built-in tour's link (?mm_tour=id) its tour.
+ * Christmas packs and the Christmas tour get a banner each, in their mode's style.
  * Everything from the address is untrusted: limited in length, stripped of tags, always placed inside a
  * fixed sentence (so a link can't make the preview say just anything), and escaped on output.
  */
@@ -40,7 +42,58 @@ class MusicMap_Preview {
 			),
 		);
 		$v = isset( $_GET['traverse'] ) && is_string( $_GET['traverse'] ) ? sanitize_key( wp_unslash( $_GET['traverse'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- read-only, matched against the list above
-		return isset( $pages[ $v ] ) && ! isset( $_GET['ml_ch'] ) && ! isset( $_GET['mm_pack'] ) ? array( 'slug' => $v ) + $pages[ $v ] : null; // phpcs:ignore WordPress.Security.NonceVerification
+		return isset( $pages[ $v ] ) && ! isset( $_GET['ml_ch'] ) && ! isset( $_GET['mm_pack'] ) && ! isset( $_GET['mm_tour'] ) ? array( 'slug' => $v ) + $pages[ $v ] : null; // phpcs:ignore WordPress.Security.NonceVerification
+	}
+
+	const TOURS = array( // the same ids and names as TOURS in the app
+		'christmas'  => array( 'Christmas around the world', 'Follow Christmas night from east to west: twelve places, and the songs people there sing.' ),
+		'blues'      => array( 'Blues up the river', 'From the Mississippi Delta to a plugged-in Chicago, and over the ocean.' ),
+		'jazz'       => array( 'Jazz takes the train', 'Five cities, each of which changed how jazz was played.' ),
+		'rumba'      => array( 'Rumba, there and back', 'African rhythms crossed to Cuba, sailed home on records, and danced on to New York.' ),
+		'reggae'     => array( 'Reggae goes abroad', 'What Jamaica’s sound systems started in four other cities.' ),
+		'fiddle'     => array( 'The fiddle crosses the sea', 'Scottish tunes sail west and turn up in country music.' ),
+		'harbor'     => array( 'Songs of the harbor', 'Four port cities and the songs of longing that grew up in them.' ),
+		'silk'       => array( 'Songs of the Silk Road', 'Poets, modes and devotion, from the Bosphorus to Lahore.' ),
+		'westafrica' => array( 'West Africa plugs in', 'Highlife, Afrobeat and the guitars of the Sahara.' ),
+	);
+
+	/** The pack or built-in tour being opened, or null: title, desc, the one address part to keep, and whether it's a Christmas one. */
+	private static function pack_or_tour() {
+		static $found = false;
+		if ( false !== $found ) {
+			return $found;
+		}
+		$found = null;
+		$code  = strtoupper( self::arg( 'mm_pack', 12 ) );
+		if ( preg_match( MusicMap_Store::CODE_RE, $code ) ) {
+			$found = array(
+				'title' => 'A music pack for you on MusicMap',
+				'desc'  => 'Someone shared a music pack with you: a soundtrack for the places you go. Tap to see it and add it.',
+				'keep'  => array( 'mm_pack' => $code ),
+				'xmas'  => false,
+			);
+			// only packs anyone can browse are named here; a code-only one stays between the people who have its code
+			$row  = MusicMap_Store::is_builtin_code( $code ) ? null : MusicMap_Store::get_pack_row( $code );
+			$pack = $row && ! empty( $row['public'] ) ? json_decode( $row['pack'], true ) : null;
+			$name = is_array( $pack ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+|\s+/u', ' ', wp_strip_all_tags( MusicMap_Store::pack_name( $pack ) ) ) ) : '';
+			if ( '' !== $name ) {
+				$n              = MusicMap_Store::track_count( $pack );
+				$found['title'] = $name . ': a music pack on MusicMap';
+				$found['desc']  = 'A pack of ' . $n . ( 1 === $n ? ' song' : ' songs' ) . ' for the places you go, made by a MusicMap listener. Tap to add it.';
+				$found['xmas']  = (bool) preg_match( '/\b(christmas|xmas|navidad|noël|noel|yule|santa)\b/iu', $name );
+			}
+			return $found;
+		}
+		$id = self::arg( 'mm_tour', 20 );
+		if ( isset( self::TOURS[ $id ] ) ) {
+			$found = array(
+				'title' => self::TOURS[ $id ][0] . ': a music tour on MusicMap',
+				'desc'  => self::TOURS[ $id ][1],
+				'keep'  => array( 'mm_tour' => $id ),
+				'xmas'  => 'christmas' === $id,
+			);
+		}
+		return $found;
 	}
 
 	public static function init() {
@@ -119,6 +172,10 @@ class MusicMap_Preview {
 		if ( $t ) {
 			return array( $t, true );
 		}
+		$p = self::pack_or_tour();
+		if ( $p ) {
+			return array( $p, true );
+		}
 		$ch = isset( $_GET['ml_ch'] ) ? sanitize_key( wp_unslash( $_GET['ml_ch'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $ch || ! array_key_exists( $ch, self::CHANNELS ) ) {
 			return array( $site, false );
@@ -177,6 +234,16 @@ class MusicMap_Preview {
 			$url   = add_query_arg( 'traverse', $trip['slug'], get_permalink() );
 			$image = add_query_arg( 'v', MUSICMAP_VERSION, $image ); // a redrawn banner gets a new address, so apps fetch it again
 		}
+		$p   = $trip ? null : self::pack_or_tour();
+		$alt = $trip ? $trip['alt'] : 'MusicMap: wander your world in music';
+		if ( $p ) {
+			$url = add_query_arg( $p['keep'], get_permalink() ); // both are checked above: letters and digits only
+			if ( $p['xmas'] ) {
+				$tour  = isset( $p['keep']['mm_tour'] ); // packs are Biome Beats' pixel art, tours are Local Listening's radio
+				$image = add_query_arg( 'v', MUSICMAP_VERSION, MUSICMAP_URL . 'assets/musicmap-christmas' . ( $tour ? '-local' : '' ) . '.png' );
+				$alt   = $tour ? 'Christmas on MusicMap: a tin-toy Santa flies his sleigh from Oberndorf to Tokyo, over a radio dial hung with lights' : 'Christmas on MusicMap: pixel-art Santa flies his sleigh past the moon, over a snowy village';
+			}
+		}
 		$tags  = array(
 			'og:type'             => 'website',
 			'og:site_name'        => get_bloginfo( 'name' ) ? get_bloginfo( 'name' ) : 'MusicMap',
@@ -186,12 +253,12 @@ class MusicMap_Preview {
 			'og:image'            => $image,
 			'og:image:width'      => '1200',
 			'og:image:height'     => '630',
-			'og:image:alt'        => $trip ? $trip['alt'] : 'MusicMap: wander your world in music',
+			'og:image:alt'        => $alt,
 			'twitter:card'        => 'summary_large_image',
 			'twitter:title'       => $d['title'],
 			'twitter:description' => $d['desc'],
 			'twitter:image'       => $image,
-			'twitter:image:alt'   => $trip ? $trip['alt'] : 'MusicMap: wander your world in music',
+			'twitter:image:alt'   => $alt,
 		);
 		echo "\n<!-- MusicMap link preview -->\n";
 		foreach ( $tags as $prop => $content ) {

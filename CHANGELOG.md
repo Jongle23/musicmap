@@ -1,6 +1,22 @@
 # MusicMap Changelog
 
-## v1.40.1 — Current
+## v1.40.2 — Current
+**Release date:** 2026-12-19
+
+### Added
+- **Link previews for packs and tours:** a shared public pack shows its name and song count, and a built-in tour shows its story. Christmas packs get a pixel-art Christmas banner, and the Christmas tour one in the radio's style. Code-only packs aren't named.
+
+### Fixed
+- A song could fail to start if it was picked while the YouTube player was still loading.
+- The built-in tours already know each song's video, so they no longer use up the site's daily YouTube lookups.
+- Apps that follow a preview's own address could lose the pack from a pack link.
+
+### Changed
+- On the water, two dolphins in red harnesses now pull Santa's boat, in both modes.
+- Santa's sleigh bells are softer and sound like real bells: a gentle jingle that fades as he sets off, and a quiet chime as he lands.
+- Setting off on a tour opens the Idle view, so the map fills the screen. Leaving it doesn't stop the tour.
+
+## v1.40.1
 **Release date:** 2026-12-19
 
 ### Changed

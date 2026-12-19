@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Draws the link-preview banners for Traverse links (1200x630), with the app's own car, boat, plane and stickers:
+"""Draws the link-preview banners for Traverse and Christmas links (1200x630), with the app's own car, boat, plane and stickers:
 
   wordpress-plugin/musicmap/assets/musicmap-traverse-biome-beats.png      ?traverse=biome-beats
   wordpress-plugin/musicmap/assets/musicmap-traverse-local-listening.png  ?traverse=local-listening
+  wordpress-plugin/musicmap/assets/musicmap-christmas.png                 Christmas packs
+  wordpress-plugin/musicmap/assets/musicmap-christmas-local.png           the Christmas tour
 
 Needs Pillow, Chrome or Edge, and the internet (for the app's fonts).
 """
@@ -40,6 +42,27 @@ const T=(t,x,y,s,c)=>{g.font=s+"px 'Press Start 2P'";g.textBaseline='top';g.fill
 document.fonts.load("80px 'Press Start 2P'").then(()=>{T('TRAVERSE',60,110,80,'#ffd000');T('A road trip with a new',60,222,24,'#fff');T('soundtrack at every stop',60,262,24,'#fff')});
 </script>'''
 
+# The same screen on Christmas night: snow, a village and the sleigh across the moon
+XMAS = BIOME[:BIOME.index("[['#141b4d',0]")] + '''
+[['#0b1238',0],['#121b4c',14],['#1b2763',26],['#2a3a80',35]].forEach(([c,y])=>P(0,y,120,63-y,c));
+let seed=7; const R=n=>(seed=(seed*16807)%2147483647)%n;
+[[4,3],[44,2],[62,3],[72,8],[70,21],[115,17],[116,4],[6,33],[30,34]].forEach(([x,y])=>P(x,y,1,1,'#ffe9a8'));
+[[5,0,12],[3,1,16],[2,2,18],[1,3,20],[1,4,20],[0,5,22],[0,16,22],[1,17,20],[1,18,20],[2,19,18],[3,20,16],[5,21,12]].forEach(([x,y,w])=>P(88+x,3+y,w,1,'#fff3c4')); P(88,9,22,11,'#fff3c4');
+[[93,7,4,3],[101,17,5,3],[104,6,3,2],[92,16,2,2]].forEach(([x,y,w,h])=>P(x,y,w,h,'#f3dd97'));
+const hill=(x,w,top,c,cap)=>{for(let i=0;i<w;i++){const t=Math.round(Math.sin(i/(w-1)*Math.PI)*(47-top));P(x+i,47-t,1,t+16,c);P(x+i,47-t,1,cap,'#fff')}};
+hill(-10,56,36,'#8ea6da',1);hill(34,52,38,'#8ea6da',1);hill(74,60,35,'#8ea6da',1);
+hill(-20,70,42,'#c4d4f2',1);hill(40,90,43,'#c4d4f2',1);
+P(0,50,120,13,'#eaf2ff');P(0,50,120,1,'#fff');P(0,56,120,1,'#d3e1f8');
+const pine=(x,y,n)=>{for(let i=0;i<n;i++){const w=3+i*2;P(x-1-i,y+i*2,w,2,i%2?'#1f6f4a':'#17573a');P(x-1-i,y+i*2,w>3?2:1,1,'#fff');P(x+i,y+i*2,1,1,'#fff')}P(x,y+n*2,1,2,'#6b3f1d')};
+pine(6,42,4);pine(16,44,3);pine(49,43,4);pine(84,44,3);pine(113,42,4);
+const house=(x,y,w,c)=>{P(x,y,w,8,c);P(x,y,w,1,'#1b1b2f');for(let i=0;i<w;i+=2)P(x+i,y+(i%4?1:0),1,1,['#ff5a5a','#ffd166','#4cc9f0','#5ac96a'][(i/2)%4]);for(let i=0;i<4;i++)P(x-1+i,y-1-i,w+2-2*i,1,i===3?'#fff':i===2?'#fff':'#fff');P(x+w-3,y-6,2,3,'#7a3b2e');P(x+w-3,y-6,2,1,'#fff');P(x+1,y+3,2,2,'#ffd166');P(x+w-3,y+3,2,2,'#ffd166');P(x+(w>>1)-1,y+4,2,4,'#5a2d1a')};
+house(24,46,11,'#b4453c');house(37,47,9,'#3f6ea8');house(60,46,12,'#2f7d5b');house(93,46,11,'#c98a3a');
+art(SANTA_PIX.fly[1],64,18,{...TRAVEL_INK,H:'#9a6234',X:'#1f8a4c'});
+art(SANTA_PIX.chute[0],138,76,{...TRAVEL_INK,R:'#e63946'},5); art(SANTA_PIX.chute[0],104,72,{...TRAVEL_INK,R:'#2a9d8f'},5);
+for(let i=0;i<110;i++){const x=R(240),y=R(126);if(x>130||y<6||y>60)P(x,y,i%3?1:2,i%3?1:2,'#fff',5)}
+''' + "const L=__LETTERS__;" + BIOME[BIOME.index("const L=__LETTERS__;")+20:]
+XMAS = XMAS.replace("T('TRAVERSE',60,110,80,'#ffd000')", "T('CHRISTMAS',60,110,64,'#ff5a5a')").replace('A road trip with a new', 'Festive music for every').replace('soundtrack at every stop', 'place on the map')
+
 LOCAL = '''<style>
 body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;background:#b4d2c8;color:#14231f;font-family:'DM Sans'}
 svg.bg{position:absolute;inset:0}.abs{position:absolute}
@@ -70,12 +93,36 @@ d+='<span style="left:935px;top:58px;color:#fff">Tokyo</span><i style="position:
 </script>'''
 
 
+# The radio's Christmas: the tin sleigh over a night-green world, with a string of lights along the dial
+XMAS_LOCAL = LOCAL
+for a, b in (
+    ('background:#b4d2c8;color:#14231f', 'background:#17453b;color:#fff8e1'),
+    ('font:800 190px/.9', 'font:800 178px/.9'), ('.name b{color:#c8321c}', '.name b{color:#ff6a4d}'),
+    ('stroke="#14231f" stroke-opacity=".13"', 'stroke="#fff8e1" stroke-opacity=".12"'),
+    ('stroke="#c8321c" stroke-width="6"', 'stroke="#f2b705" stroke-width="6"'),
+    ('>Traverse</h1>', '>Christmas</h1>'),
+    ('Fly the world by ear:<br>a new city every few songs', 'Local songs and carols<br>from around the world'),
+    ("cloud(1010,30,150)+cloud(560,52,110)+plane('<path d=\"'+PLANE_SHAPE+'\" fill=\"#14231f\"/>',p[0]+34,p[1]+50,.2)+plane(PLANE_ART,p[0],p[1],1)",
+     "snow+plane('<path d=\"'+TEAM_SHAPE+'\" fill=\"#0b1f1a\"/>',p[0]+34,p[1]+56,.4)+plane(santaParts('plane','#c8381c').slice(1).join(''),p[0],p[1],1)"),
+    ("stamp('fr','Paris','France',640,366,-5,'16px')+stamp('jp','Tokyo','Japan',1070,196,5,'999px')",
+     "stamp('at','Oberndorf','Austria',655,366,-5,'16px')+stamp('jp','Tokyo','Japan',1080,186,5,'999px')+lights"),
+    ("const cloud=", "let n=11; const R=k=>(n=(n*16807)%2147483647)%k; let snow='',lights=''; for(let i=0;i<70;i++){const x=R(1200),y=R(440),w=3+R(6); if(x>600||y<30||y>400) snow+='<i class=\"abs\" style=\"left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+w+'px;border-radius:50%;background:#fff;opacity:'+(.45+R(5)/10)+'\"></i>'}"
+     "\nconst hang=x=>26*Math.sin((x%200)/200*Math.PI); let wire='M0 452'; for(let x=10;x<=1200;x+=10) wire+='L'+x+' '+(452+hang(x)); lights='<svg class=\"abs\" style=\"left:0;top:0;z-index:2\" width=\"1200\" height=\"630\"><path d=\"'+wire+'\" fill=\"none\" stroke=\"#0b1f1a\" stroke-width=\"4\"/>';"
+     "\nfor(let x=20,k=0;x<1200;x+=40,k++){const y=452+hang(x), c=['#e5432d','#f2b705','#4fa8d8','#5fbf6a'][k%4]; lights+='<circle cx=\"'+x+'\" cy=\"'+(y+13)+'\" r=\"19\" fill=\"'+c+'\" opacity=\".22\"/><path d=\"M'+(x-4)+' '+(y-1)+'h8v6h-8z\" fill=\"#0b1f1a\"/><path d=\"M'+(x-6)+' '+(y+5)+'h12q4 8-6 18q-10-10-6-18z\" fill=\"'+c+'\" stroke=\"#0b1f1a\" stroke-width=\"1.500\"/>'} lights+='</svg>';\nconst cloud="),
+    ("planeSvg(art)", "planeSvg(art).replace('<svg','<svg style=\"overflow:visible\"')"),
+):
+    assert XMAS_LOCAL.count(a) >= 1, a
+    XMAS_LOCAL = XMAS_LOCAL.replace(a, b)
+
+
 def shoot(name, body, colors):
     im = picture(FONTS + body).convert('RGB')
-    out = ASSETS / f'musicmap-traverse-{name}.png'
+    out = ASSETS / f'musicmap-{name}.png'
     im.quantize(colors, dither=Image.Dither.NONE).save(out, optimize=True)
     print('saved', out.name, f'{out.stat().st_size:,} B')
 
 
-shoot('biome-beats', BIOME.replace('__LETTERS__', json.dumps(LETTERS)), 128)
-shoot('local-listening', LOCAL, 256)
+shoot('traverse-biome-beats', BIOME.replace('__LETTERS__', json.dumps(LETTERS)), 128)
+shoot('traverse-local-listening', LOCAL, 256)
+shoot('christmas', XMAS.replace('__LETTERS__', json.dumps(LETTERS)), 128)
+shoot('christmas-local', XMAS_LOCAL, 256)
