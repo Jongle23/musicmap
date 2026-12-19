@@ -1,6 +1,23 @@
 # MusicMap Changelog
 
-## v1.39 — Current
+## v1.40 — Current
+**Release date:** 2026-12-19
+
+### Added
+- **Christmas:** from December 18 through Christmas Day, every year, Santa takes over the car, boat and plane in both modes. He drives a sleigh, sails with Rudolph at the bow and flies with the reindeer. While he's parked he tosses gifts, and from the air they come down on parachutes. He sets off to sleigh bells. The date comes from your own device.
+- **A Christmas tour:** "Christmas around the world" visits twelve places and the songs people sing there, from Tokyo to Nashville. It's listed on the same dates, and a shared link to it works all year.
+- **Sound effects switch** in Settings: turns every sound effect off at once. The separate switches below it keep their settings.
+- **Little sounds:** a thunk for a new stamp, a sparkle when one is upgraded, a fanfare for a finished tour, a dial click between channels, a blip when you save, a reply from tapped wildlife and a soft pop from some of Santa's gifts. They have their own switch.
+
+### Changed
+- The checkboxes in Settings are now on/off switches.
+- The logo on the full map matches its mode: a pixel title box in Biome Beats, and the radio's round badge and name plate in Local Listening.
+- The Biome Beats tab shows seven biomes: forest, city, beach, desert, volcano, snow and a haunted swamp. They roll past the car when you point at the tab, or on a touch screen while Biome Beats is on.
+
+### Fixed
+- The buttons above the map were too narrow for their text in Biome Beats when the page has a sidebar. They now go by the room they really have, and a long pack name stays inside its button.
+
+## v1.39
 **Release date:** 2026-12-18
 
 ### Added

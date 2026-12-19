@@ -72,3 +72,21 @@ rides = picture(RIDES)
 bg.paste(rides, (0, 0), rides)
 bg.save(ROOT / 'musicmap-share-card.png', optimize=True)
 print('saved', ROOT / 'musicmap-share-card.png')
+
+# The website's featured image: the same card with more sky and sea, 1200x800 (3:2), so the site's project cards show all of it
+TALL, TOP = 800, 85
+tall = Image.new('RGB', (W, TALL))
+px = tall.load()
+for y in range(TALL):
+    for x in range(W):
+        t = max(0, min(1, (x / W) * 0.55 + ((y - TOP) / H) * 0.45))
+        a, b, k = (c1, c2, t / 0.5) if t < 0.5 else (c2, c3, (t - 0.5) / 0.5)
+        px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+d = ImageDraw.Draw(tall, 'RGBA')
+for x in range(0, W, 60): d.line([(x, 0), (x, TALL)], fill=(255, 255, 255, 14))
+for y in range(TOP % 60, TALL, 60): d.line([(0, y), (W, y)], fill=(255, 255, 255, 14))
+d.line([(820 + 60 * TOP / 250, 0), (820, TOP)], fill=(255, 255, 255, 24), width=5)
+d.line([(900, TOP + H), (900 + 140 * TOP / 380, TALL)], fill=(255, 255, 255, 24), width=5)
+tall.paste(bg, (0, TOP))
+tall.save(ROOT.parents[2] / 'dist' / 'MusicMap-Vehicles-Card.png', optimize=True)
+print('saved dist/MusicMap-Vehicles-Card.png')

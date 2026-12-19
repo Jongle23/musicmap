@@ -159,7 +159,7 @@
         </form>
         <div class="map-search-results" id="mapSearchResults" role="listbox" aria-label="Places found" hidden></div>
         <div id="leafletMap"></div>
-        <div class="mm-mapbrand" id="mapBrand"><img class="mm-mapbrand-logo" alt="" width="48" height="42"><span><b>MusicMap</b><small class="mm-site"></small></span></div>
+        <div class="mm-mapbrand" id="mapBrand"><span class="mm-mapbrand-badge"><img class="mm-mapbrand-logo" alt="" width="48" height="42"></span><span class="mm-mapbrand-text"><span class="mm-word"><span class="mm-word-a">Music</span><span class="mm-word-b">Map</span><span class="mm-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><small class="mm-site"></small></span></div>
         <div class="mapview-bar" role="group" aria-label="Map view">
           <button type="button" onclick="pickMode(appMode==='local'?'packs':'local')" aria-label="Switch between Biome Beats and Local Listening" title="Switch mode"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 3 4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"/></svg></button>
           <button type="button" onclick="mapViewCenter()" aria-label="Center the map on where you are" title="Center on where you are"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
@@ -274,7 +274,7 @@
         </div>
         <div class="conn-sub" id="ytConnSub">The default player, in privacy-enhanced mode. Plays pack videos and Local Listening songs; YouTube may show ads.</div>
         <label class="settings-inline" for="ytSignInToggle" style="margin-top:8px">Use my YouTube sign-in
-          <input type="checkbox" id="ytSignInToggle" onchange="setYtSignIn(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+          <input class="mm-switch" type="checkbox" role="switch" id="ytSignInToggle" onchange="setYtSignIn(this.checked)">
         </label>
         <div class="conn-hint">Can help if songs keep failing with “confirm you’re not a bot”. <a href="https://accounts.google.com/ServiceLogin?service=youtube&amp;continue=https%3A%2F%2Fwww.youtube.com%2F" target="_blank" rel="noopener noreferrer" style="color:var(--accent2)">Sign in to YouTube</a> in this browser first. This turns off privacy-enhanced mode, so YouTube sees what you play. Works in Chrome and Edge. Safari keeps YouTube’s sign-in out of other sites; in Firefox it works once tracking protection is off for this site (the shield in the address bar).</div>
       </div>
@@ -363,32 +363,40 @@
         </select>
       </label>
       <label class="settings-inline" for="showVideoToggle" style="margin-top:10px">Video &amp; album art in the player
-        <input type="checkbox" id="showVideoToggle" onchange="setShowVideo(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="showVideoToggle" onchange="setShowVideo(this.checked)">
       </label>
       <div class="conn-hint">The YouTube video, or the album art while Spotify plays, above the song name.</div>
+      <label class="settings-inline" for="sfxToggle" style="margin-top:10px"><b>Sound effects</b>
+        <input class="mm-switch" type="checkbox" role="switch" id="sfxToggle" onchange="setSfx(this.checked)">
+      </label>
+      <div class="conn-hint">Turn this off and only your music plays. Or leave it on and choose below.</div>
       <label class="settings-inline" for="chimesToggle" style="margin-top:10px">Location chimes
-        <input type="checkbox" id="chimesToggle" onchange="setLocationChimes(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="chimesToggle" onchange="setLocationChimes(this.checked)">
       </label>
       <div class="conn-hint">A soft ping when live location notices you've moved somewhere new, and a chime when the music switches to it.</div>
       <label class="settings-inline" for="packClickToggle" style="margin-top:10px">Click when choosing a pack
-        <input type="checkbox" id="packClickToggle" onchange="setPackClick(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="packClickToggle" onchange="setPackClick(this.checked)">
       </label>
       <label class="settings-inline" for="modeSoundToggle" style="margin-top:10px">Sound when switching modes
-        <input type="checkbox" id="modeSoundToggle" onchange="setModeSound(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="modeSoundToggle" onchange="setModeSound(this.checked)">
       </label>
       <label class="settings-inline" for="carSoundToggle" style="margin-top:10px">Travel sounds
-        <input type="checkbox" id="carSoundToggle" onchange="setCarSound(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="carSoundToggle" onchange="setCarSound(this.checked)">
       </label>
       <div class="conn-hint">A short sound when the car, boat or plane on the map sets off and arrives.</div>
+      <label class="settings-inline" for="littleToggle" style="margin-top:10px">Little sounds
+        <input class="mm-switch" type="checkbox" role="switch" id="littleToggle" onchange="setLittle(this.checked)">
+      </label>
+      <div class="conn-hint">New and upgraded stamps, finished tours, tapped wildlife, changed channels, saves, and Santa's gifts.</div>
       <label class="settings-inline" for="passersToggle" style="margin-top:10px">Planes and wildlife
-        <input type="checkbox" id="passersToggle" onchange="setPassers(this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="passersToggle" onchange="setPassers(this.checked)">
       </label>
       <div class="conn-hint">Every 5 to 10 minutes a plane crosses the map with an idea: somewhere to go, a popular song or a pack to try. Tap it to go there. Birds, sea life and critters turn up too.</div>
     </div>
     <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">PRIVACY</div></div>
       <label class="settings-inline" for="countSavesToggle">Count my saves and shares
-        <input type="checkbox" id="countSavesToggle" onchange="ss('countSaves',this.checked)" style="width:20px;height:20px;accent-color:var(--accent)">
+        <input class="mm-switch" type="checkbox" role="switch" id="countSavesToggle" onchange="ss('countSaves',this.checked)">
       </label>
       <div class="conn-hint">Helps build <b>Popular on MusicMap</b>. When you save or share a song, artist or station in Local Listening, it adds one to an anonymous count. Who you are, where you are and your saved spots are never part of it.</div>
     </div>
@@ -953,7 +961,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.39</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.40</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Traverse: <a href="?traverse=biome-beats" onclick="openTravelLink('packs');return false" style="color:rgba(255,255,255,.75)">Biome Beats road trip</a> · <a href="?traverse=local-listening" onclick="openTravelLink('local');return false" style="color:rgba(255,255,255,.75)">Local Listening world flight</a></div>
 </div>
