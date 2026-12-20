@@ -1,6 +1,22 @@
 # MusicMap Changelog
 
-## v1.41.1 — Current
+## v1.41.2 — Current
+**Release date:** 2026-12-20
+
+### Added
+- **The North Pole.** “Christmas around the world” now ends at Santa’s home, with its own story and songs. Over Christmas a candy-striped pole marks it on the map, pixel art in Biome Beats and painted in Local Listening, and visiting gives you a red-and-white stamp.
+- Stamps show the tour that took you there, on the map and in your passport.
+- Tap a passing plane in Local Listening and the first song fits its message: fado for Lisbon, tango for Buenos Aires, Grieg for the fjords.
+- In the Idle view, when every song in the list has played or a tour is over, MusicMap asks what's next: Traverse somewhere new, pick a tour or keep listening. The music carries on meanwhile.
+
+### Changed
+- Opening a link that goes straight to the Idle view (a tour, say) no longer brings up the welcome guide on top of it. It waits until you leave the Idle view.
+- The mermaid and the octopus surface less often: after one goes back under, the sea stays quiet for at least 20 seconds, even when a new trip starts.
+
+### Fixed
+- Your vehicle no longer gets left behind when the screen was locked, the app was in the background or pocket mode was on. When you come back it hurries to where the trip is now, and with live location on it checks where you are right away.
+
+## v1.41.1
 **Release date:** 2026-12-19
 
 ### Added
