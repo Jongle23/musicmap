@@ -1566,11 +1566,11 @@ const GUIDES=[
   {title:'Popular', target:'#localList', text:'The most-played songs in that country right now, plus genre mixes.',enter:()=>tourLocal('popular')}]},
  {id:'traverse',icon:'🧭',name:'Traverse and tours',what:'Wander, or follow a musical story',steps:[
   {title:'Traverse', target:'#heroTravelBtn', text:'Tap to set off, and tap again to stop. You choose how many songs to stay for and how far to go. Hold keeps you where you are, and Skip moves on now.',enter:gLocal},
-  {title:'Tours', target:'#heroToursBtn', text:'A tour is a trip with a story, like the blues going from the Mississippi Delta to Chicago. Every stop has its own songs and a short note, and you move on once you have heard them. Tours open in the Idle view, with the map filling the screen. The week before Christmas brings one extra: carols from twelve places.'},
+  {title:'Tours', target:'#heroToursBtn', text:'A tour is a trip with a story, like the blues going from the Mississippi Delta to Chicago. Every stop has its own songs and a short note, and you move on once you have heard them. Tours open in the Idle view, with the map filling the screen, and end with credits listing every song you heard and where. The week before Christmas brings one extra: carols from twelve places, ending at the North Pole.'},
   {title:'Passing planes', target:'#mapSection', text:'Now and then a plane crosses the map with news: a scene, a popular song, or a holiday somewhere today. Hover and it circles. Tap it and you go there.'},
   {title:'Wildlife', target:'#mapSection', text:'Birds, sea life and critters turn up on the map too, in both modes. Tap one and see what it does.'}]},
  {id:'maketour',icon:'🗺️',name:'Make a tour',what:'Your own Local Listening tour',steps:[
-  {title:'Open Tours', target:'#heroToursBtn', text:'Tap Tours, then Make your own tour. Give it a name and choose what plays at the stops: Roots, Homegrown, Popular or Radio.',enter:gLocal},
+  {title:'Open Tours', target:'#heroToursBtn', text:'Tap Tours, then Make your own tour. Give it a name and choose what plays at the stops: Roots, Homegrown, Popular or Radio. Add your name under Created by if you want to be in the credits at the end.',enter:gLocal},
   {title:'Add stops', target:'#heroToursBtn', text:'Search for a city, or add the spot your pin is on. Two to fifteen stops, in any order: the arrows move them.'},
   {title:'Tell the story', target:'#heroToursBtn', text:'Write a line or two about each stop, and up to five songs, one per line, like “Cesária Évora - Sodade”. Your songs play first, then the channel you chose.'},
   {title:'Share it', target:'#heroToursBtn', text:'Share makes a link that holds the whole tour. Nothing is stored on a server, so anyone with the link can see what you wrote.'}]},
@@ -1822,7 +1822,7 @@ let pocketOn=false, pocketTimer=0;
 function setPocket(on){
   const app=document.getElementById('geovibes-app'), box=document.getElementById('pocket');
   if(!app||!box||on===pocketOn||(on&&fullKind!=='map')) return;
-  if(on){ clearTimeout(fullIdleTimer); dropPasser(); dropWild(); leafletMap?.stop(); document.querySelectorAll('.mm-gift').forEach(g=>g.remove()); }
+  if(on){ tourCreditsEnd(true); clearTimeout(fullIdleTimer); dropPasser(); dropWild(); leafletMap?.stop(); document.querySelectorAll('.mm-gift').forEach(g=>g.remove()); }
   if(on) rideLeave();
   pocketOn=on; box.hidden=!on; app.classList.toggle('mm-pocket',on);
   if(on){ pocketHint(); document.getElementById('pocketKnob').focus({preventScroll:true}); if(!document.fullscreenElement) app.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); }
@@ -1859,6 +1859,7 @@ function setFull(kind){
   if(!fullKind) fullScrollY=window.scrollY;
   if(kind==='map'){ fullFrom=fullKind; switchTab('player'); if(!mapShown()) setMapShown(true); if(welcomeAuto&&tourAt>=0){ closeTour(true); welcomeWaiting=true; } }
   if(kind!=='map'&&fullKind==='map'&&welcomeWaiting){ welcomeWaiting=false; setTimeout(welcome,600); }
+  if(kind!=='map') tourCreditsEnd(true);
   const was=fullKind; fullKind=kind;
   app.classList.toggle('mm-full',!!kind); app.classList.toggle('mm-mapview',kind==='map'); app.classList.remove('mm-idle');
   // set here, not in the styles: the plugin's styles only reach inside the app, and this is the page around it
@@ -1902,7 +1903,7 @@ function mapViewCenter(){
   let mx=-1,my=-1;
   app.addEventListener('pointermove',e=>{ if(fullKind!=='map'||(e.screenX===mx&&e.screenY===my)) return; mx=e.screenX; my=e.screenY; fullIdle(); },{passive:true});
   // waking the idle view with a tap shouldn't also move your pin
-  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast,.mm-travel'); fullIdle(); },true);
+  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast,.mm-travel,.tour-credits'); fullIdle(); },true);
   app.addEventListener('click',e=>{ if(fullSwallow){ fullSwallow=false; e.stopPropagation(); e.preventDefault(); } },true);
   app.addEventListener('wheel',()=>{ if(fullKind==='map') fullIdle(); },{passive:true});
   document.addEventListener('keydown',e=>{
@@ -3275,7 +3276,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.41.2';
+const MM_VERSION = '1.42.0';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9032,7 +9033,7 @@ let travelTour=null; // the tour you're on: {tour, at: which stop}
 // A tour from anywhere but TOURS (a link, another device, storage) is untrusted: every field is checked, and it's only ever shown as text
 function cleanTour(x){
   if(!x||typeof x!=='object') return null;
-  const say=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]+/g,' ').trim().slice(0,n):'', has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const say=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+/g,' ').trim().slice(0,n):'', has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const stops=(Array.isArray(x.stops)?x.stops:[]).slice(0,TOUR_MAX.stops).map(s=>{
     if(!s||typeof s!=='object') return null;
     const lat=Number(s.lat), lon=Number(s.lon), city=say(s.city,60); if(!city||s.lat===null||s.lon===null||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>85||Math.abs(lon)>180) return null;
@@ -9040,7 +9041,7 @@ function cleanTour(x){
     return {city, country:say(s.country,60), cc:/^[a-z]{2}$/.test(s.cc)?s.cc:'', lat:+lat.toFixed(3), lon:+lon.toFixed(3), text:say(s.text,400), songs};
   }).filter(Boolean);
   const name=say(x.name,60); if(!name||!stops.length) return null;
-  return {id:/^[a-z0-9]{6,16}$/.test(x.id)?x.id:Math.random().toString(36).slice(2,12).padEnd(8,'0'), name, about:say(x.about,200), ch:has(TOUR_CHANNELS,x.ch)?x.ch:'roots', stops};
+  return {id:/^[a-z0-9]{6,16}$/.test(x.id)?x.id:Math.random().toString(36).slice(2,12).padEnd(8,'0'), name, about:say(x.about,200), by:say(x.by,40), ch:has(TOUR_CHANNELS,x.ch)?x.ch:'roots', stops};
 }
 const myTours=()=>Object.values(gs('myTours',{})||{}).map(cleanTour).filter(Boolean).slice(0,TOUR_MAX.mine);
 function saveMyTour(t){ const all={...gs('myTours',{})}; if(!all[t.id]&&Object.keys(all).length>=TOUR_MAX.mine){ spotifyShowSnack('That’s '+TOUR_MAX.mine+' tours. Delete one to make room.'); return false; } all[t.id]=t; ss('myTours',all); return true; }
@@ -9052,6 +9053,7 @@ const tourKey=()=>travelTour?travelTour.tour.id+':'+travelTour.at:'';
 const tourSongCount=()=>appMode==='local'&&tourSongsOn()?chanItems.filter(x=>x.tour===tourKey()).length:0;
 const tourLastStop=()=>!!travelTour&&travelTour.at>=travelTour.tour.stops.length-1;
 async function startTour(t){
+  tourCreditsEnd(true);
   closeTours(); closePassport();
   if(!tourAllows(()=>startTour(t))) return;
   setFull('map'); // sit back and watch: the idle view (asked for first, as browsers only allow full screen right after a tap)
@@ -9074,14 +9076,69 @@ function tourAllows(go){
     [{label:'Keep touring',primary:true},{label:'End tour',fn:()=>{ if(travelTour===t) leaveTour(); go(); }}]);
   return false;
 }
+// Every song heard on a tour, and where: the credits at the end. (Kept in memory only; shown only as text.)
+function tourLogSong(it){
+  if(!travelTour||localChannel==='radio') return;
+  const log=travelTour.log||(travelTour.log=[]), s=tourStop(), pl=localPoint?.place||{};
+  const song=it.kind==='song', title=String((song?it.title:it._song)||'').slice(0,160), artist=String((song?it.artist:it.name)||'').slice(0,120);
+  const city=String((s?s.city:pl.city)||'').slice(0,60), country=String((s?s.country:pl.country)||'').slice(0,60), last=log[log.length-1];
+  if(!title&&!artist) return;
+  if(last&&last.it===it&&last.city===city){ if(title) last.title=title; return; } // Homegrown found out which song it is
+  if(log.some(x=>x.artist===artist&&x.title===title&&x.city===city)||log.length>=200) return;
+  log.push({it,title,artist,city,country});
+}
+// The credits roll over the idle view: each song you heard, under the place you heard it. The player stays on top.
+let creditsThen=null;
+function tourCredits(t,log,then){
+  tourCreditsEnd(true);
+  const rows=(log||[]).filter(x=>x.title||x.artist), app=document.getElementById('geovibes-app');
+  if((!rows.length&&!t.by)||!app||fullKind!=='map'||pocketOn){ then&&then(); return; }
+  creditsThen=then||null;
+  const box=document.createElement('div'); box.id='tourCredits'; box.className='tour-credits';
+  const view=document.createElement('div'); view.className='tc-view'; const roll=document.createElement('div'); roll.className='tc-roll'; view.append(roll); box.append(view);
+  const add=(p,tag,text,cls)=>{ const e=document.createElement(tag); if(text) e.textContent=text; if(cls) e.className=cls; p.append(e); return e; };
+  add(roll,'small','A MusicMap tour','tc-kicker'); add(roll,'h3',t.name,'tc-title');
+  if(t.by){ add(roll,'small','Created by','tc-kicker'); add(roll,'b',t.by,'tc-city tc-maker'); }
+  if(rows.length) add(roll,'small','Songs heard along the way','tc-kicker');
+  let grp=null; const places=new Set();
+  rows.forEach(x=>{
+    const k=x.city+'|'+x.country;
+    if(!grp||grp.k!==k){ grp={k,el:add(roll,'section','','tc-stop')}; add(grp.el,'b',x.city||'Along the way','tc-city'); if(x.country&&x.country!==x.city) add(grp.el,'small',x.country,'tc-country'); if(x.city) places.add(k); }
+    const p=add(grp.el,'p','','tc-song'); add(p,'span',x.title||x.artist,'tc-song-title'); if(x.title&&x.artist) add(p,'span',x.artist,'tc-song-artist');
+  });
+  if(rows.length) add(roll,'p',rows.length+(rows.length===1?' song':' songs')+(places.size?' · '+places.size+(places.size===1?' place':' places'):''),'tc-sum');
+  add(roll,'p','Thanks for listening','tc-thanks');
+  // the last card: the roll stops on it for a while, so there's time to tap
+  const end=add(roll,'div','','tc-end'); add(end,'b','MusicMap','tc-brand');
+  const by=add(end,'p','Built by ','tc-by'), a=add(by,'a','Jongle'); a.href='https://jongle.me'; a.target='_blank'; a.rel='noopener';
+  const how=add(end,'button','What makes MusicMap possible','tc-how'); how.type='button'; how.onclick=()=>{ tourCreditsEnd(true); setFull(''); switchTab('settings'); [80,700].forEach(ms=>setTimeout(()=>document.getElementById('creditsSection')?.scrollIntoView({block:'start'}),ms)); }; // (again once the browser has left full screen)
+  const skip=add(box,'button','Skip credits','tc-skip'); skip.type='button'; skip.onclick=()=>tourCreditsEnd();
+  app.append(box);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.add('still'); skip.textContent='Done'; }
+  else{
+    const from=view.clientHeight, to=Math.round(end.offsetTop+end.offsetHeight/2-from/2);
+    roll.style.setProperty('--from',from+'px'); roll.style.setProperty('--to',-to+'px');
+    const secs=Math.min(150,Math.max(18,(from+to)/(to>4000?60:40))); // a long tour rolls faster, up to 2½ minutes
+    roll.style.animationDuration=secs.toFixed(1)+'s';
+    const done=()=>{ if(document.getElementById('tourCredits')===box) tourCreditsEnd(); };
+    setTimeout(done,(secs+10)*1000); // ten seconds on the last card
+  }
+  requestAnimationFrame(()=>box.classList.add('on'));
+}
+function tourCreditsEnd(quiet){ // quiet: just clear them away
+  const box=document.getElementById('tourCredits'), then=creditsThen; creditsThen=null;
+  if(box){ box.classList.remove('on'); setTimeout(()=>box.remove(),400); }
+  if(!quiet&&box&&then) then();
+}
 function leaveTour(){ if(!travelTour) return; travelTour=null; renderTourNote(); }
 function finishTour(){
-  const t=travelTour.tour; travelTour=null; travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelCount=0;
+  const t=travelTour.tour, log=travelTour.log; travelTour=null; travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelCount=0;
   const all={...gs('tourDone',{})}; all[t.id]={name:t.name,stops:t.stops.length,last:Date.now(),n:(Number.isInteger(all[t.id]?.n)&&all[t.id].n>0?all[t.id].n:0)+1}; ss('tourDone',all);
   travelStatus(); renderTravel(); renderTourNote(); if(passportShown()) renderPassport();
   sfx('tour',1); const said='You followed “'+t.name+'” to the end. Its ticket is in your passport, and the music carries on.';
-  if(fullKind==='map') idleNext('Tour complete',said+' What next?',[{label:'See my passport',fn:()=>{ if(!passportShown()) openPassport(); }}]);
-  else showLocalAlert('Tour complete',said,[{label:'See my passport',primary:true,fn:()=>{ if(!passportShown()) openPassport(); }},{label:'Another tour',fn:openTours},{label:'Done'}]);
+  const passport={label:'See my passport',fn:()=>{ if(!passportShown()) openPassport(); }}, heard=(log||[]).length||t.by;
+  if(fullKind==='map') tourCredits(t,log,()=>{ if(fullKind==='map') idleNext('Tour complete',said+' What next?',[passport]); });
+  else showLocalAlert('Tour complete',said,[{...passport,primary:true},...(heard?[{label:'Roll the credits',fn:()=>{ setFull('map'); setTimeout(()=>tourCredits(t,log),500); }}]:[]),{label:'Another tour',fn:openTours},{label:'Done'}]);
 }
 function toursDone(){ // linked devices share this, so check every field
   return Object.values(gs('tourDone',{})||{}).filter(x=>x&&typeof x==='object'&&typeof x.name==='string'&&x.name&&Number.isFinite(x.last)&&x.last>0&&x.last<8.64e15)
@@ -9115,7 +9172,7 @@ function renderTours(){
   box.append(mk('p','tours-lead','A tour is a trip with a story. You fly from stop to stop, hear the songs picked for each, and read why the place matters.'));
   const done=gs('tourDone',{})||{}, row=(t,mine)=>{
     const el=mk('div','tours-row'), main=mk('div','tours-main'), btns=mk('div','tours-btns');
-    main.append(mk('b','',t.name), mk('small','',t.stops.map(s=>s.city).join(' → ')), ...(t.about?[mk('p','',t.about)]:[]));
+    main.append(mk('b','',t.name), mk('small','',t.stops.map(s=>s.city).join(' → ')), ...(t.about?[mk('p','',t.about)]:[]), ...(t.by?[mk('small','','Created by '+t.by)]:[]));
     if(Object.prototype.hasOwnProperty.call(done,t.id)) main.append(mk('small','tours-done','✓ Finished'));
     const go=mk('button','btn-primary','Set off'); go.onclick=()=>startTour(t); btns.append(go);
     const b=(label,fn)=>{ const x=mk('button','pill-btn',label); x.onclick=fn; btns.append(x); };
@@ -9127,7 +9184,7 @@ function renderTours(){
     el.append(main,btns); return el;
   };
   const mine=myTours(), make=mk('button','pill-btn tours-make','+ Make your own tour');
-  make.onclick=()=>{ tourDraft={id:Math.random().toString(36).slice(2,12).padEnd(8,'0'),name:'',about:'',ch:'roots',stops:[],isNew:true}; renderTours(); };
+  make.onclick=()=>{ tourDraft={id:Math.random().toString(36).slice(2,12).padEnd(8,'0'),name:'',about:'',by:'',ch:'roots',stops:[],isNew:true}; renderTours(); };
   if(mine.length) box.append(mk('div','tours-head','YOUR TOURS'),...mine.map(t=>row(t,true)));
   const how=mk('button','pill-btn tours-make','How to make one'); how.onclick=()=>{ closeTours(); openTour('maketour'); };
   const makers=mk('div','tours-btns'); makers.append(make,how);
@@ -9137,7 +9194,7 @@ function renderTourEditor(box){
   const d=tourDraft, field=(label,el)=>{ const l=mk('label','tours-field'); l.append(mk('span','',label),el); return l; };
   const input=(v,max,ph,set,area)=>{ const i=document.createElement(area?'textarea':'input'); i.className='form-input'; i.value=v; i.maxLength=max; i.placeholder=ph; if(area) i.rows=area; i.oninput=()=>set(i.value); return i; };
   const ch=document.createElement('select'); ch.className='form-input'; ch.append(...Object.entries(TOUR_CHANNELS).map(([k,v])=>new Option(v,k))); ch.value=d.ch; ch.onchange=()=>{ d.ch=ch.value; renderTours(); };
-  box.append(field('Name',input(d.name,60,'e.g. My grandparents’ music',v=>d.name=v)), field('What it’s about (optional)',input(d.about,200,'One line for the list',v=>d.about=v)), field('What plays at each stop',ch),
+  box.append(field('Name',input(d.name,60,'e.g. My grandparents’ music',v=>d.name=v)), field('What it’s about (optional)',input(d.about,200,'One line for the list',v=>d.about=v)), field('Created by (optional)',input(d.by||'',40,'Your name or nickname, for the credits',v=>d.by=v)), mk('p','tours-tip','Anyone you share the tour with sees this name.'), field('What plays at each stop',ch),
     mk('p','tours-tip',d.ch==='radio'?'Live radio from each stop. (Radio can’t play songs you pick.)':'You stay at a stop for the songs you give it, up to '+TOUR_MAX.songs+', and they needn’t be the same number everywhere. Leave them out and '+TOUR_CHANNELS[d.ch]+' for that place plays instead.'), mk('div','tours-head','STOPS ('+d.stops.length+' of '+TOUR_MAX.stops+')'));
   d.stops.forEach((s,i)=>{
     const el=mk('div','tours-stop'), head=mk('div','tours-stop-head'); head.append(mk('b','',(i+1)+'. '+s.city+(s.country?', '+s.country:'')));
@@ -9169,7 +9226,7 @@ async function tourSearch(q){ // → places, or null when the search can't be re
 }
 // A tour's link carries the whole tour after the #, which browsers don't send to any server
 async function shareTour(t){
-  const built=TOURS.includes(t), s=JSON.stringify([1,t.name,t.about,t.ch,t.stops.map(s=>[s.city,s.country,s.cc,s.lat,s.lon,s.text,s.songs])]);
+  const built=TOURS.includes(t), s=JSON.stringify([1,t.name,t.about,t.ch,t.stops.map(s=>[s.city,s.country,s.cc,s.lat,s.lon,s.text,s.songs]),...(t.by?[t.by]:[])]);
   const code=built?t.id:btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   if(code.length>9000){ spotifyShowSnack('This tour is too long for a link. Shorten a few of the stories.'); return; }
   const u=cleanAppUrl(); if(built) u.searchParams.set('mm_tour',code); else u.hash='mm_tour='+code; // (a built-in one can have its own link preview)
@@ -9183,11 +9240,11 @@ function readTourLink(){
   const built=TOURS.find(t=>t.id===m[1]); if(built) return built;
   try{
     const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-    return Array.isArray(j)&&j[0]===1&&Array.isArray(j[4])?cleanTour({name:j[1],about:j[2],ch:j[3],stops:j[4].map(s=>Array.isArray(s)?{city:s[0],country:s[1],cc:s[2],lat:s[3],lon:s[4],text:s[5],songs:s[6]}:null)}):null;
+    return Array.isArray(j)&&j[0]===1&&Array.isArray(j[4])?cleanTour({name:j[1],about:j[2],ch:j[3],by:j[5],stops:j[4].map(s=>Array.isArray(s)?{city:s[0],country:s[1],cc:s[2],lat:s[3],lon:s[4],text:s[5],songs:s[6]}:null)}):null;
   }catch(e){ return null; }
 }
 function openTourLink(t){
-  showLocalAlert('A tour for you','“'+t.name+'”: '+t.stops.length+(t.stops.length===1?' stop':' stops')+', from '+t.stops[0].city+' to '+t.stops[t.stops.length-1].city+'.'+(t.about?' '+t.about:'')+' Set off?',
+  showLocalAlert('A tour for you','“'+t.name+'”: '+t.stops.length+(t.stops.length===1?' stop':' stops')+', from '+t.stops[0].city+' to '+t.stops[t.stops.length-1].city+(t.by?', created by '+t.by:'')+'.'+(t.about?' '+t.about:'')+' Set off?',
     [{label:'Set off',primary:true,fn:()=>startTour(t)},...(TOURS.includes(t)?[]:[{label:'Save for later',fn:()=>{ if(saveMyTour(t)) spotifyShowSnack('Saved. Find it under Tours.'); }}]),{label:'Not now'}]);
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('toursOverlay')?.classList.contains('open')&&!tourDraft) closeTours(); });
@@ -11899,6 +11956,7 @@ function startChanProgress(){
   tick(); chanProgTimer=setInterval(tick,1000);
 }
 function setChanNowPlaying(it,title,sub,via){
+  if(it&&!title&&!sub) tourLogSong(it); // it's playing (not loading, not an error)
   const pl=localPoint?.place;
   const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):localChannel==='roots'?'Roots of '+theCountry(pl?.country||'this country'):chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
   document.getElementById('npTrack').textContent=title||(it?(it.kind==='song'?it.title:(it._song||it.name)):'');

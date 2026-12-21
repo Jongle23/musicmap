@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.41.2 — Current
+## v1.42.0 — Current
+**Release date:** 2026-12-21
+
+### Added
+- **Tour credits.** When a tour ends, the credits roll over the Idle view: every song you heard, listed under the place you heard it, with a count of songs and places at the end. The music keeps playing and the player stays on top. Skip them any time. If you finish a tour outside the Idle view, Roll the credits plays them there. The last card has MusicMap, who built it, and a button to the services and projects that make it possible, in Settings.
+- **Created by.** Making a tour? Add your name if you like. It shows in the credits, in the Tours list and to anyone who opens your link.
+
+## v1.41.2
 **Release date:** 2026-12-20
 
 ### Added
