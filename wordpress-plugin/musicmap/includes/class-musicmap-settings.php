@@ -34,6 +34,7 @@ class MusicMap_Settings {
 			'delete_on_uninstall' => 0,
 			'report_email'        => 1,
 			'public_packs'        => 1,
+			'update_branch'       => 'main',
 		);
 	}
 
@@ -142,6 +143,8 @@ class MusicMap_Settings {
 		$out['delete_on_uninstall'] = empty( $in['delete_on_uninstall'] ) ? 0 : 1;
 		$out['report_email']        = empty( $in['report_email'] ) ? 0 : 1;
 		$out['public_packs']        = empty( $in['public_packs'] ) ? 0 : 1;
+		$branch                     = isset( $in['update_branch'] ) ? (string) $in['update_branch'] : '';
+		$out['update_branch']       = in_array( $branch, MusicMap_Updater::BRANCHES, true ) ? $branch : $old['update_branch'];
 
 		return $out;
 	}
@@ -314,6 +317,8 @@ class MusicMap_Settings {
 						</td>
 					</tr>
 				</table>
+
+				<?php MusicMap_Updater::settings_rows( $s ); ?>
 
 				<?php submit_button(); ?>
 			</form>

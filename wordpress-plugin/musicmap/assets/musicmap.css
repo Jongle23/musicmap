@@ -556,6 +556,15 @@
 .musicmap-root:not(#mm-scope) .mm-say i{display:block;font:500 13px/1.35 var(--sans)}
 .musicmap-root:not(#mm-scope) .mm-say::after{content:'';position:absolute;left:calc(50% - var(--dx,0px) - 6px);bottom:-6.500px;width:11px;height:11px;border:solid #14231f;border-width:0 1px 1px 0;background:#fffdf4;transform:rotate(45deg)}
 .musicmap-root:not(#mm-scope) .mm-say.bye{opacity:0}
+.musicmap-root:not(#mm-scope) .mm-santalive{position:absolute;left:0;top:0;transform:translate(-50%,-32px);display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;padding:4px;border:0;background:none;cursor:pointer;pointer-events:auto}
+.musicmap-root:not(#mm-scope) .mm-santalive-art{position:relative;display:block;width:52px;height:52px;filter:drop-shadow(0 5px 3px rgba(20,35,31,.35))}
+.musicmap-root:not(#mm-scope) .mm-santalive-art .mm-vehicle{left:26px;top:26px}
+.musicmap-root:not(#mm-scope) .mm-santalive b{padding:4px 10px;border:1.5px solid #14231f;border-radius:5px;background:#c8381c;color:#fffaf0;font:700 12px/1.2 var(--sans)}
+.musicmap-root:not(#mm-scope) .mm-santalive:hover b,.musicmap-root:not(#mm-scope) .mm-santalive:focus-visible b{background:#8f2410}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-santalive-art{filter:none}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-santalive b{border:0;border-radius:0;background:#e63946;color:#fff;font:400 9px/1.6 'Press Start 2P',var(--sans);box-shadow:0 -3px 0 #1b1b2f,0 3px 0 #1b1b2f,-3px 0 0 #1b1b2f,3px 0 0 #1b1b2f}
+.musicmap-root:not(#mm-scope) #geovibes-app.mm-idle .mm-santalive b{display:none}
+.musicmap-root:not(#mm-scope) #geovibes-app.mode-local .leaflet-container{background:#aad3df!important}
 .musicmap-root:not(#mm-scope) .mm-pole{z-index:1}
 .musicmap-root:not(#mm-scope) .mm-pole .mm-pole-art svg{position:absolute;left:0;top:0;transform:translate(-50%,-92%);filter:drop-shadow(0 3px 3px rgba(20,35,31,.35))}
 .musicmap-root:not(#mm-scope) .mm-pole b{position:absolute;left:0;bottom:110px;transform:translateX(-50%);width:max-content;padding:3px 10px;border:1.5px solid #14231f;border-radius:5px;background:#fffaf0;color:#c8381c;font:700 12px/1.2 var(--sans);letter-spacing:1px;text-transform:uppercase}
@@ -598,6 +607,19 @@
 .musicmap-root:not(#mm-scope) .mm-santafly:is([data-dir=nw],[data-dir=sw])>.v-side{transform:scaleX(-1)}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-santafly>span>svg{animation:mmHoverJet .96s steps(2) infinite}
 .musicmap-root:not(#mm-scope) .mm-arm{transition:transform .16s}
+.musicmap-root:not(#mm-scope) .mm-santa :is(.mm-f1:not(.on),.mm-f2){visibility:hidden}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) .mm-santa .mm-f0,.musicmap-root:not(#mm-scope) .mm-santafly .mm-f0{visibility:hidden}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,[data-busy]) .mm-santa :is(.mm-f1,.mm-f2),.musicmap-root:not(#mm-scope) .mm-santafly :is(.mm-f1,.mm-f2){animation:mmFrame .32s steps(1) infinite}
+.musicmap-root:not(#mm-scope) .mm-santa.mm-boat :is(.mm-f1,.mm-f2){animation:mmFrame 1.100s steps(1) infinite}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-santa.mm-boat :is(.mm-f1,.mm-f2){animation-duration:.6s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,[data-busy]) .mm-santa .mm-f2,.musicmap-root:not(#mm-scope) .mm-santafly .mm-f2{animation-delay:-.16s}
+.musicmap-root:not(#mm-scope) .mm-santa.mm-boat .mm-f2{animation-delay:-.55s}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-santa.mm-boat .mm-f2{animation-delay:-.3s}
+.musicmap-root:not(#mm-scope) .mm-santa .mm-dip{animation:mmDip 3.600s steps(1) infinite}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-santa .mm-dip{animation:mmDip2 .32s steps(1) infinite}
+@keyframes mmFrame{0%{visibility:visible}50%,100%{visibility:hidden}}
+@keyframes mmDip{0%,46%,58%,64%,100%{transform:none}52%,60%{transform:translateY(1px)}}
+@keyframes mmDip2{50%{transform:translateY(1px)}}
 .musicmap-root:not(#mm-scope) .mm-tossing .mm-arm{transform:rotate(70deg) scale(1.25)}
 .musicmap-root:not(#mm-scope) .mm-gift i,.musicmap-root:not(#mm-scope) .mm-gift b{position:absolute;left:0;top:0;display:block}
 .musicmap-root:not(#mm-scope) .mm-gift i{animation:mmGiftX .9s linear both,mmGiftGone .5s 3.6s ease-in forwards}
@@ -725,6 +747,7 @@
 .musicmap-root:not(#mm-scope) .mm-travel>.mm-pop{transition:translate .4s}
 .musicmap-root:not(#mm-scope) .mm-beside>.mm-pop{translate:40px -14px}
 .musicmap-root:not(#mm-scope) .mm-rock{--lean:34deg}
+.musicmap-root:not(#mm-scope) .mm-xmas .mm-toycar .mm-rock,.musicmap-root:not(#mm-scope) .mm-xmas .mm-bank{animation:mmIdle3d 3.600s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .mm-toyboat .mm-rock{animation:mmSway 3.84s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-toycar .mm-rock{animation:mmRockCar 1.92s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-toyboat .mm-rock{animation:mmRockBoat 1.92s ease-in-out infinite}
@@ -736,6 +759,43 @@
 @keyframes mmHopShade{50%{transform:translate(8px,12px);opacity:.18}}
 @keyframes mmRockBoat{0%,50%,100%{transform:rotateX(0)}25%{transform:rotateX(9deg) rotateY(var(--lean)) rotate(-7deg)}75%{transform:rotateX(-9deg) rotateY(calc(var(--lean)*-1)) rotate(7deg)}}
 @keyframes mmSway{0%,100%{transform:rotateY(-9deg)}50%{transform:rotateY(9deg)}}
+.musicmap-root:not(#mm-scope) .mm-xmas .mm-driving .mm-toycar .mm-rock{animation:mmTrot .96s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-nod{animation:mmNod 4.800s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-nod.n1{animation-duration:5.900s;animation-delay:-2.100s}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-tail{animation:mmTail 1.300s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-hoof.paw{animation:mmPaw 5.300s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-run.r1 .mm-hoof.paw{animation-delay:-3s}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-look{animation:mmLook 7s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-pom{animation:mmTail 1.700s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-rein{animation:mmRein 2.400s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-travel:not(.mm-tossing) :is(.mm-rock,.mm-bank) .mm-arm{animation:mmRein 2.400s -1.200s ease-in-out infinite reverse}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-glow{animation:mmGlow 1.900s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-swim{animation:mmSwim 2.200s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-swim.b{animation-delay:-1.100s}
+.musicmap-root:not(#mm-scope) :is(.mm-rock,.mm-bank) .mm-fluke{animation:mmFluke 1.100s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-rock :is(.mm-swim,.mm-fluke){animation-duration:1.100s}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-rock .mm-swim.b{animation-delay:-.55s}
+.musicmap-root:not(#mm-scope) .mm-driving .mm-rock .mm-fluke{animation-duration:.45s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-run .mm-hoof{animation:mmHoof .48s linear infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-run .mm-hoof.b{animation-delay:-.24s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-run{animation:mmGallop .48s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-run.r1{animation-delay:-.16s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-run.r2{animation-delay:-.32s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-nod.mm-nod{animation:mmNodRun .48s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly,[data-busy]) :is(.mm-rock,.mm-bank) .mm-rein{animation-duration:.96s}
+.musicmap-root:not(#mm-scope) :is(.mm-driving,.mm-fly):not(.mm-tossing) :is(.mm-rock,.mm-bank) .mm-arm{animation-duration:.96s;animation-delay:-.48s}
+.musicmap-root:not(#mm-scope) .mm-bank .mm-side .mm-hoof{animation:mmHoof .48s linear infinite}
+@keyframes mmNod{0%,14%,100%{transform:none}24%,40%{transform:rotate(-24deg)}50%,54%{transform:translateY(.9px)}58%,62%{transform:none}72%,88%{transform:rotate(20deg)}}
+@keyframes mmNodRun{0%,100%{transform:translateY(.8px)}50%{transform:translateY(-.8px)}}
+@keyframes mmTail{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}
+@keyframes mmPaw{0%,70%,100%{transform:none}76%,88%{transform:translateY(-3.200px)}82%,94%{transform:translateY(.8px)}}
+@keyframes mmHoof{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes mmGallop{0%,100%{transform:translateY(.8px) scale(.97)}50%{transform:translateY(-.8px) scale(1.060)}}
+@keyframes mmLook{0%,20%,100%{transform:none}30%,48%{transform:rotate(-26deg)}62%,82%{transform:rotate(22deg)}}
+@keyframes mmRein{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+@keyframes mmGlow{0%,100%{opacity:.1}50%{opacity:.6}}
+@keyframes mmSwim{0%,100%{transform:translateY(1px) rotate(-4deg) scale(.95)}50%{transform:translateY(-1px) rotate(4deg) scale(1.080)}}
+@keyframes mmFluke{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}
 @keyframes mmRumble{50%{transform:scale(1.03) rotateY(5deg)}}
 .musicmap-root:not(#mm-scope) .mm-you{pointer-events:auto;cursor:pointer}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-car svg{transform-origin:50% 100%;animation:mmDance 1.92s infinite}
@@ -868,7 +928,8 @@
 .musicmap-root:not(#mm-scope) .passport-sum{margin-top:5px;min-height:15px;font-size:12px;color:#c9d2e2}
 .musicmap-root:not(#mm-scope) .passport-clear{padding:6px 2px;background:none;border:0;color:#c9d2e2;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 @keyframes mmStamp{from{opacity:0;transform:translateX(-50%) rotate(calc(var(--tilt,0deg) - 14deg)) scale(2.1)}}
-@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-bank,.mm-loop,.mm-prop,.mm-stamp){animation:none}
+@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-rock,.mm-bank,.mm-santa) *{animation:none!important}
+.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-bank,.mm-loop,.mm-prop,.mm-stamp){animation:none}
 .musicmap-root:not(#mm-scope) #geovibes-app #passportOverlay.docked .passport-book{animation:none}
 .musicmap-root:not(#mm-scope) .mm-pop,.musicmap-root:not(#mm-scope) #geovibes-app :is(.mm-rock,.mm-shade-car),.musicmap-root:not(#mm-scope) .mm-playing .mm-jet,.musicmap-root:not(#mm-scope) .mm-driving .mm-car svg,.musicmap-root:not(#mm-scope) .mm-driving .mm-boat svg{animation:none}
 .musicmap-root:not(#mm-scope) .mm-playing .mm-travel:not(.mm-driving) .mm-vehicle svg{animation:none}}
@@ -899,9 +960,9 @@
 .musicmap-root:not(#mm-scope) .mm-wild.two:is(.go,.mm-sky) svg{animation-duration:.45s}
 .musicmap-root:not(#mm-scope) .mm-wild.two:is(.go,.mm-sky) svg+svg{animation-delay:-.225s}
 .musicmap-root:not(#mm-scope) .mode-packs .mm-wild.mm-sky i{filter:drop-shadow(5px 16px 1px rgba(20,35,31,.28))}
-.musicmap-root:not(#mm-scope) .mode-local .mm-wild .mm-face,.musicmap-root:not(#mm-scope) .mm-up{transform:rotate(var(--hdg,0deg));transition:transform .6s}
-.musicmap-root:not(#mm-scope) .mode-local .mm-beast,.musicmap-root:not(#mm-scope) .mm-up{perspective:170px}
-.musicmap-root:not(#mm-scope) .mm-up{position:absolute;width:0;height:0}
+.musicmap-root:not(#mm-scope) .mode-local .mm-wild .mm-face,.musicmap-root:not(#mm-scope) .mm-heads{transform:rotate(var(--hdg,0deg));transition:transform .6s}
+.musicmap-root:not(#mm-scope) .mode-local .mm-beast,.musicmap-root:not(#mm-scope) .mm-heads{perspective:170px}
+.musicmap-root:not(#mm-scope) .mm-heads{position:absolute;width:0;height:0}
 .musicmap-root:not(#mm-scope) .mode-local .mm-beast :is(i,b),.musicmap-root:not(#mm-scope) .mm-solid{transform-style:preserve-3d}
 .musicmap-root:not(#mm-scope) .mm-solid,.musicmap-root:not(#mm-scope) .mm-cast,.musicmap-root:not(#mm-scope) .mm-cast>div{position:absolute}
 .musicmap-root:not(#mm-scope) .mm-cast{opacity:.24;filter:brightness(0);transform:rotate(calc(var(--hdg,0deg)*-1)) translate(3px,5px)}
@@ -949,10 +1010,6 @@
 .musicmap-root:not(#mm-scope) .mm-foam i{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fffdf4;border:1px solid #8fb3c4}
 .musicmap-root:not(#mm-scope) .mm-foam i:first-child{transform:rotate(var(--hdg)) translate(calc(var(--out)*11px),9px)}
 .musicmap-root:not(#mm-scope) .mm-foam i:last-child{transform:rotate(var(--hdg)) translate(calc(var(--out)*18px),15px) scale(.6)}
-.musicmap-root:not(#mm-scope) .mode-packs :is(.mm-skid,.mm-foam) i{border-radius:0;border:0}
-.musicmap-root:not(#mm-scope) .mode-packs .mm-skid i{width:3px;height:6px}
-.musicmap-root:not(#mm-scope) .mode-packs .mm-foam i{width:6px;height:6px;background:#f1faee;box-shadow:3px 3px 0 #48cae4}
-.musicmap-root:not(#mm-scope) .mode-packs .mm-skid,.musicmap-root:not(#mm-scope) .mode-packs .mm-foam{animation-timing-function:steps(5)}
 @keyframes mmFadeOut{from{opacity:var(--op)}to{opacity:0}}
 .musicmap-root:not(#mm-scope) .mm-driving .mm-turn{transition-duration:.12s}
 .musicmap-root:not(#mm-scope) .mm-driving .mm-toyboat .mm-rock{animation:none;transform:rotateY(calc(var(--lean,0deg)*.3))}

@@ -47,6 +47,8 @@ class MusicMap_Preview {
 
 	const TOURS = array( // the same ids and names as TOURS in the app
 		'christmas'  => array( 'Christmas around the world', 'Follow Christmas night from east to west: twelve places, and the songs people there sing.' ),
+		'santa'      => array( 'Follow Santa live', 'On Christmas Eve, Santa flies around the world with midnight. Ride along and hear the music of every place he stops.' ),
+		'edm'        => array( 'How the world learned to rave', 'Electronic dance music in thirteen stops: German machines, a Chicago warehouse, an Ibiza summer and a festival field in Belgium.' ),
 		'blues'      => array( 'Blues up the river', 'From the Mississippi Delta to a plugged-in Chicago, and over the ocean.' ),
 		'jazz'       => array( 'Jazz takes the train', 'Five cities, each of which changed how jazz was played.' ),
 		'rumba'      => array( 'Rumba, there and back', 'African rhythms crossed to Cuba, sailed home on records, and danced on to New York.' ),
@@ -90,7 +92,7 @@ class MusicMap_Preview {
 				'title' => self::TOURS[ $id ][0] . ': a music tour on MusicMap',
 				'desc'  => self::TOURS[ $id ][1],
 				'keep'  => array( 'mm_tour' => $id ),
-				'xmas'  => 'christmas' === $id,
+				'xmas'  => in_array( $id, array( 'christmas', 'santa' ), true ),
 			);
 		}
 		return $found;

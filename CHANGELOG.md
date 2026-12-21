@@ -1,6 +1,32 @@
 # MusicMap Changelog
 
-## v1.42.0 — Current
+## v1.44.0 — Current
+**Release date:** 2026-12-21
+
+### Added
+- **Follow Santa live.** On Christmas Eve, Santa flies around the world by the clock, following midnight from Kiribati to Hawaii with 61 stops, then home to the North Pole. Everyone sees him in the same place at the same time. He's on the map in both modes: tap him, or open Tours, and you ride along with music from each place he visits. Times are shown in your own time zone. Before his night, Tours tells you when he sets off.
+- **A new tour: “How the world learned to rave”.** Electronic dance music in thirteen stops, from Kraftwerk's Düsseldorf and Chicago's Warehouse to Detroit, Ibiza, Berlin, Johannesburg and Tomorrowland, with 38 songs.
+- WordPress plugin: **updates from GitHub.** New versions show up on the Plugins page like any other plugin's, and can install by themselves if you turn on auto-updates. MusicMap → Settings → Updates picks finished versions (main) or every new one (beta), and has a button to check right away. W3 Total Cache is cleared after an update.
+
+### Changed
+- Long trips no longer zoom the map out until it's tiny. It stays close enough to see where you are and moves along with you. Drag the map to look around and it stays put.
+
+## v1.43.0
+**Release date:** 2026-12-21
+
+### Added
+- **Santa's team comes alive**, like the rest of the wildlife. The reindeer gallop on the way, and look around, wag their tails and paw the ground while they wait. The lead one's nose glows, Santa looks about and minds the reins, and his dolphins leap in turn. In both modes, and all still if your device asks for less motion.
+
+### Changed
+- Put the pin somewhere your channel has nothing to play, like the middle of an ocean, and Local Listening takes you to the closest place that does. A pop-up explains what happened and offers to take you back. Before, the pin just went back.
+- Biome Beats: tapping the map now takes you there and plays the biome of that place, then asks if you'd like to make it a custom biome. Before, a tap opened the new place form.
+- Biome Beats: cars no longer leave tire tracks on the map when they drift, and boats no longer leave foam lines.
+
+### Fixed
+- Biome Beats: after taking off or landing, Santa (and the car, boat and plane) could be drawn sideways.
+- Santa's lead reindeer in Local Listening no longer looks cut off and flat in some browsers, and his dolphins and the elephant's trunk get the same fix.
+
+## v1.42.0
 **Release date:** 2026-12-21
 
 ### Added
