@@ -141,7 +141,7 @@ class MusicMap_Updater {
 						<option value="main" <?php selected( $s['update_branch'], 'main' ); ?>><?php esc_html_e( 'Main: finished versions', 'musicmap' ); ?></option>
 						<option value="beta" <?php selected( $s['update_branch'], 'beta' ); ?>><?php esc_html_e( 'Beta: every new version, sooner', 'musicmap' ); ?></option>
 					</select>
-					<p class="description"><?php esc_html_e( 'New versions come from MusicMap\'s GitHub page and show up under Plugins. To have them install by themselves, choose "Enable auto-updates" for MusicMap there.', 'musicmap' ); ?></p>
+					<p class="description"><?php esc_html_e( 'New versions come from MusicMap\'s GitHub page and show up under Plugins. To have them install by themselves, turn on auto-updates for MusicMap on that page, or in your update manager plugin if you use one.', 'musicmap' ); ?></p>
 				</td>
 			</tr>
 			<tr>

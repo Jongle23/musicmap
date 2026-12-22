@@ -1,6 +1,21 @@
 # MusicMap Changelog
 
-## v1.44.0 — Current
+## v1.45.0 — Current
+**Release date:** 2026-12-21
+
+### Added
+- **A much freer tour editor.** Every stop can play from its own source (Roots, Homegrown, Popular or Radio), radio stops get a timer from 1 to 60 minutes, and each song can have a story of its own that shows while it plays. Songs are added one by one or pasted as a list.
+- **Shuffled tours.** Shuffle the songs at a stop, or play a few picked at random. Let stops trade places while others stay put, and mark stops as optional so each trip draws from the pool. No two trips need be the same.
+- **Make it mine:** start your own tour from a copy of a built-in one.
+- **Traverse visits your own places.** In Biome Beats, Home, Work, School, Gym and places you made join the rotation when the pack has songs there. A place with a pin is visited where it is, if it's in range; one without turns up along the way.
+- Tours can now have 25 stops with 10 songs each (it was 15 and 5), and the closing credits list the radio stations you heard.
+
+### Fixed
+- Skipping songs from outside the app (headphones, keyboard, car or the Spotify app) now counts on tours and trips with YouTube, Spotify and Apple Music. “Next” also keeps working for more than one skip on YouTube.
+- A tour no longer gets stuck at a stop with nothing to play or a station that's off the air: it moves on.
+- Traverse's searches for places in Biome Beats start from a rounded spot, so your exact location isn't sent to the map services.
+
+## v1.44.0
 **Release date:** 2026-12-21
 
 ### Added

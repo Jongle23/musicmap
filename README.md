@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.44.0
+# 🎵 MusicMap v1.45.0
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -61,9 +61,9 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **5 built-in game music packs** with verified track timestamps, plus the PachiPatch Spotify pack
 - **Spotify (optional)** — play Spotify tracks in the browser with Premium, import your own playlists as packs
 - **OSM-powered biome detection** — uses real map data, not just address guessing
-- **Traverse** — a road trip: a few songs at each stop, then a car, boat or plane takes you to a real place of a biome you haven't heard lately, while one more song plays. The **Traverse** button starts and stops it. Choose how long to stay (1 to 10 songs) and how far to go: **anywhere**, **explore this area**, **road trip** or **far and wide**. Its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, and **Skip** (a quick trip to the next place)
+- **Traverse** — a road trip: a few songs at each stop, then a car, boat or plane takes you to a real place of a biome you haven't heard lately, while one more song plays. Your own places (Home, Gym, ones you made) are visited too when the pack has songs there. The **Traverse** button starts and stops it. Choose how long to stay (1 to 10 songs) and how far to go: **anywhere**, **explore this area**, **road trip** or **far and wide**. Its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, and **Skip** (a quick trip to the next place)
 - **Passport**: every city you visit in Local Listening gets a stamp with its country's outline. The longer you listen in a city, the better its stamp gets. Tap a stamp on the map to go back there. Keep the passport open beside the full-screen map, or save it as a picture
-- **Tours**: trips with a story in Local Listening. Each stop plays the songs picked for it, then you move on, with the map filling the screen. Follow a built-in one, or make your own and share it as a link (the whole tour is in the link, nothing is stored)
+- **Tours**: trips with a story in Local Listening. Each stop plays the songs picked for it, then you move on, with the map filling the screen. Follow a built-in one, or make your own and share it as a link (the whole tour is in the link, nothing is stored). Stops can each play from a different source, songs can have their own story, and songs and stops can be shuffled so every trip is different
 - **Christmas**: from December 18 through December 25, Santa drives, sails and flies in place of the car, boat and plane, and Tours has a Christmas trip around the world. On Christmas Eve he flies around the world live, and you can follow him
 - **Guides**: the **?** at the top has a short guide to each part of MusicMap, and to making packs and tours
 - **Always a vehicle on the map** — a car, a boat on water, or a plane for long trips. It parks where you are, travels when you move, and turns yellow and follows you with live location on, with short start and stop sounds (Settings → Travel sounds)
@@ -93,7 +93,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.44.0"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.45.0"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
