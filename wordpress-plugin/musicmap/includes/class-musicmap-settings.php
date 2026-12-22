@@ -277,15 +277,15 @@ class MusicMap_Settings {
 					</tr>
 				</table>
 
-				<h2><?php esc_html_e( 'Public Packs', 'musicmap' ); ?></h2>
+				<h2><?php esc_html_e( 'Public Packs and Tours', 'musicmap' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Sharing to everyone', 'musicmap' ); ?></th>
 						<td>
 							<label><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[public_packs]" value="1" <?php checked( $s['public_packs'], 1 ); ?>>
-							<?php esc_html_e( 'Let people make a shared pack public, so anyone can find it in the app\'s Public Packs', 'musicmap' ); ?>
+							<?php esc_html_e( 'Let people make a shared pack or tour public, so anyone can find it in the app\'s Public Packs or Public Tours', 'musicmap' ); ?>
 							</label>
-							<p class="description"><?php esc_html_e( 'Public packs don\'t expire. Unlist or delete one under MusicMap → Data → Share codes. Turning this off hides the whole list; packs already shared keep their codes.', 'musicmap' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Public packs and tours don\'t expire. Unlist or delete one under MusicMap → Data → Share codes. Turning this off hides both lists; ones already shared keep their codes.', 'musicmap' ); ?></p>
 						</td>
 					</tr>
 				</table>

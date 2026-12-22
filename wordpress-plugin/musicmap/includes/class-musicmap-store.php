@@ -3,7 +3,7 @@
  * MusicMap database storage.
  *
  * Tables (prefix + ):
- *   musicmap_packs  shared packs, one row per share code (public = listed in the app's Public Packs)
+ *   musicmap_packs  shared packs and tours (kind), one row per share code (public = listed in the app's Public Packs or Tours)
  *   musicmap_cache  cached third-party lookups (charts, now playing, YouTube matches…)
  *   musicmap_rate   per-visitor rate-limit counters (hashed IPs only)
  *   musicmap_votes  one star rating per device per pack (hashed device ids)
@@ -16,11 +16,11 @@ defined( 'ABSPATH' ) || exit;
 
 class MusicMap_Store {
 
-	const DB_VERSION = '7'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices; 6: scrub switched-off places; 7: popular counts
+	const DB_VERSION = '8'; // 2: problem reports; 3: public packs; 4: pack ratings and installs; 5: linked devices; 6: scrub switched-off places; 7: popular counts; 8: tours
 	const CODE_RE    = '/^[A-Z0-9]{4,12}$/';
 	const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 	/**
-	 * The packs built into the app have no share code, so each gets a fixed one just for ratings (and the admin
+	 * The packs and tours built into the app have no share code, so each gets a fixed one just for ratings (and the admin
 	 * tally). Shared codes are 6 characters, so these 9–10 character ones can never clash with them.
 	 */
 	const BUILTIN_CODES = array(
@@ -30,6 +30,16 @@ class MusicMap_Store {
 		'MMDEFHALO'  => 'Halo Reach',
 		'MMDEFTERRA' => 'Terraria',
 		'MMDEFPACHI' => 'PachiPatch',
+		'MMTOURXMAS' => 'Christmas around the world',
+		'MMTOURRAVE' => 'How the world learned to rave',
+		'MMTOURBLUE' => 'Blues up the river',
+		'MMTOURJAZZ' => 'Jazz takes the train',
+		'MMTOURRUMB' => 'Rumba, there and back',
+		'MMTOURREGG' => 'Reggae goes abroad',
+		'MMTOURFIDD' => 'The fiddle crosses the sea',
+		'MMTOURHARB' => 'Songs of the harbor',
+		'MMTOURSILK' => 'Songs of the Silk Road',
+		'MMTOURWAFR' => 'West Africa plugs in',
 	);
 
 	public static function is_builtin_code( $code ) {
@@ -44,14 +54,15 @@ class MusicMap_Store {
 		}
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT IGNORE INTO ' . self::table( 'packs' ) . ' (code,name,track_count,size_bytes,views,ip_hash,created_gmt,pack,public,icon,subtitle) VALUES (%s,%s,0,0,0,%s,%s,%s,0,%s,%s)',
+				'INSERT IGNORE INTO ' . self::table( 'packs' ) . ' (code,name,track_count,size_bytes,views,ip_hash,created_gmt,pack,public,icon,subtitle,kind) VALUES (%s,%s,0,0,0,%s,%s,%s,0,%s,%s,%s)',
 				$code,
 				self::BUILTIN_CODES[ $code ] . ' (default)',
 				'',
 				gmdate( 'Y-m-d H:i:s' ),
 				'{"builtin":true}',
 				'',
-				'Built into MusicMap'
+				'Built into MusicMap',
+				0 === strpos( $code, 'MMTOUR' ) ? 'tour' : 'pack'
 			)
 		);
 	}
@@ -192,6 +203,8 @@ class MusicMap_Store {
   rating_sum int(10) unsigned NOT NULL DEFAULT 0,
   rating_count int(10) unsigned NOT NULL DEFAULT 0,
   installs int(10) unsigned NOT NULL DEFAULT 0,
+  kind varchar(8) NOT NULL DEFAULT 'pack',
+  owner char(64) NOT NULL DEFAULT '',
   PRIMARY KEY  (code),
   KEY created_gmt (created_gmt),
   KEY public (public)
@@ -371,7 +384,11 @@ class MusicMap_Store {
 		return mb_substr( is_string( $pack['name'] ?? null ) ? $pack['name'] : '', 0, 80 );
 	}
 
+	/** Songs in a pack, or stops on a tour. */
 	public static function track_count( $pack ) {
+		if ( is_array( $pack['stops'] ?? null ) && ! isset( $pack['tracks'] ) && ! isset( $pack['videos'] ) ) {
+			return count( $pack['stops'] );
+		}
 		$n = is_array( $pack['tracks'] ?? null ) ? count( $pack['tracks'] ) : 0;
 		if ( ! $n && is_array( $pack['videos'] ?? null ) ) {
 			foreach ( $pack['videos'] as $v ) {
@@ -393,7 +410,7 @@ class MusicMap_Store {
 	 * Store a (sanitised) pack and return its new code, or '' if no free code was found.
 	 * A public pack is listed in Public Packs, with its icon and subtitle kept for the list.
 	 */
-	public static function save_pack( array $pack, $ip_hash, $public = false ) {
+	public static function save_pack( array $pack, $ip_hash, $public = false, $kind = 'pack', $owner = '' ) {
 		global $wpdb;
 		$json = wp_json_encode( $pack );
 		if ( ! is_string( $json ) || '' === $json ) {
@@ -404,7 +421,7 @@ class MusicMap_Store {
 			// INSERT IGNORE + primary key = atomic claim; a taken code simply inserts 0 rows
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					'INSERT IGNORE INTO ' . self::table( 'packs' ) . ' (code,name,track_count,size_bytes,views,ip_hash,created_gmt,pack,public,icon,subtitle) VALUES (%s,%s,%d,%d,0,%s,%s,%s,%d,%s,%s)',
+					'INSERT IGNORE INTO ' . self::table( 'packs' ) . ' (code,name,track_count,size_bytes,views,ip_hash,created_gmt,pack,public,icon,subtitle,kind,owner) VALUES (%s,%s,%d,%d,0,%s,%s,%s,%d,%s,%s,%s,%s)',
 					$code,
 					self::pack_name( $pack ),
 					self::track_count( $pack ),
@@ -414,7 +431,9 @@ class MusicMap_Store {
 					$json,
 					$public ? 1 : 0,
 					mb_substr( is_string( $pack['icon'] ?? null ) ? $pack['icon'] : '', 0, 8 ),
-					mb_substr( is_string( $pack['subtitle'] ?? null ) && '' !== $pack['subtitle'] ? $pack['subtitle'] : ( is_string( $pack['source'] ?? null ) ? $pack['source'] : '' ), 0, 80 )
+					'tour' === $kind ? mb_substr( $pack['about'], 0, 80 ) : mb_substr( is_string( $pack['subtitle'] ?? null ) && '' !== $pack['subtitle'] ? $pack['subtitle'] : ( is_string( $pack['source'] ?? null ) ? $pack['source'] : '' ), 0, 80 ),
+					'tour' === $kind ? 'tour' : 'pack',
+					$owner
 				)
 			);
 			if ( $ok ) {
@@ -424,15 +443,39 @@ class MusicMap_Store {
 		return '';
 	}
 
-	/** Fetch a pack by code and count the view. Returns null if missing or expired. */
-	public static function load_pack( $code ) {
+	/** Replace a shared tour with its maker's new version (MusicMap_Tours has checked it's theirs). */
+	public static function update_tour( $code, array $tour, $public ) {
+		global $wpdb;
+		$json = wp_json_encode( $tour );
+		if ( ! is_string( $json ) || '' === $json ) {
+			return false;
+		}
+		return false !== $wpdb->update(
+			self::table( 'packs' ),
+			array(
+				'name'        => self::pack_name( $tour ),
+				'track_count' => self::track_count( $tour ),
+				'size_bytes'  => strlen( $json ),
+				'pack'        => $json,
+				'public'      => $public ? 1 : 0,
+				'icon'        => mb_substr( $tour['icon'], 0, 8 ),
+				'subtitle'    => mb_substr( $tour['about'], 0, 80 ),
+			),
+			array( 'code' => $code, 'kind' => 'tour' ),
+			array( '%s', '%d', '%d', '%s', '%d', '%s', '%s' ),
+			array( '%s', '%s' )
+		);
+	}
+
+	/** Fetch a pack (or tour) by code and count the view. Returns null if missing, expired or the other kind. */
+	public static function load_pack( $code, $kind = 'pack' ) {
 		global $wpdb;
 		if ( ! preg_match( self::CODE_RE, $code ) || self::is_builtin_code( $code ) ) {
 			return null; // a default pack's rating code isn't a share code
 		}
 		$t   = self::table( 'packs' );
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE code = %s", $code ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name
-		if ( ! $row ) {
+		if ( ! $row || $kind !== $row['kind'] ) {
 			return null;
 		}
 		if ( empty( $row['public'] ) && self::is_expired( $row['created_gmt'] ) ) { // public packs stay until an admin removes them
@@ -463,7 +506,7 @@ class MusicMap_Store {
 	public static function list_packs( $search, $orderby, $order, $per_page, $page ) {
 		global $wpdb;
 		$t       = self::table( 'packs' );
-		$cols    = array( 'code', 'name', 'track_count', 'size_bytes', 'views', 'created_gmt', 'public', 'installs', 'rating_count' );
+		$cols    = array( 'code', 'name', 'track_count', 'size_bytes', 'views', 'created_gmt', 'public', 'installs', 'rating_count', 'kind' );
 		$orderby = in_array( $orderby, $cols, true ) ? $orderby : 'created_gmt';
 		$order   = 'ASC' === strtoupper( (string) $order ) ? 'ASC' : 'DESC';
 		$where   = '';
@@ -475,7 +518,7 @@ class MusicMap_Store {
 		}
 		$total_sql = "SELECT COUNT(*) FROM $t $where";
 		$total     = (int) ( $args ? $wpdb->get_var( $wpdb->prepare( $total_sql, $args ) ) : $wpdb->get_var( $total_sql ) ); // phpcs:ignore WordPress.DB.PreparedSQL
-		$rows_sql  = "SELECT code,name,track_count,size_bytes,views,created_gmt,public,installs,rating_sum,rating_count FROM $t $where ORDER BY $orderby $order LIMIT %d OFFSET %d";
+		$rows_sql  = "SELECT code,name,track_count,size_bytes,views,created_gmt,public,installs,rating_sum,rating_count,kind FROM $t $where ORDER BY $orderby $order LIMIT %d OFFSET %d";
 		$rows      = $wpdb->get_results( $wpdb->prepare( $rows_sql, array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		return array( $rows, $total );
 	}
@@ -485,11 +528,11 @@ class MusicMap_Store {
 	 *
 	 * @return array{0: array, 1: int} rows and the total
 	 */
-	public static function list_public( $search, $sort, $per_page, $page ) {
+	public static function list_public( $search, $sort, $per_page, $page, $kind = 'pack' ) {
 		global $wpdb;
 		$t     = self::table( 'packs' );
-		$where = 'WHERE public = 1';
-		$args  = array();
+		$where = 'WHERE public = 1 AND kind = %s';
+		$args  = array( $kind );
 		if ( '' !== $search ) {
 			$where .= ' AND name LIKE %s';
 			$args[] = '%' . $wpdb->esc_like( $search ) . '%';
@@ -501,7 +544,7 @@ class MusicMap_Store {
 			'title'   => 'name ASC, created_gmt DESC',
 		);
 		$order = $orders[ $sort ] ?? $orders['popular'];
-		$total = (int) ( $args ? $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t $where", $args ) ) : $wpdb->get_var( "SELECT COUNT(*) FROM $t $where" ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t $where", $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL
 		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT code,name,icon,subtitle,track_count,views,installs,rating_sum,rating_count,created_gmt FROM $t $where ORDER BY $order LIMIT %d OFFSET %d", array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		return array( is_array( $rows ) ? $rows : array(), $total );
 	}

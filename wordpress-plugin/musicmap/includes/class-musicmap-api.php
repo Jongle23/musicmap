@@ -15,6 +15,7 @@
  *     POST /wp-json/musicmap/v1/packs/CODE/install  body {"device":"<32 hex>","on":true|false}
  *     GET  /wp-json/musicmap/v1/ratings?codes=A,B,C   → {"ok":true,"ratings":{"A":4.3,"B":null}}  (up to 40 codes)
  *
+ * Tours have their own routes (see MusicMap_Tours) and share the rate, install and ratings ones here.
  * Default packs are rated under fixed codes (MusicMap_Store::BUILTIN_CODES); those can't be loaded as packs.
  *
  * Ratings are averaged; how many there are is only shown to admins. Device ids are random ids made by the
@@ -235,7 +236,7 @@ class MusicMap_Api {
 		}
 		$row = MusicMap_Store::get_pack_row( $code );
 		if ( ! $row ) {
-			return array( null, self::err( 404, 'Pack not found' ) );
+			return array( null, self::err( 404, 'It isn’t shared any more' ) );
 		}
 		return array( array( $code, $device, $in, $row ), null );
 	}
@@ -254,11 +255,11 @@ class MusicMap_Api {
 			return self::err( 400, 'Rate it from 1 to 5 stars' );
 		}
 		if ( $stars > 0 && '' !== $row['ip_hash'] && hash_equals( (string) $row['ip_hash'], self::ip_hash() ) ) {
-			return self::err( 403, 'You can’t rate a pack you shared' );
+			return self::err( 403, 'You can’t rate something you shared yourself' );
 		}
 		// device ids come from the app, so one connection could make up any number of them
 		if ( ! MusicMap_Store::rate_hit( self::ip_hash() . '|' . $code, 'rate_pack', 8, DAY_IN_SECONDS ) ) {
-			return self::err( 429, 'You’ve rated this pack a few times today — try again tomorrow' );
+			return self::err( 429, 'You’ve rated this a few times today — try again tomorrow' );
 		}
 		return array(
 			200,

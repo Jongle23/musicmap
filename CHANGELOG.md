@@ -1,6 +1,19 @@
 # MusicMap Changelog
 
-## v1.45.0 — Current
+## v1.46.0 — Current
+**Release date:** 2026-12-22
+
+### Added
+- **Save for later.** Passing planes have a button that keeps what they're about while your music plays on. Find it at the top of Saved in Local Listening, or in the Packs tab in Biome Beats. Pack links have it too.
+- **Public Tours.** Tours are private until you share them. Send a private link, or make a tour public so anyone can find, save and rate it. You can update it or take it down later. The built-in tours can be rated too, except Santa's live one.
+- **Build a tour with AI.** Write your instructions, add links to guide it, and copy the prompt into any AI. Paste the answer back and it opens in the editor for you to check.
+- Tours too long for a link can now be shared: they get a short link instead.
+
+### Changed
+- Stamps and tickets show a tour as its emoji and a short tag, like 🎷 JAZZ, instead of its full name. Pick your own tour's emoji and letters in the editor. The passport picture shows them too.
+- Songs of the harbor, Songs of the Silk Road and West Africa plugs in play each stop's songs in a different order every trip.
+
+## v1.45.0
 **Release date:** 2026-12-21
 
 ### Added

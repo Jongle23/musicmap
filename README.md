@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.45.0
+# 🎵 MusicMap v1.46.0
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -63,18 +63,19 @@ Each pack card shows where it plays from (YouTube, Spotify or both). Game packs 
 - **OSM-powered biome detection** — uses real map data, not just address guessing
 - **Traverse** — a road trip: a few songs at each stop, then a car, boat or plane takes you to a real place of a biome you haven't heard lately, while one more song plays. Your own places (Home, Gym, ones you made) are visited too when the pack has songs there. The **Traverse** button starts and stops it. Choose how long to stay (1 to 10 songs) and how far to go: **anywhere**, **explore this area**, **road trip** or **far and wide**. Its controls: **Go back** (to the last stop, and hold there), **Hold**/**Go**, and **Skip** (a quick trip to the next place)
 - **Passport**: every city you visit in Local Listening gets a stamp with its country's outline. The longer you listen in a city, the better its stamp gets. Tap a stamp on the map to go back there. Keep the passport open beside the full-screen map, or save it as a picture
-- **Tours**: trips with a story in Local Listening. Each stop plays the songs picked for it, then you move on, with the map filling the screen. Follow a built-in one, or make your own and share it as a link (the whole tour is in the link, nothing is stored). Stops can each play from a different source, songs can have their own story, and songs and stops can be shuffled so every trip is different
+- **Tours**: trips with a story in Local Listening. Each stop plays the songs picked for it, then you move on, with the map filling the screen. Follow a built-in one, or make your own. Tours are private until you share them: a private link holds the whole tour (one too long for a link is kept on the server under an unlisted code), and *Make it public* lists it in **Public Tours**, where anyone can search, save and rate it. Update it or take it down any time from the device you shared it on (or a linked one). Stops can each play from a different source, songs can have their own story, and songs and stops can be shuffled so every trip is different. Each tour has an emoji and a short tag (🎷 JAZZ) for its passport stamps and ticket
+- **AI tour builder**: write what you want and paste links to guide it, copy the prompt into any AI, and paste the answer back to check and edit before you save. MusicMap never opens the links itself
 - **Christmas**: from December 18 through December 25, Santa drives, sails and flies in place of the car, boat and plane, and Tours has a Christmas trip around the world. On Christmas Eve he flies around the world live, and you can follow him
 - **Guides**: the **?** at the top has a short guide to each part of MusicMap, and to making packs and tours
 - **Always a vehicle on the map** — a car, a boat on water, or a plane for long trips. It parks where you are, travels when you move, and turns yellow and follows you with live location on, with short start and stop sounds (Settings → Travel sounds)
-- **Passing planes** — every 5 to 10 minutes a plane crosses the map with a speech bubble: a famous scene somewhere, a public pack you haven't tried or one you haven't heard in a while (Biome Beats), or a song listeners save (Local Listening). Tap it to go there (off switch in Settings)
+- **Passing planes** — every 5 to 10 minutes a plane crosses the map with a speech bubble: a famous scene somewhere, a public pack you haven't tried or one you haven't heard in a while (Biome Beats), or a song listeners save (Local Listening). Tap it to go there, or *Save for later* to keep your music and find it again under Saved or Packs (off switch in Settings)
 - **Popular on MusicMap** — the songs, artists and stations listeners save and share, counted anonymously: one number per item per week, nothing about who, where or on what device (off switch in Settings → Privacy)
 - **Custom location pins** — drop multiple pins per location with individual proximity radii
 - **Pack builder** — add YouTube videos/playlists and Spotify playlists/albums/tracks to a custom pack
 - **Timestamp importer** — paste YouTube chapter lists to populate tracks instantly
 - **AI pack builder** — use the built-in prompt with any AI to generate packs from any OST
 - **Share codes** — share custom packs with a 6-character code
-- **Public Packs** — tick *Make public* when sharing to list a pack for everyone; browse and add them from the Packs tab. Personal pins (Home, Work, School, Gym) are never included. Admins can unlist packs under MusicMap → Data
+- **Public Packs** — tick *Make public* when sharing to list a pack for everyone; browse and add them from the Packs tab. Personal pins (Home, Work, School, Gym) are never included. Admins can unlist packs and tours under MusicMap → Data
 - **Shuffle queue** — Fisher-Yates shuffle ensures every track plays before repeating
 - **Track picker** — see which biomes already use each track while building playlists
 - **Favorite tracks (♡)** — heart a Biome Beats track; favorites are listed in the Packs tab and can be shuffle-played per pack
@@ -93,7 +94,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.45.0"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.46.0"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).

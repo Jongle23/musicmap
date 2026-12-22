@@ -216,6 +216,7 @@
   <!-- SAVED TAB (Local Listening) — favorite stations and spots; songs/channels can join later -->
   <div id="tab-saved" class="tab-pane">
     <div class="section">
+      <div class="later-box"></div>
       <div class="section-header"><div class="section-title">SAVED SONGS</div></div>
       <div class="local-list" id="savedSongs"></div>
     </div>
@@ -253,6 +254,7 @@
     <div class="section" style="margin-top:20px">
       <div class="section-header"><div class="section-title">FAVORITE TRACKS</div></div>
       <div class="local-list" id="favTracks"></div>
+      <div class="later-box"></div>
     </div>
   </div><!-- /tab-packs -->
 
@@ -974,7 +976,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.45.0</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.46.0</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Traverse: <a href="?traverse=biome-beats" onclick="openTravelLink('packs');return false" style="color:rgba(255,255,255,.75)">Biome Beats road trip</a> · <a href="?traverse=local-listening" onclick="openTravelLink('local');return false" style="color:rgba(255,255,255,.75)">Local Listening world flight</a></div>
 </div>

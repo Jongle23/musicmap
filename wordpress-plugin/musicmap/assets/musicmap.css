@@ -684,6 +684,15 @@
 .musicmap-root:not(#mm-scope) .tours-found{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;font-size:12px;color:var(--muted)}
 .musicmap-root:not(#mm-scope) .tours-found:empty{display:none}
 .musicmap-root:not(#mm-scope) .tours-foot{margin-top:16px}
+.musicmap-root:not(#mm-scope) .tours-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.musicmap-root:not(#mm-scope) .tours-name .tour-tag{color:var(--muted)}
+.musicmap-root:not(#mm-scope) .tours-name .pub-row-rating{font-size:13px}
+.musicmap-root:not(#mm-scope) .tours-emoji{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 10px}
+.musicmap-root:not(#mm-scope) .tours-emoji button{width:38px;height:38px;padding:0;border:1px solid var(--border2);border-radius:8px;background:none;font-size:18px;line-height:1;cursor:pointer}
+.musicmap-root:not(#mm-scope) .tours-emoji button[aria-pressed=true]{background:var(--surface2);border-color:currentColor;color:var(--text)}
+.musicmap-root:not(#mm-scope) .tours-prompt{max-height:220px;overflow:auto;margin:0 0 10px;padding:12px;border:1px solid var(--border2);border-radius:10px;background:rgba(0,0,0,.25);color:var(--text);font:11px/1.6 'Courier New',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.musicmap-root:not(#mm-scope) .tours-row .pack-badge{color:var(--text)}
+.musicmap-root:not(#mm-scope) .tours-back{margin-bottom:12px}
 .musicmap-root:not(#mm-scope) .tours-sum{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--muted)}
 .musicmap-root:not(#mm-scope) .tours-all{margin:0 0 12px}
 .musicmap-root:not(#mm-scope) .tours-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px}
@@ -741,9 +750,20 @@
 .musicmap-root:not(#mm-scope) .mm-passplane{position:relative;display:block;width:44px;height:40px}
 .musicmap-root:not(#mm-scope) .mm-passplane>span{display:block}
 .musicmap-root:not(#mm-scope) .mm-passplane .mm-jet{left:22px;top:18px}
+.musicmap-root:not(#mm-scope) .mm-pass-go{display:flex;flex-direction:column;gap:3px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.musicmap-root:not(#mm-scope) .mm-pass-save{display:flex;align-items:center;justify-content:center;gap:5px;min-height:30px;margin:4px 0 0;padding:4px 10px;border:1px solid currentColor;border-radius:8px;background:rgba(255,255,255,.55);color:inherit;font:600 11px/1.2 var(--sans);cursor:pointer}
+.musicmap-root:not(#mm-scope) .mm-pass-save svg{width:13px;height:13px;flex:none}
+.musicmap-root:not(#mm-scope) .mm-pass-save:hover{background:#fff}
+.musicmap-root:not(#mm-scope) .mode-packs .mm-pass-save{border-width:2px;border-radius:0;font:7px/1.4 var(--pixel)}
+.musicmap-root:not(#mm-scope) :is(.mm-pass-go,.mm-pass-save):focus-visible{outline:2px solid #1f5f8b;outline-offset:2px}
+.musicmap-root:not(#mm-scope) #localAlertOverlay{z-index:520}
+.musicmap-root:not(#mm-scope) #rateOverlay{z-index:510}
+.musicmap-root:not(#mm-scope) .later-box:empty{display:none}
+.musicmap-root:not(#mm-scope) #tab-packs .later-box{margin-top:18px}
+.musicmap-root:not(#mm-scope) .later-box .local-item{font-family:var(--sans)}
 .musicmap-root:not(#mm-scope) .mm-told{pointer-events:none}
 .musicmap-root:not(#mm-scope) .mm-told .mm-bubble{opacity:0;transition:opacity .3s}
-.musicmap-root:not(#mm-scope) .mm-passer:focus-visible .mm-bubble,.musicmap-root:not(#mm-scope) .mm-passer:hover .mm-bubble{background:#ffe9a8}
+.musicmap-root:not(#mm-scope) .mm-passer:focus-within .mm-bubble,.musicmap-root:not(#mm-scope) .mm-passer:hover .mm-bubble{background:#ffe9a8}
 .musicmap-root:not(#mm-scope) .mm-toy{position:absolute;left:-22px;top:-22px;width:44px;height:44px;perspective:150px}
 .musicmap-root:not(#mm-scope) .mm-toy svg{display:block;overflow:visible}
 .musicmap-root:not(#mm-scope) .mm-toyshade{position:absolute;left:0;top:0;opacity:.26;transform:translate(4px,6px)}
@@ -902,7 +922,9 @@
 .musicmap-root:not(#mm-scope) .pp-stamp small{display:block;font-size:10px;line-height:1.35;letter-spacing:.6px}
 .musicmap-root:not(#mm-scope) .pp-stamp small.cap{text-transform:uppercase}
 .musicmap-root:not(#mm-scope) .pp-stamp .pp-tour{margin-top:5px;font-weight:600;line-height:1.3}
-.musicmap-root:not(#mm-scope) .pp-stamp .pp-tour i{display:block;width:max-content;margin:0 auto 2px;padding:1px 5px;border:1px solid currentColor;border-radius:3px;font-style:normal;font-size:8.5px;letter-spacing:.8px;text-transform:uppercase}
+.musicmap-root:not(#mm-scope) .pp-stamp .pp-tour{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.musicmap-root:not(#mm-scope) .tour-tag{display:inline-block;padding:1px 6px;border:1px solid currentColor;border-radius:4px;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.9px;white-space:nowrap}
+.musicmap-root:not(#mm-scope) .pp-ticket .tour-tag{margin-bottom:5px;font-size:14px;border-width:1.5px}
 .musicmap-root:not(#mm-scope) .tour-credits{position:absolute;inset:0;z-index:2;display:flex;justify-content:center;background:radial-gradient(ellipse at center,rgba(12,20,18,.9) 0,rgba(12,20,18,.8) 55%,rgba(12,20,18,.66) 100%);opacity:0;transition:opacity .4s}
 .musicmap-root:not(#mm-scope) .tour-credits.on{opacity:1}
 .musicmap-root:not(#mm-scope) .tc-view{position:relative;width:min(420px,88%);height:100%;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 16%,#000 84%,transparent 100%)}
@@ -934,7 +956,7 @@
 @media (max-width:600px){.musicmap-root:not(#mm-scope) .tc-title{font-size:24px}
 .musicmap-root:not(#mm-scope) .tc-city{font-size:19px}
 .musicmap-root:not(#mm-scope) .tc-skip{top:296px;right:10px;transform:none;background:rgba(12,20,18,.92)}}
-.musicmap-root:not(#mm-scope) .mm-stamp .mm-stamp-tour{display:block;max-width:100%;margin-top:3px;padding-top:2px;border-top:1px solid currentColor;overflow:hidden;font-style:normal;font-size:7.5px;line-height:1.2;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis}
+.musicmap-root:not(#mm-scope) .mm-stamp .mm-stamp-tour{display:block;margin-top:3px;padding-top:2px;border-top:1px solid currentColor;font-style:normal;font-weight:700;font-size:9px;line-height:1.3;letter-spacing:.8px;white-space:nowrap}
 .musicmap-root:not(#mm-scope) .pp-flag{width:54px;height:7px;margin:5px auto 4px;box-sizing:border-box;border:1px solid var(--ink2);background:linear-gradient(90deg,var(--flag))}
 .musicmap-root:not(#mm-scope) .pp-stamp time{display:block;font-size:11px;line-height:1.3;font-weight:600}
 .musicmap-root:not(#mm-scope) .passport-sum{margin-top:5px;min-height:15px;font-size:12px;color:#c9d2e2}

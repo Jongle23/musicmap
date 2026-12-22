@@ -28,12 +28,13 @@ class MusicMap_Packs_Table extends WP_List_Table {
 		return array(
 			'cb'          => '<input type="checkbox">',
 			'code'        => __( 'Code', 'musicmap' ),
-			'name'        => __( 'Pack name', 'musicmap' ),
-			'track_count' => __( 'Tracks', 'musicmap' ),
+			'name'        => __( 'Name', 'musicmap' ),
+			'kind'        => __( 'Kind', 'musicmap' ),
+			'track_count' => __( 'Tracks or stops', 'musicmap' ),
 			'size_bytes'  => __( 'Size', 'musicmap' ),
 			'views'       => __( 'Views', 'musicmap' ),
 			'created_gmt' => __( 'Created', 'musicmap' ),
-			'public'      => __( 'Public Packs', 'musicmap' ),
+			'public'      => __( 'Public list', 'musicmap' ),
 			'installs'    => __( 'Installed on', 'musicmap' ),
 			'rating_count' => __( 'Rating', 'musicmap' ),
 		);
@@ -43,6 +44,7 @@ class MusicMap_Packs_Table extends WP_List_Table {
 		return array(
 			'code'        => array( 'code', false ),
 			'name'        => array( 'name', false ),
+			'kind'        => array( 'kind', false ),
 			'track_count' => array( 'track_count', false ),
 			'size_bytes'  => array( 'size_bytes', false ),
 			'views'       => array( 'views', false ),
@@ -56,8 +58,8 @@ class MusicMap_Packs_Table extends WP_List_Table {
 	protected function get_bulk_actions() {
 		return array(
 			'delete' => __( 'Delete', 'musicmap' ),
-			'unlist' => __( 'Remove from Public Packs', 'musicmap' ),
-			'list'   => __( 'Add to Public Packs', 'musicmap' ),
+			'unlist' => __( 'Remove from the public list', 'musicmap' ),
+			'list'   => __( 'Add to the public list', 'musicmap' ),
 		);
 	}
 
@@ -94,6 +96,8 @@ class MusicMap_Packs_Table extends WP_List_Table {
 		switch ( $col ) {
 			case 'size_bytes':
 				return esc_html( size_format( (int) $item['size_bytes'], 1 ) );
+			case 'kind':
+				return 'tour' === $item['kind'] ? esc_html__( 'Tour', 'musicmap' ) : esc_html__( 'Pack', 'musicmap' );
 			case 'installs':
 				/* translators: %d: number of devices */
 				return esc_html( sprintf( _n( '%d device', '%d devices', (int) $item['installs'], 'musicmap' ), (int) $item['installs'] ) );
@@ -177,7 +181,7 @@ class MusicMap_Admin_Data {
 				if ( in_array( $b, $bulk, true ) ) {
 					$n = MusicMap_Store::set_public( $codes, 'list' === $b );
 					/* translators: %d: number of share codes */
-					self::done( 'packs', sprintf( 'list' === $b ? _n( 'Added %d pack to Public Packs.', 'Added %d packs to Public Packs.', $n, 'musicmap' ) : _n( 'Removed %d pack from Public Packs.', 'Removed %d packs from Public Packs.', $n, 'musicmap' ), $n ) );
+					self::done( 'packs', sprintf( 'list' === $b ? _n( 'Added %d item to the public list.', 'Added %d items to the public list.', $n, 'musicmap' ) : _n( 'Removed %d item from the public list.', 'Removed %d items from the public list.', $n, 'musicmap' ), $n ) );
 				}
 			}
 			if ( ! in_array( 'delete', $bulk, true ) ) {
@@ -292,7 +296,7 @@ class MusicMap_Admin_Data {
 		$table = new MusicMap_Packs_Table();
 		$table->prepare_items();
 		?>
-		<p><?php echo esc_html( sprintf( /* translators: %d: days */ __( 'Packs people shared with a 6-character code. Codes older than %d days expire (change this in Settings); packs listed in Public Packs don\'t.', 'musicmap' ), (int) MusicMap_Settings::get( 'pack_expiry_days' ) ) ); ?></p>
+		<p><?php echo esc_html( sprintf( /* translators: %d: days */ __( 'Packs and tours people shared with a 6-character code. Codes older than %d days expire (change this in Settings); public ones don\'t.', 'musicmap' ), (int) MusicMap_Settings::get( 'pack_expiry_days' ) ) ); ?></p>
 		<?php self::post_button( 'purge_packs', __( 'Delete all expired codes', 'musicmap' ), array(), __( 'Delete every expired share code?', 'musicmap' ) ); ?>
 		<form method="get">
 			<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE ); ?>">
@@ -327,7 +331,7 @@ class MusicMap_Admin_Data {
 			echo esc_html(
 				sprintf(
 					/* translators: 1: tracks, 2: size, 3: views, 4: date */
-					__( '%1$d tracks · %2$s · %3$d views · created %4$s', 'musicmap' ),
+					'tour' === $row['kind'] ? __( '%1$d stops · %2$s · %3$d views · created %4$s', 'musicmap' ) : __( '%1$d tracks · %2$s · %3$d views · created %4$s', 'musicmap' ),
 					(int) $row['track_count'],
 					size_format( (int) $row['size_bytes'], 1 ),
 					(int) $row['views'],

@@ -3,7 +3,7 @@
  * Plugin Name:       MusicMap
  * Plugin URI:        https://jongle.me/musicmap
  * Description:       Location-aware music player. Add the [musicmap] shortcode to any page. Settings and data live under the MusicMap admin menu.
- * Version:           1.45.0
+ * Version:           1.46.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Jongle
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MUSICMAP_VERSION', '1.45.0' );
+define( 'MUSICMAP_VERSION', '1.46.0' );
 define( 'MUSICMAP_FILE', __FILE__ );
 define( 'MUSICMAP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MUSICMAP_URL', plugin_dir_url( __FILE__ ) );
@@ -29,6 +29,7 @@ require_once MUSICMAP_DIR . 'includes/class-musicmap-preview.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-reports.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-sync.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-popular.php';
+require_once MUSICMAP_DIR . 'includes/class-musicmap-tours.php';
 require_once MUSICMAP_DIR . 'includes/class-musicmap-updater.php';
 
 register_activation_hook( __FILE__, array( 'MusicMap_Store', 'activate' ) );
@@ -40,6 +41,7 @@ add_action( 'init', array( 'MusicMap_Store', 'schedule' ) );
 MusicMap_Settings::init();
 MusicMap_Updater::init();
 MusicMap_Api::init();
+MusicMap_Tours::init();
 MusicMap_Shortcode::init();
 MusicMap_Channels::init();
 MusicMap_Preview::init();

@@ -76,7 +76,7 @@ class MusicMap_Preview {
 			);
 			// only packs anyone can browse are named here; a code-only one stays between the people who have its code
 			$row  = MusicMap_Store::is_builtin_code( $code ) ? null : MusicMap_Store::get_pack_row( $code );
-			$pack = $row && ! empty( $row['public'] ) ? json_decode( $row['pack'], true ) : null;
+			$pack = $row && ! empty( $row['public'] ) && 'pack' === $row['kind'] ? json_decode( $row['pack'], true ) : null;
 			$name = is_array( $pack ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+|\s+/u', ' ', wp_strip_all_tags( MusicMap_Store::pack_name( $pack ) ) ) ) : '';
 			if ( '' !== $name ) {
 				$n              = MusicMap_Store::track_count( $pack );
@@ -93,6 +93,15 @@ class MusicMap_Preview {
 				'desc'  => self::TOURS[ $id ][1],
 				'keep'  => array( 'mm_tour' => $id ),
 				'xmas'  => in_array( $id, array( 'christmas', 'santa' ), true ),
+			);
+		} elseif ( preg_match( MusicMap_Store::CODE_RE . 'D', $id ) ) { // one somebody shared: only a public one is named
+			$row   = MusicMap_Store::is_builtin_code( $id ) ? null : MusicMap_Store::get_pack_row( $id );
+			$tour  = $row && ! empty( $row['public'] ) && 'tour' === $row['kind'] ? MusicMap_Tours::clean( json_decode( $row['pack'], true ) ) : null;
+			$found = array(
+				'title' => $tour ? $tour['name'] . ': a music tour on MusicMap' : 'A music tour for you on MusicMap',
+				'desc'  => $tour && '' !== $tour['about'] ? $tour['about'] : ( $tour ? count( $tour['stops'] ) . ' stops around the world, with songs and a story at each. Made by a MusicMap listener.' : 'Someone shared a music tour with you: a trip with songs and a story at every stop. Tap to set off.' ),
+				'keep'  => array( 'mm_tour' => $id ),
+				'xmas'  => $tour && preg_match( '/\b(christmas|xmas|navidad|noël|noel|yule|santa)\b/iu', $tour['name'] ),
 			);
 		}
 		return $found;
