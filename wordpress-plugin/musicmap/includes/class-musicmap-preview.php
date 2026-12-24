@@ -47,7 +47,7 @@ class MusicMap_Preview {
 
 	const TOURS = array( // the same ids and names as TOURS in the app
 		'christmas'  => array( 'Christmas around the world', 'Follow Christmas night from east to west: twelve places, and the songs people there sing.' ),
-		'santa'      => array( 'Follow Santa live', 'On Christmas Eve, Santa flies around the world with midnight. Ride along and hear the music of every place he stops.' ),
+		'santa'      => array( 'Follow Santa live', 'On Christmas Eve, Santa flies around the world with midnight. Ride along, with Christmas songs all the way.' ),
 		'edm'        => array( 'How the world learned to rave', 'Electronic dance music in thirteen stops: German machines, a Chicago warehouse, an Ibiza summer and a festival field in Belgium.' ),
 		'blues'      => array( 'Blues up the river', 'From the Mississippi Delta to a plugged-in Chicago, and over the ocean.' ),
 		'jazz'       => array( 'Jazz takes the train', 'Five cities, each of which changed how jazz was played.' ),

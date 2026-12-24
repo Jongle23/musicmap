@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.48.0 — Current
+## v1.48.1 — Current
+**Release date:** 2026-12-24
+
+### Changed
+- Following Santa live now has 153 Christmas songs instead of a handful that repeated. Each stop plays the ones from there first, then others you haven't heard yet that night.
+- Following Santa shows where he is, or where he's flying to once he's in the air. It no longer lists his next stop, when he leaves, or stop numbers.
+
+## v1.48.0
 **Release date:** 2026-12-23
 
 ### Added
