@@ -1130,6 +1130,9 @@ function repairStore(s){
     set('userPacks',(Array.isArray(s.userPacks)?s.userPacks:[]).map(tidy).filter(p=>p&&typeof p.id==='string'&&p.id&&!ids.has(p.id)&&ids.add(p.id)));
   }
   if(s.customLocs!==undefined) set('customLocs',(Array.isArray(s.customLocs)?s.customLocs:[]).map(cleanCustomLoc).filter(Boolean));
+  if(plainObj(s.myTours)&&Object.prototype.hasOwnProperty.call(s.myTours,'undefined')){ // before v1.48.0, tours saved from a link had no id of their own
+    const {undefined:x,...rest}=s.myTours, id=Math.random().toString(36).slice(2,12).padEnd(8,'0'); set('myTours',plainObj(x)?{...rest,[id]:{...x,id}}:rest);
+  }
   for(const k of Object.keys(s)){
     if(/^pack_.+_locTracks$/.test(k)) set(k,cleanIdxMap(s[k]));
     else if(/^pack_.+_biomeOverrides$/.test(k)) set(k,cleanOverrides(s[k]));
@@ -1571,7 +1574,7 @@ const GUIDES=[
   {title:'Popular', target:'#localList', text:'The most-played songs in that country right now, plus genre mixes.',enter:()=>tourLocal('popular')}]},
  {id:'traverse',icon:'🧭',name:'Traverse and tours',what:'Wander, or follow a musical story',steps:[
   {title:'Traverse', target:'#heroTravelBtn', text:'Tap to set off, and tap again to stop. You choose how many songs to stay for and how far to go. Hold keeps you where you are, and Skip moves on now. In Biome Beats it also visits your own places, like Home or Gym, when the pack has songs there.',enter:gLocal},
-  {title:'Tours', target:'#heroToursBtn', text:'A tour is a trip with a story, like the blues going from the Mississippi Delta to Chicago. Every stop has its own songs and a short note, and you move on once you have heard them. The list shows about how long each tour takes. Tours open in the Idle view, with the map filling the screen, and end with credits listing every song you heard and where. The week before Christmas brings one extra: carols from twelve places, ending at the North Pole. And on Christmas Eve you can follow Santa live: he goes around the world with midnight, and everyone following him is in the same place at the same time.'},
+  {title:'Tours', target:'#heroToursBtn', text:'A tour is a trip with a story, like the blues going from the Mississippi Delta to Chicago. Every stop has its own songs and a short note, and you move on once you have heard them. The list shows about how long each tour takes. Leave one partway and choose it again later: you can carry on from the song you left, or start over. Tours open in the Idle view, with the map filling the screen, and end with credits listing every song you heard and where. The week before Christmas brings one extra: carols from twelve places, ending at the North Pole. And on Christmas Eve you can follow Santa live: he goes around the world with midnight, and everyone following him is in the same place at the same time.'},
   {title:'Passing planes', target:'#mapSection', text:'Now and then a plane crosses the map with news: a scene, a popular song, or a holiday somewhere today. Hover and it circles. Tap it and you go there, or tap Save for later to keep your music and find it again in your saved list.'},
   {title:'Wildlife', target:'#mapSection', text:'Birds, sea life and critters turn up on the map too, in both modes. Tap one and see what it does.'}]},
  {id:'maketour',icon:'🗺️',name:'Make a tour',what:'Your own Local Listening tour',steps:[
@@ -3284,7 +3287,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.47.0';
+const MM_VERSION = '1.48.0';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9299,7 +9302,7 @@ function cleanTour(x){
       ...(s.mix===true?{mix:true}:{}), ...(s.move==='shuffle'||s.move==='optional'?{move:s.move}:{})}; // its songs in any order; the stop itself in any order, or only sometimes
   }).filter(Boolean);
   const name=say(x.name,60); if(!name||!stops.length) return null;
-  return {id:/^[a-z0-9]{6,16}$/.test(x.id)?x.id:Math.random().toString(36).slice(2,12).padEnd(8,'0'), name, about:say(x.about,200), by:say(x.by,40), icon:cleanIcon(x.icon), tag:cleanTag(x.tag), ch:has(TOUR_CHANNELS,x.ch)?x.ch:'roots', ...(Number.isInteger(x.pick)&&x.pick>=0&&x.pick<=TOUR_MAX.stops?{pick:x.pick}:{}), stops};
+  return {id:typeof x.id==='string'&&x.id!=='undefined'&&/^[a-z0-9]{6,16}$/.test(x.id)?x.id:Math.random().toString(36).slice(2,12).padEnd(8,'0'), name, about:say(x.about,200), by:say(x.by,40), icon:cleanIcon(x.icon), tag:cleanTag(x.tag), ch:has(TOUR_CHANNELS,x.ch)?x.ch:'roots', ...(Number.isInteger(x.pick)&&x.pick>=0&&x.pick<=TOUR_MAX.stops?{pick:x.pick}:{}), stops};
 }
 // Where one of yours stands with the server: pub, one you shared (its code, the key that lets you change it, whether it's
 // listed); or got, the code of one you saved from someone else. Read only from this device's own storage, never from a link
@@ -9344,12 +9347,51 @@ function rollTour(t){
   const pool=shuffledIdx(t.stops.length).filter(i=>t.stops[i].move==='optional');
   const sure=t.stops.length-pool.length, picked=new Set(pool.slice(0,Math.max(tourPick(t),sure?0:1)));
   const going=t.stops.filter((s,i)=>s.move!=='optional'||picked.has(i)), movers=going.filter(s=>s.move), deal=shuffledIdx(movers.length);
-  const stops=going.map(s=>s.move?movers[deal.pop()]:s).map(s=>{
-    if(!s.songs.length||(!s.mix&&!s.play)) return s;
+  return dealTour(t,going.map(s=>s.move?movers[deal.pop()]:s).map(s=>{
+    if(!s.songs.length||(!s.mix&&!s.play)) return [t.stops.indexOf(s),null];
     const some=shuffledIdx(s.songs.length).slice(0,s.play||s.songs.length); if(!s.mix) some.sort((a,b)=>a-b);
-    const {play,...rest}=s; return {...rest,songs:some.map(i=>s.songs[i])};
-  });
-  return {...t,stops,from:t};
+    return [t.stops.indexOf(s),some];
+  }));
+}
+// deal: for each stop of the trip, [its place in the tour, which of its songs (null: as they come)]
+function dealTour(t,deal){
+  return {...t,from:t,deal,stops:deal.map(([i,some])=>{ const s=t.stops[i]; if(!some) return s; const {play,...rest}=s; return {...rest,songs:some.map(k=>s.songs[k])}; })};
+}
+// ── Picking a tour up where you left off ── kept on this device, under what's in the tour (so a shared one you didn't save
+// works too, and an edited one starts afresh): the stop, the song there, and what you've heard for the credits
+const SPOT_MAX=12, spotKey=t=>tourSig(t.from||t);
+function tourSpot(t){ // → where you left it, or null. From storage, so every field is checked
+  if(t.live) return null;
+  const all=gs('tourSpots',{}), key=spotKey(t), x=Object.prototype.hasOwnProperty.call(all,key)?all[key]:null; if(!plainObj(x)) return null;
+  const whole=(v,max)=>Number.isInteger(v)&&v>=0&&v<max, say=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  let trip=t;
+  if(x.deal){
+    const seen=new Set(), ok=Array.isArray(x.deal)&&x.deal.length&&x.deal.every(e=>Array.isArray(e)&&whole(e[0],t.stops.length)&&!seen.has(e[0])&&seen.add(e[0])
+      &&(e[1]===null||Array.isArray(e[1])&&e[1].length&&e[1].length<=TOUR_MAX.songs&&e[1].every(k=>whole(k,t.stops[e[0]].songs.length)))); if(!ok) return null;
+    trip=dealTour(t,x.deal);
+  }
+  if(!whole(x.at,trip.stops.length)) return null;
+  const n=whole(x.n,100)?x.n:0, sec=Number.isFinite(x.sec)&&x.sec>0?Math.min(x.sec,TOUR_MAX.mins*60):0; if(!x.at&&n<2&&sec<60) return null; // hardly begun
+  const log=(Array.isArray(x.log)?x.log:[]).slice(0,200).filter(plainObj).map(l=>({it:l.r===1?{radio:true}:null,title:say(l.t,160),artist:say(l.a,120),city:say(l.c,60),country:say(l.l,60)}));
+  return {trip,at:x.at,n,sec,key:say(x.key,300),name:say(x.name,200),song:say(x.song,200),vid:typeof x.vid==='string'&&YT_ID.test(x.vid)?x.vid:'',log};
+}
+function saveSpot(){ // every song, stop and minute of radio
+  const T=travelTour; if(!T||T.at<0||T.back||T.tour.live) return;
+  const all={...gs('tourSpots',{})}; delete all[spotKey(T.tour)];
+  for(const k of Object.keys(all).sort((a,b)=>(Number(all[b]?.on)||0)-(Number(all[a]?.on)||0)).slice(SPOT_MAX-1)) delete all[k];
+  const p=T.spot?.at===T.at?T.spot:{};
+  all[spotKey(T.tour)]={at:T.at,n:p.n||0,key:p.key||'',name:p.name||'',...(p.song?{song:p.song,vid:p.vid||''}:{}),sec:Math.round(p.sec||0),on:Date.now(),...(T.tour.deal?{deal:T.tour.deal}:{}),log:(T.log||[]).map(l=>({t:l.title,a:l.artist,c:l.city,l:l.country,...(l.it?.radio?{r:1}:{})}))};
+  ss('tourSpots',all);
+}
+function dropSpot(t){ const all={...gs('tourSpots',{})}, k=spotKey(t); if(Object.prototype.hasOwnProperty.call(all,k)){ delete all[k]; ss('tourSpots',all); } }
+function spotSong(i){ // a song started: remember it, if it's one of the stop's
+  const T=travelTour, it=chanItems[i], n=tourSongCount(); if(!T||T.at<0||T.back||!it||localChannel!==tourCh(tourStop())||(n&&it.tour!==tourKey())) return;
+  T.spot={at:T.at,n:n?i+1:Math.max(1,travelCount),key:itemKey(it),name:it.kind==='artist'?it.name:it.title}; saveSpot();
+}
+function spotHeard(it){ // an artist (not a song) was on the list, and now we know which of their songs is playing
+  const p=travelTour?.spot; if(!p||p.key!==itemKey(it)||p.song===it._song) return;
+  let vid=''; try{ if(chanVia==='youtube') vid=ytPlayer?.getVideoData?.()?.video_id||''; }catch(e){}
+  Object.assign(p,{song:it._song,vid:YT_ID.test(vid)?vid:''}); saveSpot();
 }
 // Nothing to play at a stop: say so and carry on, rather than leaving you there
 function tourNothing(msg){
@@ -9363,17 +9405,24 @@ function tourNothing(msg){
 const tourKey=()=>travelTour?travelTour.tour.id+':'+travelTour.at:'';
 const tourSongCount=()=>appMode==='local'&&tourSongsOn()?chanItems.filter(x=>x.tour===tourKey()).length:0;
 const tourLastStop=()=>!!travelTour&&travelTour.at>=travelTour.tour.stops.length-1;
-async function startTour(t){
+async function startTour(t,how){ // how: 'on' to carry on where you left it, 'new' to start over; asks when it isn't said
   if(t.live&&!santaNow()) return followSanta();
   tourCreditsEnd(true);
   closeTours(); closePassport();
-  if(!tourAllows(()=>startTour(t))) return;
+  if(!tourAllows(()=>startTour(t,how))) return;
+  const spot=how==='new'?null:tourSpot(t);
+  if(spot&&!how){
+    const s=spot.trip.stops[spot.at], radio=(s.ch||t.ch)==='radio';
+    showLocalAlert('Carry on where you left off?','You left “'+t.name+'” at stop '+(spot.at+1)+' of '+spot.trip.stops.length+', '+s.city+(spot.name&&!radio?(spot.key.startsWith('a:')&&!spot.song?', listening to '+spot.name+'.':', during “'+(spot.song||spot.name)+'”. That song starts from the beginning.'):'.'),
+      [{label:'Continue',primary:true,fn:()=>startTour(t,'on')},{label:'Start over',fn:()=>startTour(t,'new')},{label:'Not now'}]);
+    return;
+  }
   setFull('map'); // sit back and watch: the idle view (asked for first, as browsers only allow full screen right after a tap)
   if(appMode!=='local') await setAppMode('local');
   switchTab('player'); if(trackingActive){ stopTracking(); spotifyShowSnack('Live location is off while you travel.'); }
   travelReset(); setMapShown(true);
-  travelLent=null; chanGenre=null; travelTour={tour:rollTour(t),at:-1}; tourTune(); if(localChannel==='popular') chanGenre=CHART_TOP; travelOn=travelPanelOpen=true; travelTickAt=Date.now();
-  travelDepart(true); // off to the first stop
+  travelLent=null; chanGenre=null; travelTour=spot?{tour:spot.trip,at:spot.at-1,back:spot,log:spot.log}:{tour:rollTour(t),at:-1}; tourTune(); if(localChannel==='popular') chanGenre=CHART_TOP; travelOn=travelPanelOpen=true; travelTickAt=Date.now();
+  travelDepart(true); // off to the first stop, or the one you left
 }
 function tourNext(){ // where travelDepart goes next
   const at=following()?santaNow()?.go??-1:travelTour.at+1, s=travelTour.tour.stops[at]; if(!s) return null;
@@ -9383,7 +9432,7 @@ function tourNext(){ // where travelDepart goes next
 function tourAllows(go){
   if(!travelTour) return true;
   const t=travelTour;
-  showLocalAlert('End your tour?','Are you sure? This will end your tour, “'+t.tour.name+'”. You can start it again under Tours.',
+  showLocalAlert('End your tour?','Are you sure? This will end your tour, “'+t.tour.name+'”.'+(t.tour.live?' You can follow Santa again under Tours.':' You can pick it up again later under Tours.'),
     [{label:'Keep touring',primary:true},{label:'End tour',fn:()=>{ if(travelTour===t) leaveTour(); go(); }}]);
   return false;
 }
@@ -9396,7 +9445,7 @@ function tourLogSong(it){
   if(!title&&!artist) return;
   if(last&&last.it===it&&last.city===city){ if(title) last.title=title; return; } // Homegrown found out which song it is
   if(log.some(x=>x.artist===artist&&x.title===title&&x.city===city)||log.length>=200) return;
-  log.push({it,title,artist,city,country});
+  log.push({it,title,artist,city,country}); saveSpot();
 }
 // The credits roll over the idle view: each song you heard, under the place you heard it. The player stays on top.
 let creditsThen=null;
@@ -9443,7 +9492,7 @@ function tourCreditsEnd(quiet){ // quiet: just clear them away
 }
 function leaveTour(){ if(!travelTour) return; travelTour=null; renderTourNote(); }
 function finishTour(){
-  const t=travelTour.tour, log=travelTour.log; travelTour=null; travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelCount=0;
+  const t=travelTour.tour, log=travelTour.log; dropSpot(t); travelTour=null; travelOn=false; travelPanelOpen=false; travelCancelTrip(); travelCount=0;
   const all={...gs('tourDone',{})}; const tag=tourTag(t); all[t.id]={name:t.name,i:tag.i,t:tag.t,stops:t.stops.length,last:Date.now(),n:(Number.isInteger(all[t.id]?.n)&&all[t.id].n>0?all[t.id].n:0)+1}; ss('tourDone',all);
   travelStatus(); renderTravel(); renderTourNote(); if(passportShown()) renderPassport();
   sfx('tour',1); const said='You followed “'+t.name+'” to the end. Its ticket is in your passport, and the music carries on.';
@@ -9461,15 +9510,16 @@ function tourFold(on){ // read it? Tuck the story away until the next stop
   document.querySelectorAll('.tour-note').forEach(el=>{ const b=el.querySelector('.tour-fold'); if(!b) return; el.classList.toggle('folded',on); b.textContent=on?'Read story':'Hide story'; b.setAttribute('aria-expanded',String(!on)); });
 }
 function renderTourNote(){
-  const s=tourStop(), key=travelTour?travelTour.tour.id+':'+travelTour.at:'';
+  const s=travelTour?.back?null:tourStop(), key=travelTour?travelTour.tour.id+':'+travelTour.at+(travelTour.back?'b':''):'';
   const s0=travelTour&&(s||travelTour.tour.stops[0]), ch0=tourCh(s0);
+  const back=travelTour?.back;
   const own=following()||travelTour&&localChannel===ch0&&!!(ch0==='radio'?s0.mins:s0.songs.length||s0.play); // the tour decides how long you stay
   document.querySelectorAll('.travel-panel').forEach(p=>{ p.classList.toggle('touring',!!travelTour); p.classList.toggle('tour-sets',!!own); });
   document.querySelectorAll('.tour-note').forEach(el=>{
     if(el.dataset.key===key) return; el.dataset.key=key; el.hidden=!travelTour; el.textContent=''; if(!travelTour) return;
     const t=travelTour.tour, add=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; el.append(e); return e; };
     const fold=add('button','Hide story','tour-fold'); fold.type='button'; fold.setAttribute('aria-expanded','true'); fold.onclick=()=>tourFold(!el.classList.contains('folded')); el.classList.remove('folded'); // a new stop opens its story
-    add('b',t.name); add('small',s?'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city:t.live?'Off to meet Santa':'Off to '+t.stops[0].city,'tour-note-at');
+    add('b',t.name); add('small',s?'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city:t.live?'Off to meet Santa':(back?'Back to '+t.stops[back.at].city:'Off to '+t.stops[0].city),'tour-note-at');
     add('p',s?(t.live?santaStory(travelTour.at):s.text):t.about);
     if(s?.src){ const a=add('a','Read more on Wikipedia'); a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(s.src.replace(/ /g,'_')); a.target='_blank'; a.rel='noopener noreferrer'; }
     add('p','','tour-song').hidden=true;
@@ -9501,6 +9551,7 @@ function renderTours(){
     if(mine){ const o=t.pub?t.pub.open?'public':'shared':t.got?t.gotPub?'public':'shared':'private'; name.append(mk('span','pack-badge b-'+o,{public:t.got?'From Public Tours':'Public',shared:t.got?'Shared with you':'Shared',private:'Private'}[o])); if(t.pub&&tourSig(t)!==t.pub.sig) name.append(mk('span','pack-edited','edited')); }
     if(typeof avg==='number'){ const s=mk('span','pub-row-rating','★ '+avg.toFixed(1)); s.setAttribute('aria-label','Rated '+avg.toFixed(1)+' out of 5'); name.append(s); }
     main.append(name, mk('small','',t.live?santaWhen():t.stops.map(s=>s.city).join(tourMixed(t)?' · ':' → ')+(tourMixed(t)?' (a different trip each time)':'')), ...(t.live?[]:[mk('small','tours-time',tourTime(t)+' · '+t.stops.length+(t.stops.length===1?' stop':' stops'))]), ...(t.about?[mk('p','',t.about)]:[]), ...(t.by?[mk('small','','Created by '+t.by)]:[]));
+    const spot=tourSpot(t); if(spot) main.append(mk('small','tours-done','You left off at stop '+(spot.at+1)+' of '+spot.trip.stops.length+', '+spot.trip.stops[spot.at].city));
     if(Object.prototype.hasOwnProperty.call(done,t.id)) main.append(mk('small','tours-done','✓ Finished'));
     const go=mk('button','btn-primary',t.live?'Follow Santa':'Set off'); go.onclick=()=>startTour(t); if(!t.live||santaNow()) btns.append(go);
     const b=(label,fn)=>{ const x=mk('button','pill-btn',label); x.onclick=fn; btns.append(x); };
@@ -10076,7 +10127,7 @@ function travelUserMoved(){
       const was=rideAt(); travelCancelTrip(); travelPos=to; rideTo(was,to,{frame:true}); renderTravel();
     }
   }
-  if(travelTour){ spotifyShowSnack('You left the tour. Start it again under Tours.'); leaveTour(); }
+  if(travelTour){ spotifyShowSnack(following()?'You left the tour. Start it again under Tours.':'You left the tour. Pick it up again under Tours.'); leaveTour(); }
   if(!travelStops.length&&!travelOn) return;
   travelCancelTrip(); travelCount=0;
   if(appMode!=='local') travelStopHere();
@@ -10383,6 +10434,11 @@ function travelLandIfReady(){
   if(travelTour&&t.dest.tourAt!==undefined){ travelTour.at=t.dest.tourAt; tourTune(); }
   const carryOn=!travelTour&&localChannel==='popular'&&t.dest.cc===localPoint?.place?.cc&&chanItems.length>1;
   travelTrip=null; travelCount=0; travelRadioSec=0;
+  if(travelTour){ // carrying on a tour: at the song you left, or with the minutes of radio you'd had
+    const b=travelTour.back; delete travelTour.back;
+    if(b&&b.at===travelTour.at){ travelTour.spot={at:b.at,n:b.n,key:b.key,name:b.name,song:b.song,vid:b.vid,sec:b.sec}; travelTour.again=b; if(localChannel===tourCh(tourStop())){ chanFirst=b.key; travelCount=Math.max(0,b.n-1); travelRadioSec=b.sec; } }
+    saveSpot();
+  }
   if(travelLine&&leafletMap) leafletMap.removeLayer(travelLine);
   travelLine=null;
   travelStops.push({lat:t.dest.lat,lon:t.dest.lon,label:t.dest.label,city:t.dest.city,cc:t.dest.cc}); if(travelStops.length>30) travelStops.shift();
@@ -10436,7 +10492,7 @@ function travelTick(){
   if(travelOn&&!following()&&appMode==='local'&&localChannel==='radio'&&(localPlaying||(tourStop()&&radioAudio?.error))&&!travelTrip){ // (a tour doesn't wait for a station that's off the air)
     const stay=travelStay()*60, before=Math.ceil((stay-travelRadioSec)/60);
     travelRadioSec+=dt;
-    if(travelRadioSec>=stay) travelDepart(); else if(Math.ceil((stay-travelRadioSec)/60)!==before) travelStatus();
+    if(travelRadioSec>=stay) travelDepart(); else if(Math.ceil((stay-travelRadioSec)/60)!==before){ travelStatus(); if(travelTour&&tourStop()){ travelTour.spot={at:travelTour.at,sec:travelRadioSec}; saveSpot(); } }
   }
   const t=travelTrip;
   if(t?.state==='moving'){
@@ -12078,8 +12134,10 @@ function setChanList(items, data, opts, keepGenre){
   if(chanIdx>=0){ const at=chanOrder.indexOf(chanIdx); if(at>=0) chanOrderPos=at; }
   renderChanList();
   const first=chanFirst?items.findIndex(x=>itemKey(x)===chanFirst):-1; chanFirst='';
-  if(first>=0){ chanOrder=[first,...chanOrder.filter(i=>i!==first)]; chanOrderPos=0; }
-  if(opts?.switchNow||opts?.autoplay) playChanItem(chanOrder[0]??0);
+  if(travelTour?.again){ const a=travelTour.again; delete travelTour.again; if(a.vid&&items[first]?.kind==='artist') items[first]._again={id:a.vid,song:a.song}; }
+  if(first>=0&&first<tourSongCount()) chanOrderPos=chanOrder.indexOf(first); // carrying on a tour: the stop's songs stay in order
+  else if(first>=0){ chanOrder=[first,...chanOrder.filter(i=>i!==first)]; chanOrderPos=0; }
+  if(opts?.switchNow||opts?.autoplay) playChanItem(chanOrder[chanOrderPos]??0);
   else if(!chanPlaying&&!localPlaying&&!opts?.keep) setLocalIdle();
   applyPendingShare();
 }
@@ -12214,6 +12272,7 @@ async function playChanItem(i,via,opts){
   it._song=null;
   const token=++chanPlayToken;
   if(!opts?.fallback) travelSongStarted(i);
+  spotSong(i);
   stopRadio(); stopChanPlayback();
   chanIdx=i; renderChanList();
   const at=chanOrder.indexOf(i); if(at>=0) chanOrderPos=at; // keep the shuffle position in step
@@ -12488,6 +12547,10 @@ async function chanPlayYouTube(it,token){
   const p=await ensureYtPlayer();
   if(token!==chanPlayToken) return;
   document.getElementById('ytContainer').classList.add('local-video');
+  if(it._again){ // carrying on a tour: the artist's song you left at, not another of theirs
+    const {id,song}=it._again; delete it._again; it._yt={id}; it._song=song; chanYtList=null; p.loadVideoById(id);
+    watchYtStart(()=>appMode==='local'&&token===chanPlayToken&&chanStartedToken!==token); return;
+  }
   if(it.kind==='artist'&&/^UC[A-Za-z0-9_-]{22}$/.test(it.youtube||'')&&!it._ytEmpty){
     // the artist's own uploads, long-form only ("UULF": no Shorts or live streams): no lookup (and no quota) needed
     const load=prefix=>{
@@ -12684,7 +12747,7 @@ function setChanNowPlaying(it,title,sub,via){
 function showArtistSong(title){
   const it=chanItems[chanIdx]; title=String(title||'').trim().slice(0,160);
   if(!it||it.kind!=='artist'||!title||it._song===title) return;
-  it._song=title;
+  it._song=title; if(travelTour) spotHeard(it);
   setChanNowPlaying(it,null,null,chanVia||'youtube'); setChanMediaSession(it);
 }
 // "Artist - Song (Official Video)" -> "Song"

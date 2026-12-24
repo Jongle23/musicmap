@@ -1,6 +1,15 @@
 # MusicMap Changelog
 
-## v1.47.0 — Current
+## v1.48.0 — Current
+**Release date:** 2026-12-23
+
+### Added
+- Tours remember where you left off. Choose one you left partway and it asks if you want to continue. You go back to the same stop, and the song you left starts from the beginning. The Tours list shows which stop you were at. Your place is kept on the device you were using.
+
+### Fixed
+- Saving a second tour from a link no longer replaces the first one you saved.
+
+## v1.47.0
 **Release date:** 2026-12-23
 
 ### Added
