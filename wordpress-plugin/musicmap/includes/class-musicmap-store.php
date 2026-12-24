@@ -544,8 +544,9 @@ class MusicMap_Store {
 			'title'   => 'name ASC, created_gmt DESC',
 		);
 		$order = $orders[ $sort ] ?? $orders['popular'];
+		$whole = 'tour' === $kind ? ',pack' : ''; // a tour's length is worked out from its stops
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t $where", $args ) ); // phpcs:ignore WordPress.DB.PreparedSQL
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT code,name,icon,subtitle,track_count,views,installs,rating_sum,rating_count,created_gmt FROM $t $where ORDER BY $order LIMIT %d OFFSET %d", array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT code,name,icon,subtitle,track_count,views,installs,rating_sum,rating_count,created_gmt$whole FROM $t $where ORDER BY $order LIMIT %d OFFSET %d", array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		return array( is_array( $rows ) ? $rows : array(), $total );
 	}
 

@@ -1,6 +1,23 @@
 # MusicMap Changelog
 
-## v1.46.0 — Current
+## v1.47.0 — Current
+**Release date:** 2026-12-23
+
+### Added
+- Tours show about how long they take, in the Tours list, Public Tours, the tour editor and shared links. It counts about 4 minutes a song.
+- Settings has a **Fewer animations** switch, which saves battery and helps older phones and computers. It is only for the device you set it on.
+
+### Changed
+- The app uses much less of your processor. The circling plane is drawn five times a second and glides in between, saved settings are read once instead of on every check, and the map rests when it is scrolled away, behind a window, or left alone for a minute with nothing playing.
+
+### Fixed
+- In the full-screen map, the panel on the left keeps its width on a trip, and its status has a set amount of room, so it no longer grows and shrinks as the words change.
+- In the Idle view, a tiny twitch of the mouse no longer brings all the buttons back.
+- While the page loads, you only see the mode you were last in, not parts of both.
+- Long city names on map stamps get smaller letters instead of breaking in the middle of a word.
+- On very small phones, buttons, biome tiles and channel names fit their boxes.
+
+## v1.46.0
 **Release date:** 2026-12-22
 
 ### Added

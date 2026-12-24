@@ -120,11 +120,12 @@ def build():
         pass
 
     body = between(html, '<body>', '</body>')
-    scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', body)
+    scripts = re.findall(r'<script(?![^>]*\b(?:src=|data-early))[^>]*>([\s\S]*?)</script>', body)
     if len(scripts) != 1:
         raise SystemExit(f'build_plugin: expected one inline <script> in <body>, found {len(scripts)}')
     js = scripts[0]
-    markup = re.sub(r'<script\b[^>]*>[\s\S]*?</script>\s*', '', body).strip()
+    markup = re.sub(r'<script\b(?![^>]*\bdata-early)[^>]*>[\s\S]*?</script>\s*', '', body)  # the early one (which mode to show) stays with the markup
+    markup = markup.strip()
 
     ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / 'musicmap.css').write_text(f'/* {BANNER} */\n{css.strip()}\n', encoding='utf-8', newline='\n')

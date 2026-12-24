@@ -220,10 +220,29 @@ class MusicMap_Tours {
 				'icon'   => (string) $r['icon'],
 				'about'  => (string) $r['subtitle'],
 				'stops'  => (int) $r['track_count'],
+				'minutes' => self::minutes( json_decode( (string) $r['pack'], true ) ),
 				'rating' => MusicMap_Store::average( $r ),
 			);
 		}
 		return array( 200, array( 'ok' => true, 'tours' => $tours, 'total' => $total, 'page' => $page, 'more' => $page * 24 < $total ) );
+	}
+
+	/** About how long a tour takes, the same way as tourMins in the app. 0 = can't tell. */
+	private static function minutes( $tour ) {
+		$tour = self::clean( $tour );
+		if ( ! $tour ) {
+			return 0;
+		}
+		$sum = array( 0, 0 );
+		$opt = 0;
+		foreach ( $tour['stops'] as $s ) {
+			$songs = count( $s['songs'] );
+			$is    = 'optional' === ( $s['move'] ?? '' ) ? 1 : 0;
+			$opt  += $is;
+			$sum[ $is ] += 'radio' === ( $s['ch'] ?? $tour['ch'] ) ? ( $s['mins'] ?? 3 ) : 4 * ( $songs ? min( $s['play'] ?? $songs, $songs ) : ( $s['play'] ?? 3 ) );
+		}
+		$pick = min( $opt, $tour['pick'] ?? (int) ceil( $opt / 2 ) );
+		return (int) round( $sum[0] + ( $opt ? $sum[1] / $opt * $pick : 0 ) );
 	}
 
 	public static function do_remove( $raw_code, $body ) {

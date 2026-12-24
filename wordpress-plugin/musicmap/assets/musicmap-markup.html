@@ -1,6 +1,6 @@
 <!-- Generated from musicmap.html by tools/build_plugin.py. Edit musicmap.html, not this file. -->
 <div class="musicmap-root">
-<div id="geovibes-app">
+<div id="geovibes-app" class="mode-packs">
 <!-- BIOME ENTRY TOAST -->
 <div id="biomeToast">
   <div id="biomeToastInner">
@@ -25,6 +25,7 @@
     <span class="mode-name">Local Listening</span><span class="mode-what">Roots, radio and hits</span><span class="mode-on" aria-hidden="true">ON AIR</span>
   </button>
 </div>
+<script data-early>try{(function(){var a=document.getElementById('geovibes-app'),s=JSON.parse(localStorage.getItem('geovibes_v4')||'{}');if(s.appMode==='local'){a.className='mode-local';document.getElementById('modeBtnPacks').classList.remove('active');document.getElementById('modeBtnLocal').classList.add('active');}if(a.clientWidth>=880)a.classList.add('mm-wide');})()}catch(e){}</script>
 <div id="heroBanner" class="biome-beach">
   <!-- TOP: title -->
   <div class="pack-eyebrow" id="packEyebrow" style="cursor:default">
@@ -41,9 +42,9 @@
   </div>
   <!-- BIOME ROW -->
   <div class="hero-biome-row packs-only">
-    <span class="hero-biome-emoji" id="biomeEmoji">🌊</span>
+    <span class="hero-biome-emoji" id="biomeEmoji">🎵</span>
     <div class="hero-biome-info">
-      <div class="hero-biome-name" id="biomeName">Coastal Route</div>
+      <div class="hero-biome-name" id="biomeName">&nbsp;</div>
       <div class="hero-biome-sub" id="biomeNameSub"></div>
     </div>
     <div class="hero-biome-right">
@@ -71,10 +72,10 @@
     <div id="ytContainer"><div id="localYtWrap"><div id="localYtPlayer"></div></div><iframe id="ytFrameA" allow="autoplay; encrypted-media" allowfullscreen></iframe><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media"></iframe></div><div class="sp-art" id="spArt" hidden><img class="sp-art-bg" id="spArtBg" alt="" aria-hidden="true"><img class="sp-art-img" id="spArtImg" alt=""></div></div>
     <div class="hero-np-head">
       <div class="playing-bars" id="playingBars" style="display:none" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="hero-np-track mq" id="npTrack">Route 104</div>
+      <div class="hero-np-track mq" id="npTrack">Loading…</div>
     </div>
     <div class="np-sub-row">
-      <div class="hero-np-game"><span class="np-source" id="npSource"></span><span class="mq" id="npGame">Pokémon Ruby &amp; Sapphire</span></div>
+      <div class="hero-np-game"><span class="np-source" id="npSource"></span><span class="mq" id="npGame">&nbsp;</span></div>
       <!-- Spotify: where it plays (this browser or one of your Spotify apps); small, only while Spotify is connected -->
       <div class="cast-wrap" id="castWrap" hidden>
       <button class="cast-btn" id="castBtn" type="button" aria-haspopup="menu" aria-expanded="false" onclick="toggleCastMenu()" title="Play Spotify on…"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg><span class="cast-name" id="castName"></span></button>
@@ -395,6 +396,10 @@
         <input class="mm-switch" type="checkbox" role="switch" id="passersToggle" onchange="setPassers(this.checked)">
       </label>
       <div class="conn-hint">Every 5 to 10 minutes a plane crosses the map with an idea: somewhere to go, a popular song or a pack to try. Tap it to go there. Birds, sea life and critters turn up too.</div>
+      <label class="settings-inline" for="saverToggle" style="margin-top:10px">Fewer animations
+        <input class="mm-switch" type="checkbox" role="switch" id="saverToggle" onchange="setSaver(this.checked)">
+      </label>
+      <div class="conn-hint">Saves battery, and helps older phones and computers. The map keeps still apart from trips, and planes and wildlife stay away. Only for this device.</div>
       <label class="settings-inline" for="christmasToggle" style="margin-top:10px">Christmas mode
         <input class="mm-switch" type="checkbox" role="switch" id="christmasToggle" onchange="setXmas(this.checked)">
       </label>
@@ -976,7 +981,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.46.0</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.47.0</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Traverse: <a href="?traverse=biome-beats" onclick="openTravelLink('packs');return false" style="color:rgba(255,255,255,.75)">Biome Beats road trip</a> · <a href="?traverse=local-listening" onclick="openTravelLink('local');return false" style="color:rgba(255,255,255,.75)">Local Listening world flight</a></div>
 </div>
