@@ -1,6 +1,17 @@
 # MusicMap Changelog
 
-## v1.53.0 — Current
+## v1.53.1 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- New Year's trip: six minutes after midnight strikes, it now visits the other cities that have a livestream first, then the ones with songs.
+- Every city you visit on the New Year's trip now gets the NYE tag, including those you've already visited tonight. The limited stamp in the passport is still for being somewhere when midnight strikes.
+
+### Fixed
+- "Celebrating" and "Counting down" are no longer cut off beside the party picker.
+
+## v1.53.0
 
 **Release date:** 2026-12-31
 
