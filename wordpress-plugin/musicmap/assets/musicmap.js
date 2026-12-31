@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.4';
+const MM_VERSION = '1.49.5';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -11871,7 +11871,14 @@ const nyGap=mean=>Math.random()<.3?90+Math.random()*Math.min(500,mean*.5):mean*M
 // The line of midnight, sweeping west: 2027 behind it, 2026 ahead. It meets each of these cities as their clocks strike.
 // (Time zones zigzag, so the few that would send it backward are left to the countdown.)
 const NY_LINE=(()=>{ let last=null; return NY_TOUR.stops.filter(s=>s.main&&!['Suva','Brisbane','Nuuk','Taiohae'].includes(s.city)).map(s=>{ let lon=s.lon; while(last!==null&&lon>last) lon-=360; last=lon; return [s.mid,lon]; }); })();
+// On the live trip it goes by the place you're in: east of it before its midnight, right on it as the clock strikes, then away to the
+// west at the sun's pace, a quarter of a degree a minute. Flying on, it eases over to the next place's.
+const nyLineBy=(s,m)=>s.lon+(s.mid-m)/4;
 function nyLineLon(now){
+  if(onNye()&&following()&&tourStop()){
+    const m=(now-liveStart(NY_TOUR,now))/60000, a=nyLineBy(tourStop(),m), t=travelTrip, to=t?.state==='moving'?NY_TOUR.stops[t.dest?.tourAt]:null; if(!to) return a;
+    let b=nyLineBy(to,m); b+=360*Math.round((a-b)/360); return a+(b-a)*Math.max(0,Math.min(1,rideFrac(t)));
+  }
   const m=(now-liveStart(NY_TOUR,now))/60000, A=NY_LINE, end=A[A.length-1]; if(m<-600||m>end[0]) return null;
   if(m<0) return A[0][1]-m/4; // on its way to the first: a quarter of a degree a minute, like the sun
   const k=A.findIndex(a=>a[0]>=m); if(k<1) return A[0][1]; const [a,x]=A[k-1], [b,y]=A[k]; return x+(y-x)*(m-a)/(b-a);
@@ -11880,7 +11887,7 @@ function nyLineLon(now){
 // and hides for a quick zoom, which the map does without saying where it is meanwhile.
 let nyLine=null, nyLineMap=null, nyLineAt=null;
 function nyLinePut(){
-  if(!nyLine||nyLineAt===null) return; const size=leafletMap.getSize(); if(!size.x) return;
+  if(!nyLine||nyLineAt===null) return; if(travelTrip) nyLineAt=nyLineLon(Date.now())??nyLineAt; const size=leafletMap.getSize(); if(!size.x) return;
   const lon=nyLineAt+360*Math.round((leafletMap.getCenter().lng-nyLineAt)/360), x=leafletMap.latLngToLayerPoint([0,lon]).x, off=L.DomUtil.getPosition(leafletMap.getPane('mapPane'))||{x:0,y:0};
   const far=Math.abs(x+off.x-size.x/2)>size.x/2+260; nyLine.style.visibility=far?'hidden':''; if(far) return;
   nyLine.style.height=size.y+'px'; nyLine.style.transform='translate3d('+x+'px,'+-off.y+'px,0)';

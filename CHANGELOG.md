@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.49.4 — Current
+## v1.49.5 — Current
+
+**Release date:** 2026-12-31
+
+### Fixed
+- On the live New Year's trip, the red midnight line is always on the right side of the city you're in: some that were already in 2027, like Melbourne, still showed on the 2026 side.
+
+## v1.49.4
 
 **Release date:** 2026-12-31
 
