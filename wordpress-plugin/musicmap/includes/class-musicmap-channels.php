@@ -214,6 +214,9 @@ class MusicMap_Channels {
 		}
 		list( $code, $data ) = self::get_json( add_query_arg( array( 'part' => 'snippet', 'id' => implode( ',', $ids ), 'key' => $api_key ), 'https://www.googleapis.com/youtube/v3/videos' ), 8 );
 		if ( 200 !== $code || ! is_array( $data['items'] ?? null ) ) {
+			// YouTube's own one-word reason (quotaExceeded, API_KEY_SERVICE_BLOCKED...), never its full message
+			$why         = $data['error']['details'][0]['reason'] ?? $data['error']['errors'][0]['reason'] ?? $data['error']['status'] ?? '';
+			$bad['why']  = (int) $code . ' ' . substr( preg_replace( '/[^A-Za-z_]/', '', is_string( $why ) ? $why : '' ), 0, 40 );
 			MusicMap_Store::cache_set( 'live:streams', 'live', $bad, 60 );
 			return self::reply( $bad, 503 );
 		}

@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.49.3 — Current
+## v1.49.4 — Current
+
+**Release date:** 2026-12-31
+
+### Fixed
+- When YouTube won't tell the server which livestreams are on, MusicMap tries a missed stream again between songs, about every ten minutes.
+
+## v1.49.3
 
 **Release date:** 2026-12-31
 

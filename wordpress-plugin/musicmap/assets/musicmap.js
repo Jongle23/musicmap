@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.3';
+const MM_VERSION = '1.49.4';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9838,6 +9838,12 @@ async function nyLiveTick(now){
   const m=travelTour?.mix; if(m?.live&&(!on.has(m.live)||fresh(m.live))) m.live=''; // so it's picked up when it starts
   const it=chanItems[chanIdx]; if(it?.stream&&!it.from&&!on.has(it.ytv)&&chanPlaying!==true&&chanStartedToken!==chanPlayToken&&chanVia==='youtube') nySongs(it); // you got here before it did
 }
+// Nobody can say what's on (YouTube won't tell our server): between songs, every ten minutes or so, try the stream itself again
+function nyRetry(now=Date.now()){
+  if(!onNye()||!following()||nyKnown(now)) return; const c=tourStop()?.city; let due=false;
+  for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id]=l.split('|'), x=city===c&&nyDead.get(id); if(x&&now-x.at>600000){ nyDead.delete(id); due=true; } }
+  if(due&&travelTour.mix) travelTour.mix.live='';
+}
 function nySongs(it){ nyGone(it.ytv); if(travelTour?.mix) travelTour.mix.live=''; spotifyShowSnack(it.from?'That recording isn’t playing, so here are the songs.':nyOff(it.ytv)?'The livestream here hasn’t started. Here are the songs until it does.':'That livestream isn’t playing right now, so here are the songs.'); chanStep(1); }
 function nyStream(s,now=Date.now()){ // the livestream to show there now: [video, who runs it]
   for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id,from,by]=l.split('|'); if(city===s?.city&&!nyDead.has(id)&&!nyOff(id,now)&&(!from||now>=Date.parse(from+':00Z'))) return [id,by]; }
@@ -11760,7 +11766,7 @@ function nyWatch(it,token){
   setTimeout(()=>{
     if(token!==chanPlayToken||appMode!=='local'||chanStartedToken===token) return;
     if(document.hidden) return nyWatch(it,token);
-    const st=ytPlayer?.getPlayerState?.(); if(st!==3&&st!==0&&!(!it.from&&nyOff(it.ytv))) return nyWatch(it,token); // waiting for you to press play
+    const st=ytPlayer?.getPlayerState?.(); if(st!==3&&st!==0&&!(!it.from&&(nyOff(it.ytv)||!nyKnown(Date.now())&&chanStartedToken>=0))) return nyWatch(it,token); // waiting for you to press play (not if something has played already)
     nySongs(it);
   },25000);
 }
@@ -12126,7 +12132,7 @@ function nyTick(){
   else if(nyBigN) nyBig('');
   nyLiveTick(now);
   // a livestream that has just come on, or a better one
-  if(s&&chanPlaying&&localChannel===NY_TOUR.ch&&travelTour.mix?.at===travelTour.at){ const st=nyStream(s,now), live=st?.[0]; if(live&&live!==travelTour.mix.live&&!(chanItems[chanIdx]?.ytv===live)){ setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); spotifyShowSnack('The livestream from '+st[1]+' is on now.'); renderTourNote(); } }
+  if(s&&chanPlaying&&localChannel===NY_TOUR.ch&&travelTour.mix?.at===travelTour.at){ const st=nyStream(s,now), live=st?.[0]; if(live&&live!==travelTour.mix.live&&!(chanItems[chanIdx]?.ytv===live)){ setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); if(nyKnown(now)) spotifyShowSnack('The livestream from '+st[1]+' is on now.'); renderTourNote(); } }
 }
 setInterval(nyTick,250); setTimeout(nyTick,0);
 // The mode tabs show each mode's own vehicles: the pixel car and jet, the tin plane and boat
@@ -13565,6 +13571,7 @@ function chanToggle(){
 function chanStep(dir){
   if(dir>0&&travelLandIfReady()) return; // traveling: the next song is the new place's
   if(!chanItems.length) return;
+  if(dir>0) nyRetry();
   if(dir>0&&chanItems.length>1&&(chanOrder.length===chanItems.length?chanOrderPos===chanOrder.length-1:chanIdx===chanItems.length-1)) loopDone(chanItems.length,localChannel+'|'+(localPoint?.lat||'')+','+(localPoint?.lon||''));
   if(chanOrder.length===chanItems.length){
     chanOrderPos=((chanOrderPos+dir)%chanOrder.length+chanOrder.length)%chanOrder.length;
