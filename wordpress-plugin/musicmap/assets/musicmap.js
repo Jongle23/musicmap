@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.52.1';
+const MM_VERSION = '1.52.2';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9696,7 +9696,18 @@ Reykjavík|IWvWCBwoPlI|2026-12-31T16:00|Rob Tasker
 Toronto|w4lGhUKSVK0|2027-01-01T02:15|The Ken Continuum
 New York|ndBNcbSdlQk|2026-12-31T23:00|Times Square NYC
 New York|h8DWphcqP6E||EarthCam
-Honolulu|YN_hKunSIg0||Waikiki Beach Marriott`};
+Honolulu|YN_hKunSIg0||Waikiki Beach Marriott
+Rome|CxqxKxZwFsU||La Repubblica
+Rio de Janeiro|1wHvXwpc1Kk||Homes in Rio
+Nuuk|Tf4z_xtroi4||Sikuki
+St. John’s|cj60HVm9bpM||CBC
+Chicago|W9ghgZD6Ugw||EarthCam
+New Orleans|xqdukYhcGEU||EarthCam
+Mexico City|FDulVyyuaGY||Webcams de México
+Denver|E_VpviMTH9k||Denver City Camera
+Las Vegas|i_zHnBgVPeQ||LV Strip Cam
+Los Angeles|EO_1LWqsCNE||Teleport.camera
+Anchorage|61pi8UjLOlo||StreamTime Live`};
 // The recordings: year → city|video|who runs it|seconds in, half a minute before midnight. Filled in by tools/ny_highlights.py.
 const NY_REPLAYS={2026:``};
 const NY_END=1530, NY_CLIP=330; // minutes until the night is over; seconds of each recording to play
@@ -9825,7 +9836,73 @@ ve|Néstor Zavarce|Cinco Pa’ las Doce|6oRKtaK6pNY
 co|Guillermo Buitrago|Víspera de Año Nuevo|d3ZfwY21suM
 mx|Tony Camargo|El Año Viejo|m-A47WCwtT8
 co|Tony Camargo|El Año Viejo|ahZGYQGbbnU
-cv|Luis Morais|Boas Festas|db5TAtXvUJI`.split('\n').map(l=>l.split('|'));
+cv|Luis Morais|Boas Festas|db5TAtXvUJI
+ke|Them Mushrooms|Jambo Bwana|tHckqYO0Fko
+ke|Sauti Sol|Suzanna|mFBJtuQ1Llc
+eg|Amr Diab|Nour El Ein|KLJA-srM_yM
+eg|Hakim|El Salam Alaikum|V1tKjkujRWk
+ua|Okean Elzy|Обійми (Obiymy)|--Wokwe4-i0
+ua|Go_A|Shum|U7-dxzp6Jvs
+gh|E.T. Mensah|All For You|OVB8isxRngs
+gh|Osibisa|Sunshine Day|pJ3rKjQpIVg
+gl|Nanook|Seqinitta Qinngorpaatit|EWmEkxUpJ8A
+Nashville|Dolly Parton|9 to 5|UbxUSsFXYo4
+Seattle|Macklemore & Ryan Lewis|Can’t Hold Us|VG3JsmOmDqw
+Anchorage|Portugal. The Man|Feel It Still|pBkHHoOIIn8
+pf|Bobby Holcomb|Orio|wWtFNR8euq8
+ws|Jerome Grey|We Are Samoa|3wlYStsQFB0
+as|Jerome Grey|We Are Samoa|3wlYStsQFB0
+pk|Nazia Hassan|Disco Deewane|QljTHgNSmHQ
+uz|Yalla|Учкудук (Uchkuduk)|95yrFTjyjYI
+ge|Nani Bregvadze|Tbiliso|HA0wfQMOC-c
+sg|Kit Chan|Home|X9Ma4L2ghrs
+my|P. Ramlee|Getaran Jiwa|2LkkNwOAuAc
+vn|Phương Vy|Sài Gòn Đẹp Lắm|IwaK5mM3Tls
+pg|George Telek|Talaigu|lra_fw5mYIE
+nc|Gurejele|Wacoco|dSv54--daJM
+mm|Sai Htee Saing|Nurse Ma|K762GLVCJK0
+cv|Cesária Évora|Petit Pays|DeLUGn7qYP8|r
+cv|Tito Paris|Dança Ma Mi Criola|fpWgf3WP_3c|r
+cv|Ferro Gaita|Fundo Baxo|2H1mZ2DlHos|r
+gl|Rasmus Lyberth|Live in Copenhagen|Ga5rmr8JKuA|r
+gl|Sume|Piffiit Nutaat|9SFVntcDv3Q|r
+gl|Nanook|Kisimiinneq|vjXaZyj_zoo|r
+is|Árstíðir|Heyr himna smiður|e4dT8FJ2GE0|r
+is|KALEO|Vor í Vaglaskógi|Da5qQD_RpEQ|r
+is|Sigur Rós|Hoppípolla|JAYb8ZyjzD0|r
+cy|Michalis Violaris|Τα ριάλια (Ta Rialia)|fhgBxpQjoFc|r
+cy|Alkinoos Ioannidis|Ο προσκυνητής (O Proskinitis)|_EfAs3Ch48g|r
+ec|Carlota Jaramillo|Sendas Distintas|-1gLsBoyHio|r
+ec|Hermanos Miño Naranjo|Tú y Yo|MbaHtaiC0HU|r
+ec|Julio Jaramillo|Fatalidad|wptHm5hn-to|r
+pf|Angelo Neuffer|Poti’i no te mau Motu|HT4ONXzbdlU|r
+pf|Gabilou|Hianau|9kvBGEcvcAk|r
+as|The Five Stars|Sosefina|46gkxRCPsG0|r
+as|Punialava’a|Sulu i le Papa Gagala|gC9YTF5Ki48|r
+ws|The Five Stars|Sosefina|46gkxRCPsG0|r
+ws|Punialava’a|Sulu i le Papa Gagala|gC9YTF5Ki48|r
+ca|Stan Rogers|Northwest Passage|a9-ZGfidpow|r
+ca|Gordon Lightfoot|The Wreck of the Edmund Fitzgerald|FuzTkGyxkYI|r
+St. John’s|Figgy Duff|Woman of Labrador|JttU9_kg1ng|r
+za|Ladysmith Black Mambazo|Homeless|gfZxnVQHdgI|r
+za|Hugh Masekela|Grazing in the Grass|b_V3mg_7xlE|r
+New York|Tito Puente|Oye Como Va|BpAXzTpANNw|r
+Chicago|Muddy Waters|Hoochie Coochie Man|sSnxwnPkgas|r
+Nashville|Hank Williams|Hey, Good Lookin’|zbaKVfMIxbk|r
+Nashville|Johnny Cash|I Walk the Line|J-6fW66IUY4|r
+New Orleans|Louis Armstrong|When the Saints Go Marching In|USpYJB6rdRs|r
+New Orleans|Rebirth Brass Band|Do Whatcha Wanna|PsQzRZyWidk|r
+Denver|John Denver|Take Me Home, Country Roads|1vrEljMfXYo|r
+Las Vegas|Frank Sinatra|Luck Be a Lady|MfiKk4wxiVM|r
+Los Angeles|Ritchie Valens|La Bamba|BycLmWI97Nc|r
+Seattle|The Jimi Hendrix Experience|All Along the Watchtower|TLV4_xaYynY|r
+Anchorage|Pamyua|Bubble Gum|nOh1Cqrc37g|r
+Honolulu|Gabby Pahinui|Hiʻilawe|6UFdA20Fv0k|r
+Honolulu|Kealiʻi Reichel|Kawaipunahele|fMRZxa7RI5g|r
+ve|Simón Díaz|Caballo Viejo|4slLpbnoN5A|r
+co|Totó la Momposina|La Candela Viva|j_KTF8QqpIw|r
+cl|Violeta Parra|Gracias a la Vida|3f9A7Kl4vPU|r
+mx|Mariachi Vargas de Tecalitlán|El Son de la Negra|wLg453ds_N8|r` /* r: a traditional one, after the others */.split('\n').map(l=>l.split('|'));
 { // when you get to each place: a while before midnight for the biggest party, a few minutes to enjoy it, then the others whose new year has just begun too, and on to the next countdown
   const S=NY_ROUTE.map(([m,city,country,cc,lat,lon,text])=>({mid:+m.replace('*',''),main:m[0]==='*',city,country,cc,lat:+lat,lon:+lon,text,songs:[['ABBA','Happy New Year','3Uo0JAUWijM']]}));
   const mains=S.filter(s=>s.main); let from=-240;
@@ -9906,14 +9983,26 @@ function nyGo(at){ // be there for this midnight instead
 }
 function nyRejoin(){ nyPick=null; if(liveNow(NY_TOUR)?.go===travelTour?.at&&travelOn){ renderTourNote(); travelStatus(); return; } nyHop(); }
 function nyHop(){ if(travelTrip) travelCancelTrip(); if(!travelOn&&!travelStart()) return; travelStatus(); renderTravel(); }
-function nyParties(s,now){ // the other places that share this midnight and have a livestream: [stop number, city, when]
+function nyParties(s,now){ // the other places that share this midnight, those with a livestream first: [stop number, city, what's on]
   const S=NY_TOUR.stops, out=[], rows=(NY_STREAMS[nyYear(now)]||'').split('\n').map(l=>l.split('|'));
-  S.forEach((x,i)=>{ if(x.mid!==s.mid||x===s) return; const mine=rows.filter(([c,id])=>c===x.city&&!nyDead.has(id)); if(!mine.length) return;
-    const on=nyKnown(now)&&mine.some(([,id])=>nyLive.has(id)), from=Math.min(...mine.map(([,,f])=>f?Date.parse(f+':00Z'):0)); if(nyKnown(now)&&!on&&from<=now&&nyMidnight(i,now)<=now) return; // it never came on, or it's over
-    out.push([i,x.city,on?'live now':from>now?'from '+clock(from):nyKnown(now)?'not on yet':'']); });
-  return out;
+  S.forEach((x,i)=>{ if(x.mid!==s.mid||x===s) return; const mine=rows.filter(([c,id])=>c===x.city&&!nyDead.has(id));
+    const on=nyKnown(now)&&mine.some(([,id])=>nyLive.has(id)), from=Math.min(...mine.map(([,,f])=>f?Date.parse(f+':00Z'):0));
+    if(!mine.length||(nyKnown(now)&&!on&&from<=now&&nyMidnight(i,now)<=now)) return out.push([i,x.city,'songs']); // no livestream, or it never came on, or it's over
+    out.push([i,x.city,on?'live now':from>now?'live from '+clock(from):nyKnown(now)?'not on yet':'livestream']); });
+  return out.sort((a,b)=>(a[2]==='songs')-(b[2]==='songs'));
+}
+// Said plainly when there's little or nothing local to go by at a stop, so party songs from elsewhere fill in
+const NY_NOCHART=['ki','ws','nc','gl','pf','as']; // countries Apple Music has no chart for
+const nyMixed=it=>!!it?.tour&&onNye()&&NY_SONGS.some(x=>!x[0]&&x[3]===it.ytv);
+function nyLocalSay(s){
+  if(!s||chanItems[chanIdx]?.stream) return '';
+  const own=NY_SONGS.some(x=>x[0]===s.city||x[0]===s.cc), chart=!NY_NOCHART.includes(s.cc), roots=!Array.isArray(nyRootsBy[s.cc])||nyRootsBy[s.cc].length>0;
+  if(!own) return 'No local songs'+(chart?'':' or charts')+' are available for '+s.city+', so you’re hearing party songs from around the world.';
+  if(roots||!following()) return '';
+  return 'There’s no Roots list'+(chart?'':' or chart')+' for '+s.city+' yet, so after a few local songs you’ll hear party songs from around the world.';
 }
 function nyStayDraw(now){
+  const localSay=onNye()&&!travelTrip?nyLocalSay(tourStop()):''; document.querySelectorAll('.ny-local').forEach(e=>{ if(e.textContent!==localSay) e.textContent=localSay; e.hidden=!localSay; });
   const on=following()&&onNye(), fly=!!travelTrip, S=NY_TOUR.stops, at=on?(fly?travelTrip.dest?.tourAt??-1:travelTour.at):-1, s=S[at], struck=!!s&&nyMidnight(at,now)<=now, left=s&&!fly&&nyLeaves(now), list=s?nyParties(s,now):[];
   const n=struck?nyNextGroup(at):-1, soon=n<0||nySched(n,now)-SANTA_AIR-now<30000?[]:[[n,S[n].city,nyParties({...S[n]},now).find(x=>x[0]===n)?.[2]||''],...nyParties(S[n],now)]; // the next midnight: its biggest party first, then the others with a livestream
   const key=s?[at,fly,travelOn,!!nyPick,struck,list.join(),soon.join()].join('|'):'';
@@ -9969,13 +10058,31 @@ const following=()=>!!travelTour?.tour.live;
 const liveSongs=()=>onNye()?NY_SONGS:SANTA_SONGS, heardKey=()=>onNye()?'nyHeard':'santaHeard', heardYear=()=>onNye()?nyYear():new Date().getUTCFullYear();
 function santaHeard(){ const h=gs(heardKey(),null); return h&&h.y===heardYear()&&Array.isArray(h.v)?h.v.filter(v=>YT_ID.test(v)).slice(-liveSongs().length):[]; }
 function santaHears(it){ if(!following()||!liveSongs().some(x=>x[3]===it.ytv)) return; ss(heardKey(),{y:heardYear(),v:[...santaHeard().filter(v=>v!==it.ytv),it.ytv]}); }
+// The Roots of where the New Year's trip has landed, to follow its own few songs. Asked for ahead of time, so they're usually here already
+const nyRootsBy={};
+function nyRootsAsk(cc,then){
+  if(!cc||nyRootsBy[cc]) return; nyRootsBy[cc]='asked';
+  getRoots(cc).then(d=>Array.isArray(d?.artists)?d.artists:[],e=>{ if(e.code!=='no_roots') throw e; return []; }).then(a=>{ nyRootsBy[cc]=a; if(a.length) then?.(); }).catch(()=>{ setTimeout(()=>{ delete nyRootsBy[cc]; },60000); });
+}
+function nyRoots(){
+  const T=travelTour, s=tourStop(), m=T.mix; if(!s||m?.at!==T.at) return []; if(m.roots) return m.roots;
+  const list=nyRootsBy[s.cc]; if(!Array.isArray(list)){ nyRootsAsk(s.cc,()=>{ if(onNye()&&following()&&travelTour===T&&T.at===m.at&&tourSongsOn()&&chanItems.length) nyRootsIn(T,m.at); }); return []; }
+  const yt=(chanWantVia||preferredPlatform())==='youtube', down=yt&&Date.now()<ytLookupsDownUntil, ch=a=>/^UC[A-Za-z0-9_-]{22}$/.test(a.youtube||'');
+  const rank=a=>(a.place===s.city?0:2)+(yt&&!ch(a)?1:0); // from this very city first, then those whose own channel needs no lookup
+  return m.roots=shuffledIdx(list.length).map(i=>list[i]).filter(a=>a&&typeof a.name==='string'&&(!down||ch(a))).sort((a,b)=>rank(a)-rank(b)).slice(0,24).map(a=>({kind:'artist',...a,tour:tourKey()}));
+}
+function nyRootsIn(T,at,n=0){ // they came after the first song had started: put them in, and line up what's next again without stopping it
+  if(!n) setChanList(chanItems.filter(x=>!x.tour),chanData,{keep:true},true);
+  if(n<4&&chanIdx>=0&&!chanCarry(chanIdx)) setTimeout(()=>{ if(onNye()&&travelTour===T&&T.at===at) nyRootsIn(T,at,n+1); },2500);
+}
 function santaSongs(keep){ // keep: the same songs again, as the channel's own list has just arrived
   const T=travelTour, s=tourStop(); if(keep&&T.mix?.at===T.at) return T.mix.songs;
   const heard=santaHeard(), from=(x,p=s)=>x[0]===p.city||(p.cc&&x[0]===p.cc), ahead=T.tour.stops.slice(T.at+1);
   const rank=x=>{ const h=heard.indexOf(x[3]), here=from(x); return h<0?here?0:ahead.some(p=>from(x,p))?3:2:here&&h<heard.length-SANTA_STAY?1:4+h; };
-  const all=liveSongs(), songs=shuffledIdx(all.length).map(i=>all[i]).sort((a,b)=>rank(a)-rank(b)).slice(0,SANTA_STAY).map(([,a,t,v])=>[a,t,v]);
+  const all=liveSongs().filter(x=>!onNye()||!x[0]||(from(x)&&rank(x)<2)); // New Year's: songs from there, its Roots (nyRoots), then party songs from nowhere in particular. Never another country's
+  const songs=shuffledIdx(all.length).map(i=>all[i]).sort((a,b)=>(onNye()?(from(b)?1:0)-(from(a)?1:0)||(b[0]===s.city)-(a[0]===s.city)||(a[4]?1:0)-(b[4]?1:0):0)||rank(a)-rank(b)).slice(0,SANTA_STAY).map(([,a,t,v])=>[a,t,v]);
   const live=onNye()?nyStream(s):null; if(live) songs.unshift(['Livestream',live[1],live[0],'','',true]); // the livestream first
-  T.mix={at:T.at,songs,live:live?.[0]}; return songs;
+  T.mix={at:T.at,songs,live:live?.[0]}; if(onNye()) nyRootsAsk(T.tour.stops[T.at+1]?.cc); return songs;
 }
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); // in your own time
 // Where he is: {i: the stop he's at or left last, f: how far on to the next, go: the stop you'd meet him at}. null when he isn't out
@@ -10267,7 +10374,7 @@ function renderTourNote(){
     add('b',t.name); add('small',s?(t.live?'':'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city):t.live?(t===NY_TOUR?'Off to the countdown':'Off to meet Santa'):(back?'Back to '+t.stops[back.at].city:'Off to '+t.stops[0].city),'tour-note-at');
     add('p',s?(t===NY_TOUR?nyStory(travelTour.at):t.live?santaStory(travelTour.at):s.text):t.about);
     if(s?.src){ const a=add('a','Read more on Wikipedia'); a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(s.src.replace(/ /g,'_')); a.target='_blank'; a.rel='noopener noreferrer'; }
-    add('p','','tour-song').hidden=true; if(t===NY_TOUR){ add('div','','ny-clock'); const tz=s&&NY_CLOCKS[s.city]; if(tz) add('div','*Following '+tz,'ny-tz'); add('div','','ny-stay').hidden=true; }
+    add('p','','tour-song').hidden=true; if(t===NY_TOUR){ add('div','','ny-clock'); const tz=s&&NY_CLOCKS[s.city]; if(tz) add('div','*Following '+tz,'ny-tz'); add('div','','ny-stay').hidden=true; add('div','','ny-local').hidden=true; }
   });
   const it=chanItems[chanIdx]; tourSongNote(it&&travelTour&&it.tour===tourKey()&&localChannel!=='radio'?it:null);
 }
@@ -13444,6 +13551,7 @@ function mmLogoArtwork(){
 // local artists (Wikidata) and cached YouTube lookups. Plays on YouTube by default;
 // visitors who connected Spotify also get a Spotify button on each row.
 // ═══════════════════════════════════════════
+let chanLoadVia=null; // the service the latest song was sent to, from the moment it starts loading
 let chanItems=[], chanIdx=-1, chanPlaying=false, chanVia=null, chanGenre=null, chanData=null;
 let ytPlayer=null, ytReadyPromise=null, ytPlayerReady=null, chanProgTimer=null, chanSkips=0;
 let chanPlayToken=0, chanStartedToken=-1, chanYtList=null, chanSpList=null; // the songs handed to each player: {token, at, items:[{idx, …}]}
@@ -13667,6 +13775,7 @@ function setChanList(items, data, opts, keepGenre){
   items=chanItemsWithoutDisliked(items);
   // on a tour, the stop's own songs come first, in the order they were written
   const tour=tourSongsOn()&&!(localChannel==='roots'&&rootsStyle)?chanItemsWithoutDisliked((following()?santaSongs(opts?.keep):tourStop().songs).map(([artist,title,ytv,ytt,note,stream,from])=>({...(stream===true?{stream:true,from:Number(from)||0}:{}),...(title?{kind:'song',artist,title}:{kind:'artist',name:artist}),tour:tourKey(),...(note?{note}:{}),...(ytv?{ytv,ytt}:{})}))):[];
+  if(tour.length&&onNye()&&following()){ const own=new Set(NY_SONGS.filter(x=>x[0]).map(x=>x[3])); let k=tour.findIndex(x=>!x.stream&&!own.has(x.ytv)); if(k<0) k=tour.length; tour.splice(k,0,...chanItemsWithoutDisliked(nyRoots())); }
   if(tour.length){ const has=new Set(tour.map(itemKey)); items=[...tour.map(x=>({...items.find(y=>itemKey(y)===itemKey(x)),...x})),...items.filter(x=>!has.has(itemKey(x)))]; }
   const sc=sceneSong; // a passing plane brought you here: its song first (not on a tour, the radio or your own lists)
   if(sc&&(Date.now()>sc.until||travelTour||!localPoint||dist(sc.lat,sc.lon,localPoint.lat,localPoint.lon)>60000)) sceneSong=null;
@@ -13818,7 +13927,7 @@ async function playChanItem(i,via,opts){
   const token=++chanPlayToken;
   if(!opts?.fallback) travelSongStarted(i);
   spotSong(i);
-  stopRadio(); stopChanPlayback();
+  chanLoadVia=via; stopRadio(); stopChanPlayback();
   chanIdx=i; chanOn=it; renderChanList();
   const at=chanOrder.indexOf(i); if(at>=0) chanOrderPos=at; // keep the shuffle position in step
   setChanNowPlaying(it,null,'Loading…',via); setPlayerBusy(true);
@@ -13940,7 +14049,7 @@ async function ensureYtPlayer(){
   await ytReady();
   if(ytPlayerReady) return ytPlayerReady; // everyone waits for the same player: it can't play anything until it says it's ready
   // on show at its real size from the start: hidden, it was 0 by 0, so YouTube planned for a tiny picture (and started slowly)
-  const box=document.getElementById('ytContainer'); if(appMode==='local') box.classList.add('local-video'); else if(videoVisible) box.style.display='block';
+  const box=document.getElementById('ytContainer'); if(appMode!=='local'){ if(videoVisible) box.style.display='block'; } else if((chanLoadVia||preferredPlatform())==='youtube') box.classList.add('local-video'); // not over Spotify's or Apple Music's songs: it would be an empty box
   return ytPlayerReady=new Promise(resolve=>{
     ytPlayer=new YT.Player('localYtPlayer',{width:'100%',height:'100%',
       host:ytUseSignIn()?'https://www.youtube.com':'https://www.youtube-nocookie.com',
@@ -14113,6 +14222,7 @@ function uploadIsArtistSong(title,artist){
   return true;
 }
 async function chanPlayYouTube(it,token){
+  document.getElementById('ytContainer').classList.add('local-video'); // first: a hidden player never finishes loading
   const p=await ensureYtPlayer();
   if(token!==chanPlayToken) return;
   document.getElementById('ytContainer').classList.add('local-video');
@@ -14300,7 +14410,7 @@ function setChanNowPlaying(it,title,sub,via){
   const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):localChannel==='roots'?'Roots of '+theCountry(pl?.country||'this country'):chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
   const plain=!!it&&onNye()&&following(); // the card above already says where you are
   document.getElementById('npTrack').textContent=title||(it?(it.kind==='song'?it.title:(it._song||it.name)):'');
-  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+(plain?'':' · '+where):(it.genre?it.genre+' · ':'')+where):'');
+  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+(nyMixed(it)?' · Party mix':plain?'':' · '+where):(it.genre?it.genre+' · ':'')+where):'');
   const src=document.getElementById('npSource');
   const s2=it?(via==='spotify'||via==='apple'?via:'youtube'):null;
   src.innerHTML=s2?SOURCE_ICONS[s2]:''; src.title=s2?'Playing from '+SOURCE_LABELS[s2]:'';

@@ -1,6 +1,20 @@
 # MusicMap Changelog
 
-## v1.52.1 — Current
+## v1.52.2 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- New Year's trip: every stop but the first now starts with songs from there, then plays that country's Roots where there's a list. Songs from other countries no longer fill in.
+- "Pick a party" lists every city that shares the midnight, and says which have a livestream and which play songs.
+- A note on the tour card when a stop has no local songs, chart or Roots list to go by, and "Party mix" in the player on songs that aren't from there.
+- Livestreams for 11 more cities, including Rome, Rio de Janeiro, Mexico City, Las Vegas and New Orleans.
+
+### Fixed
+- No more empty video box while Spotify or Apple Music plays.
+- On a phone held sideways, the place's card fills its column again instead of squeezing its buttons.
+
+## v1.52.1
 
 **Release date:** 2026-12-31
 
