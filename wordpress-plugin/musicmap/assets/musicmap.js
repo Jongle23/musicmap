@@ -1662,7 +1662,7 @@ const GUIDES=[
   {title:'Or let AI draft it', target:'#heroToursBtn', text:'Build one with AI writes a prompt from your instructions and links. Paste it into any AI, paste the answer back, and check it before you save.'},
   {title:'Share it', target:'#heroToursBtn', text:'Tours are private until you share them. A private link goes only to the people you send it to. Make it public and anyone can find it in Public Tours and rate it. You can update it or take it down later.'}]},
  {id:'passport',icon:'🛂',name:'Passport',what:'Stamps, levels and tickets',steps:[
-  {title:'Your passport', target:'#heroPassportBtn', text:'Every city you pick or travel to in Local Listening gets a stamp in its flag’s colors, marked with the emoji and letters of the tour that took you there.',enter:gLocal},
+  {title:'Your passport', target:'#heroPassportBtn', text:'Every city you pick or travel to in Local Listening gets a stamp in its flag’s colors, marked with the emoji and letters of the tour that took you there. A red number on the button counts what’s new inside.',enter:gLocal},
   {title:'Stamps grow', target:'#heroPassportBtn', text:'Keep listening in a city and its stamp turns bronze after 15 minutes, then silver, gold, platinum and diamond. After that it earns a star for every 8 hours more.'},
   {title:'Limited stamps', target:'#heroPassportBtn', text:'Join the New Year’s trip or follow Santa, at any point, and you get that year’s stamp, made from that year’s decorations. They aren’t given out again.'},
   {title:'Go back', target:'#mapSection', text:'Stamps also land on the map as you go. Tap one to return to that city.'},
@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.0';
+const MM_VERSION = '1.49.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -10122,6 +10122,7 @@ function finishTour(){
   if(document.getElementById('localAlertTitle').textContent==='End your tour?') closeLocalAlert(); // no longer a question
   const all={...gs('tourDone',{})}; const tag=tourTag(t); all[t.id]={name:t.name,i:tag.i,t:tag.t,stops:t.stops.length,last:Date.now(),n:(Number.isInteger(all[t.id]?.n)&&all[t.id].n>0?all[t.id].n:0)+1}; ss('tourDone',all);
   travelStatus(); renderTravel(); renderTourNote(); if(passportShown()) renderPassport();
+  passportEarned(null); // its ticket
   sfx('tour',1); const said='You followed “'+t.name+'” to the end. Its ticket is in your passport, and the music carries on.';
   const rate=tourRateCode(t)&&!myRating(tourRateCode(t))?[{label:'Rate this tour',fn:()=>openRateTour(t)}]:[];
   const passport={label:'See my passport',fn:()=>{ if(!passportShown()) openPassport(); }}, heard=(log||[]).length||t.by;
@@ -10551,7 +10552,7 @@ function passportAdd(dest){
   const tour=travelTour&&dest.tourAt!==undefined?tourTag(travelTour.tour):null, tours=[tour,...(Array.isArray(was?.tours)?was.tours.slice(0,3).map(savedTag):[])].filter(Boolean).filter((x,i,l)=>l.findIndex(y=>y.n===x.n)===i).slice(0,3);
   all[k]={city:dest.city, country:dest.label.split(', ').pop(), last:Date.now(), n:(Number.isInteger(was?.n)&&was.n>0?was.n:0)+1, ...(Number.isFinite(was?.m)?{m:was.m}:{}), ...(tours.length?{tours}:{})};
   ss('passport',all); passportCount();
-  if(!was) sfx('stamp',.6); // after the sound of arriving
+  if(!was){ sfx('stamp',.6); passportCityEarned(dest); } // after the sound of arriving
 }
 // Limited stamps: join the New Year's trip or follow Santa, at any point, and that year's stamp is yours. They're never given out again.
 // {"newyear-2027":when} (linked devices share this too, so check it)
@@ -10569,15 +10570,16 @@ function eventArt(x,date){
   const burst=(X,Y,R,c,n=14)=>'<g stroke="'+c+'" stroke-width="2" stroke-linecap="round">'+Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2, p=q=>(X+Math.cos(a)*R*q).toFixed(1)+' '+(Y+Math.sin(a)*R*q).toFixed(1); return '<path d="M'+p(.45)+'L'+p(1)+'"/>'; }).join('')+'</g><circle cx="'+X+'" cy="'+Y+'" r="'+R*.14+'" fill="#fff6c2"/>';
   const frame='<defs><mask id="'+id+'m"><rect width="320" height="206" fill="#fff"/><rect width="320" height="206" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 14.600"/></mask><linearGradient id="'+id+'g" x2="0" y2="1"><stop stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd96b"/><stop offset=".52" stop-color="#eda023"/><stop offset="1" stop-color="#ffeeb0"/></linearGradient>', gold='url(#'+id+'g)';
   const edge='<rect x="11" y="11" width="298" height="184" rx="5" fill="none" stroke="'+gold+'" stroke-width="2.500"/><rect x="15.500" y="15.500" width="289" height="175" rx="3" fill="none" stroke="#f5e9bd" stroke-opacity=".5"/>';
+  const tag=(X,Y,tilt)=>{ const t=tagText(tourTag(x.kind==='newyear'?NY_TOUR:SANTA_TOUR)), w=18+[...t].length*7; return '<g transform="translate('+X+' '+Y+') rotate('+tilt+')"><rect x="'+-w/2+'" y="-10" width="'+w+'" height="20" rx="4" fill="#14231f" stroke="#f5e9bd" stroke-width="1.300"/>'+T(esc(t),0,4.500,13,'#fff6dc','font-weight="800" letter-spacing=".8"')+'</g>'; }; // the same as on the trip's city stamps
   let art='';
   if(x.kind==='newyear'){ // its flag-hung dial, the midnight line, fireworks and the plane
     const flags=Array.from({length:14},(_,i)=>{ const X=21+i*20, dip=Y=>18+7*Math.sin((Y-20)/280*Math.PI); return '<path d="M'+X+' '+dip(X).toFixed(1)+'h17l-8.500 14z" fill="'+['#e8442c','#f2b705','#fff6dc','#2f8f86'][i%4]+'"/>'; }).join('');
     const ticks=Array.from({length:41},(_,i)=>'<path d="M'+(32+i*6.400)+' 147v'+(i%5?-5:-10)+'"/>').join('');
     art='<linearGradient id="'+id+'s" x2="0" y2="1"><stop stop-color="#0b1330"/><stop offset="1" stop-color="#24356e"/></linearGradient></defs><g mask="url(#'+id+'m)"><rect width="320" height="206" fill="#fff6dc"/><rect x="8" y="8" width="304" height="190" fill="url(#'+id+'s)"/>'
-      +burst(58,74,25,'#ff8a6b')+burst(262,68,29,'#ffd166',18)+burst(226,103,13,'#7fe0d4',10)+burst(100,54,12,'#ff9ad5',10)+[[40,116,.5],[290,112,.6],[128,46,.45],[203,48,.55],[84,96,.4]].map(([X,Y,s])=>star(X,Y,s,'#fff6c2')).join('')+flags
+      +burst(58,74,25,'#ff8a6b')+burst(262,68,29,'#ffd166',18)+burst(226,103,13,'#7fe0d4',10)+burst(100,54,12,'#ff9ad5',10)+[[40,116,.5],[36,108,.45],[128,46,.45],[203,48,.55],[84,96,.4]].map(([X,Y,s])=>star(X,Y,s,'#fff6c2')).join('')+flags
       +'<g stroke="#ff1f1f"><path d="M160 41V152" stroke-width="16" opacity=".18"/><path d="M160 41V152" stroke-width="8" opacity=".35"/><path d="M160 41V152" stroke-width="3"/></g>'
       +'<g stroke="#f5e9bd" stroke-width="1.300">'+ticks+'</g>'+T(String(x.year),160,130,86,gold,big+' stroke="#5a2408" stroke-width="7" letter-spacing="-1"')
-      +'<g transform="translate(232 112) rotate(62) scale(.8)">'+PLANE_ART.replaceAll('class="mm-prop"','')+'</g>'
+      +'<g transform="translate(232 112) rotate(62) scale(.8)">'+PLANE_ART.replaceAll('class="mm-prop"','')+'</g>'+tag(274,121,-5)
       +T('NEW YEAR’S EVE',160,168,19,'#fff6dc','font-weight="800" letter-spacing="2.500"')+T('AROUND THE WORLD · '+date,160,184,11,'#ffd98a','font-weight="700" letter-spacing="1"');
   }else{ // his sleigh across the moon, the North Pole and a string of lights
     const lights=Array.from({length:16},(_,i)=>{ const X=22+i*18.400, Y=19+6*Math.sin(i/15*Math.PI*3)**2; return '<circle cx="'+X.toFixed(1)+'" cy="'+(Y+6).toFixed(1)+'" r="7" fill="'+['#ff5a4a','#ffd166','#5fe08a','#6db8ff'][i%4]+'" opacity=".28"/><circle cx="'+X.toFixed(1)+'" cy="'+(Y+6).toFixed(1)+'" r="3.400" fill="'+['#ff5a4a','#ffd166','#5fe08a','#6db8ff'][i%4]+'"/>'; }).join('');
@@ -10588,7 +10590,7 @@ function eventArt(x,date){
       +'<g transform="translate(236 79) rotate(72) scale(1.350) translate(-24 -22)">'+santaParts('plane','#c8381c')[1]+'</g>'
       +'<path d="M8 150q60-26 128-8t176-6v62H8z" fill="#dbe7fb"/><path d="M8 160q84-16 160-4t144-5v47H8z" fill="#fff"/>'+pine(50,150,.9)+pine(74,154,.6)+pine(286,150,.8)
       +POLE_TOY.replace('width="80" height="110"','x="12" y="68" width="62" height="85"').replaceAll('mmPoleStripe',id+'p')+'<g fill="#fff">'+snow+'</g><g>'+lights+'</g>'
-      +T(String(x.year),128,122,70,'#fff',big+' stroke="#b3261e" stroke-width="8"')
+      +T(String(x.year),128,122,70,'#fff',big+' stroke="#b3261e" stroke-width="8"')+tag(128,52,-3)
       +T('FOLLOWED SANTA LIVE',160,171,18,'#b3261e','font-weight="800" letter-spacing="1.500"')+T('CHRISTMAS EVE · '+date,160,185,11,'#1f6f4a','font-weight="700" letter-spacing="1"');
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 206" width="320" height="206" font-family="\'Sofia Sans Extra Condensed\',\'Arial Narrow\',sans-serif" aria-hidden="true">'+frame+art+edge+'</g></svg>';
@@ -10596,6 +10598,37 @@ function eventArt(x,date){
 const eventName=x=>x.kind==='newyear'?'New Year’s Eve '+x.year:'Followed Santa '+x.year;
 const eventDay=x=>new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 function eventEl(x){ const el=mk('div','pp-event'); el.innerHTML=eventArt(x,eventDay(x)); el.setAttribute('role','img'); el.setAttribute('aria-label','Limited stamp: '+eventName(x)+', '+eventDay(x)); el.title='Limited stamp: '+eventName(x); return el; }
+// Something new in your passport: it flies to the passport button, which rings and wears a red count until you open it
+const passportNew=()=>{ const n=gs('passportNew',0); return Number.isInteger(n)&&n>0?Math.min(n,999):0; };
+function passportBubble(){
+  const n=passportNew(); document.querySelectorAll('.pp-new').forEach(e=>{ e.hidden=!n; e.textContent=n>99?'99+':n||''; });
+  document.getElementById('passportBtn')?.setAttribute('aria-label','Passport: your stamps'+(n?', '+n+' new':''));
+  const h=document.getElementById('heroPassportBtn'); if(h){ if(n) h.setAttribute('aria-label','Passport, '+n+' new'); else h.removeAttribute('aria-label'); }
+}
+let earnedOff=0;
+function passportEarned(el){ // el: the stamp on the screen, if there is one
+  if(passportShown()) return; // it's open: you can see it land
+  ss('passportNew',passportNew()+1);
+  const app=document.getElementById('geovibes-app'), from=el?.getBoundingClientRect();
+  app.classList.add('mm-earned'); clearTimeout(earnedOff); earnedOff=setTimeout(()=>app.classList.remove('mm-earned'),6500); // the idle view hides its buttons: show this one for a moment
+  const btn=[document.getElementById('passportBtn'),document.getElementById('heroPassportBtn')].find(b=>{ const q=b?.getBoundingClientRect(); return q?.width>0&&q.bottom>0&&q.top<innerHeight; });
+  const land=()=>{ passportBubble(); if(!btn) return; btn.classList.remove('pp-ping'); void btn.offsetWidth; btn.classList.add('pp-ping'); setTimeout(()=>btn.classList.remove('pp-ping'),950); };
+  if(!btn||!from?.width||from.right<0||from.bottom<0||from.left>innerWidth||from.top>innerHeight||calm()||document.hidden||document.querySelector('#geovibes-app [id$="Overlay"].open')) return land(); // (not over a dialog)
+  const big=el.classList.contains('pp-event'), fly=mk('div','pp-earned'+(big?'':' mm-fx')), copy=el.cloneNode(true); copy.removeAttribute('tabindex'); copy.setAttribute('aria-hidden','true'); fly.append(copy); app.append(fly);
+  if(big) copy.style.width=el.offsetWidth+'px';
+  copy.style.animation='none'; const c=copy.getBoundingClientRect(), to=btn.getBoundingClientRect(), k=from.width/(c.width||from.width);
+  const mid=[c.left+c.width/2,c.top+c.height/2], A=[from.left+from.width/2,from.top+from.height/2], B=[to.left+to.width/2,to.top+to.height/2], end=Math.min(.5,24/c.width);
+  fly.style.transformOrigin=mid[0]+'px '+mid[1]+'px'; // it turns and shrinks around its own middle
+  const at=(p,s,t)=>'translate('+(p[0]-mid[0]).toFixed(1)+'px,'+(p[1]-mid[1]).toFixed(1)+'px) scale('+s.toFixed(3)+') rotate('+t+'deg)', lift=Math.min(90,Math.hypot(B[0]-A[0],B[1]-A[1])*.25);
+  const done=()=>{ fly.remove(); land(); };
+  fly.animate([{transform:at(A,k,0),easing:'ease-out'},{transform:at([A[0],A[1]-14],k*1.180,-6),offset:.22,easing:'ease-in-out'},{transform:at([(A[0]+B[0])/2,(A[1]+B[1])/2-lift],k*.75,10),offset:.62,easing:'ease-in'},{transform:at(B,end,-8)}],{duration:1300,fill:'forwards'}).finished.then(done,done);
+}
+function passportCityEarned(dest,tries=60){ // the stamp goes down on the map once its ride gets there
+  const m=!rideHop&&!mapZooming&&travelStamps.find(x=>x.label===dest.label)?.m.getElement()?.querySelector('.mm-stamp');
+  if(!m&&tries) return setTimeout(()=>passportCityEarned(dest,tries-1),400);
+  setTimeout(()=>passportEarned(m&&m.isConnected?m:null),m?1100:0);
+}
+setTimeout(passportBubble,0);
 let eventSince=0;
 function eventTick(){ // on the trip a few seconds, at any stop: the stamp is yours
   const t=travelTour?.tour, k=t===NY_TOUR&&nyOn()?'newyear-'+(nyYear()+1):t===SANTA_TOUR&&following()?'santa-'+new Date().getUTCFullYear():'';
@@ -10604,7 +10637,7 @@ function eventTick(){ // on the trip a few seconds, at any stop: the stamp is yo
   const at=Date.now(); ss('eventStamps',{...own,[k]:at}); if(passportShown()) renderPassport();
   const x={k,kind:k.split('-')[0],year:+k.split('-')[1],at}, gap=mapViewGaps(), size=leafletMap.getSize(), el=mk('div','event-pop'); sfx('stamp');
   el.style.left=(size.x+gap.left-gap.right)/2+'px'; el.style.top=(size.y+gap.top-gap.bottom)/2+'px'; el.append(eventEl(x),mk('b','','Limited stamp earned')); leafletMap.getContainer().append(el);
-  spotifyShowSnack(eventName(x)+': this limited stamp is in your passport.'); setTimeout(()=>el.classList.add('bye'),5200); setTimeout(()=>el.remove(),5900);
+  spotifyShowSnack(eventName(x)+': this limited stamp is in your passport.'); setTimeout(()=>{ passportEarned(el.querySelector('.pp-event')); el.remove(); },4600);
 }
 setInterval(eventTick,1000);
 function passportCount(){ const n=passportStamps().length; document.getElementById('heroPassportSub').textContent=n?n+(n===1?' CITY':' CITIES'):'YOUR STAMPS'; }
@@ -10679,12 +10712,12 @@ const passportSide=()=>fullKind==='map'&&innerWidth>1000&&innerHeight>500;
 function openPassport(){
   const box=document.getElementById('passportOverlay'), side=passportSide();
   if(box.classList.contains('docked')){ closePassport(); return; } // the button opens and closes it there
-  renderPassport(); delete box.dataset.side; box.classList.add(side?'docked':'open'); document.getElementById('passportPage').scrollTop=0; if(side){ passportPlace(); mapMakeRoom(); } box.firstElementChild.setAttribute('aria-modal',side?'false':'true');
+  ss('passportNew',0); passportBubble(); renderPassport(); delete box.dataset.side; box.classList.add(side?'docked':'open'); document.getElementById('passportPage').scrollTop=0; if(side){ passportPlace(); mapMakeRoom(); } box.firstElementChild.setAttribute('aria-modal',side?'false':'true');
   document.getElementById('passportClose').focus({preventScroll:true});
 }
 function closePassport(){ document.getElementById('passportOverlay').classList.remove('open','docked'); if(fullKind==='map') mapMakeRoom(); document.getElementById(fullKind==='map'?'passportBtn':'heroPassportBtn')?.focus({preventScroll:true}); }
 window.addEventListener('resize',()=>{ if(!passportSide()) document.getElementById('passportOverlay')?.classList.remove('docked'); else passportPlace(); });
-function clearPassport(){ if(!confirm('Clear every stamp and tour ticket in your passport?')) return; ss('passport',{}); ss('listenMins',{}); ss('tourDone',{}); ss('eventStamps',{}); if(gs('santaHeard',null)) ss('santaHeard',null); passportCount(); renderPassport(); }
+function clearPassport(){ if(!confirm('Clear every stamp and tour ticket in your passport?')) return; ss('passport',{}); ss('listenMins',{}); ss('tourDone',{}); ss('eventStamps',{}); ss('passportNew',0); passportBubble(); if(gs('santaHeard',null)) ss('santaHeard',null); passportCount(); renderPassport(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('passportOverlay')?.classList.contains('open')) closePassport(); });
 // ── The passport as a picture ── drawn here in the browser; nothing is uploaded
 async function savePassportPicture(){
@@ -12031,8 +12064,8 @@ function nyTabs(on){ // the two mode tabs dress up too, each in its own style (a
 }
 // How far apart the fireworks are, on average: thick and fast for the first few minutes of a place's new year, easing off after
 function nyPace(now){
-  const quiet=NY_TOUR.live?4200:12000, since=nySince(now);
-  return since<0?quiet:since<18e4?380:since<48e4?750:following()?1300:4200;
+  const since=nySince(now); // before midnight just one now and then, so midnight is the show
+  return since<0?18000:since<18e4?380:since<48e4?750:following()?1300:4200;
 }
 function nySince(now){ // how long ago the new year began where the tour is, or -1
   if(!onNye()||travelTrip||!tourStop()) return -1;

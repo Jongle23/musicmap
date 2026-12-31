@@ -1,6 +1,17 @@
 # MusicMap Changelog
 
-## v1.49.0 — Current
+## v1.49.1 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- When you earn a stamp, it flies to the Passport button. The button rings and shows how many new things are inside, until you open it. Tour tickets count too.
+- Limited passport stamps carry their trip's tag, like 🎆 NYE, the same as the city stamps.
+
+### Changed
+- Fewer fireworks before midnight, so midnight itself is the show.
+
+## v1.49.0
 **Release date:** 2026-12-31
 
 ### Added
