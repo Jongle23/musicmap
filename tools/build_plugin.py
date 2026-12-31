@@ -141,6 +141,8 @@ def build():
         f'<!-- {BANNER} -->\n<div class="musicmap-root">\n{markup}\n</div>\n', encoding='utf-8', newline='\n')
 
     version = re.search(r"const MM_VERSION = '([^']+)'", html).group(1)
+    # open pages ask for this file to find out there's a new version
+    (ASSETS.parent / 'data' / 'version.json').write_text(json.dumps({'v': version}) + '\n', encoding='utf-8', newline='\n')
     print(f'Built MusicMap {version} assets: css {len(css):,} B, js {len(js):,} B, markup {len(markup):,} B')
     return version
 

@@ -1,6 +1,16 @@
 # MusicMap Changelog
 
-## v1.49.7 — Current
+## v1.49.8 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- Open pages refresh themselves when the site gets a new version, even on a live tour, and put you back where you were. They wait for the end of a song, flight or countdown first.
+
+### Fixed
+- The midnight line never moves backward on the live New Year's trip. When the next city's midnight line is farther east, it fades out as you leave and is there as you arrive.
+
+## v1.49.7
 
 **Release date:** 2026-12-31
 

@@ -2729,6 +2729,7 @@ async function init(){
   // Live location starts only from a tap on Listen to World (never by itself when the page opens)
   if(!gs('tourSeen',false)){ if(fromShare) welcomeWaiting=true; else setTimeout(welcome,900); } // (a link shows what it was for first)
   if(packLinkCode) setTimeout(()=>openPackLink(packLinkCode),300);
+  if(!fromShare) setTimeout(updBack,300);
   startSync();
 }
 
@@ -3443,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.7';
+const MM_VERSION = '1.49.8';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -11873,11 +11874,12 @@ const nyGap=mean=>Math.random()<.3?90+Math.random()*Math.min(500,mean*.5):mean*M
 const NY_LINE=(()=>{ let last=null; return NY_TOUR.stops.filter(s=>s.main&&!['Suva','Brisbane','Nuuk','Taiohae'].includes(s.city)).map(s=>{ let lon=s.lon; while(last!==null&&lon>last) lon-=360; last=lon; return [s.mid,lon]; }); })();
 // On the live trip it goes by the place you're in: east of it before its midnight, right on it as the clock strikes, then away to the
 // west at the sun's pace, a quarter of a degree a minute. Flying on, it eases over to the next place's.
+// It never goes backward: when the next place's line is farther east, this one fades out, and that one is there as you come in.
 const nyLineBy=(s,m)=>s.lon+(s.mid-m)/4;
 function nyLineLon(now){
   if(onNye()&&following()&&tourStop()){
     const m=(now-liveStart(NY_TOUR,now))/60000, a=nyLineBy(tourStop(),m), t=travelTrip, to=t?.state==='moving'?NY_TOUR.stops[t.dest?.tourAt]:null; if(!to) return a;
-    let b=nyLineBy(to,m); b+=360*Math.round((a-b)/360); return a+(b-a)*Math.max(0,Math.min(1,rideFrac(t)));
+    let b=nyLineBy(to,m); b+=360*Math.round((a-b)/360); const f=Math.max(0,Math.min(1,rideFrac(t))); return b>a+.1?f<.75?null:b:a+(b-a)*f;
   }
   const m=(now-liveStart(NY_TOUR,now))/60000, A=NY_LINE, end=A[A.length-1]; if(m<-600||m>end[0]) return null;
   if(m<0) return A[0][1]-m/4; // on its way to the first: a quarter of a degree a minute, like the sun
@@ -12154,6 +12156,55 @@ function nyTick(){
   if(s&&chanPlaying&&localChannel===NY_TOUR.ch&&travelTour.mix?.at===travelTour.at){ const st=nyStream(s,now), live=st?.[0]; if(live&&live!==travelTour.mix.live&&!(chanItems[chanIdx]?.ytv===live)){ setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); if(nyKnown(now)) spotifyShowSnack('The livestream from '+st[1]+' is on now.'); renderTourNote(); } }
 }
 setInterval(nyTick,250); setTimeout(nyTick,0);
+// ── A NEW VERSION ── every open page asks the site which version it has (one tiny file), and when that changes it reloads itself and
+// puts you back where you were, even on a live tour. It only waits for a good moment: not over a countdown or in the middle of a song,
+// a flight or something you're writing, and not with the screen off, where the music couldn't start again.
+const UPD_URL=typeof MM_CONFIG.versionUrl==='string'&&/^https?:\/\//.test(MM_CONFIG.versionUrl)?MM_CONFIG.versionUrl:'';
+const updGet=k=>{ try{ const x=JSON.parse(sessionStorage.getItem(k)||'null'); return plainObj(x)?x:null; }catch(e){ return null; } };
+const updTour=id=>[...TOURS,...myTours()].find(t=>t.id===id);
+const updSong=()=>appMode==='local'?'l'+chanPlayToken:'p'+currentPacksTrackKey();
+let updWant='', updFrom=0, updOn='', updAsk=null;
+async function updCheck(){
+  if(!UPD_URL||updWant||document.hidden) return;
+  let v=''; try{ const a=await fetch(UPD_URL+'?t='+Math.floor(Date.now()/3e4),{cache:'no-store',credentials:'omit'}); v=a.ok?(await a.json())?.v:''; }catch(e){ return; }
+  if(typeof v!=='string'||!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v)||v===MM_VERSION||updWant) return;
+  const past=updGet('mm_upd'), n=past?.v===v?Number(past.n)||0:0; if(n&&(n>=3||Date.now()-(Number(past.at)||0)<n*120000)) return; // the page itself may be a stored copy: never reload round and round
+  updWant=v; updFrom=Date.now()+4000+Math.random()*16000; updOn=updSong(); // (not everybody in the same second)
+}
+function updReady(now){
+  const age=now-updFrom; if(age<0||document.hidden||pocketOn||tourDraft) return false;
+  if(travelTour&&!updTour(travelTour.tour.id)) return false; // a borrowed tour we couldn't find again: once it's over
+  const f=document.activeElement; if(age<600000&&f?.matches?.('input,textarea')&&f.value) return false;
+  if(age<120000&&document.querySelector('#geovibes-app .modal-overlay.open')) return false;
+  if(age<300000&&travelTrip) return false;
+  if(onNye()&&following()&&!travelTrip&&tourStop()){ const left=nyMidnight(travelTour.at,now)-now; if(left<60000&&left>-75000) return false; }
+  const song=appMode==='local'?chanPlaying&&localChannel!=='radio'&&!chanItems[chanIdx]?.stream:isPlaying;
+  return !(song&&age<300000&&updSong()===updOn);
+}
+function updGo(){
+  const past=updGet('mm_upd'), now=Date.now();
+  try{
+    sessionStorage.setItem('mm_upd',JSON.stringify({v:updWant,n:past?.v===updWant?(Number(past.n)||0)+1:1,at:now}));
+    sessionStorage.setItem('mm_back',JSON.stringify({at:now,full:fullKind,fs:!!document.fullscreenElement,tour:travelTour?.tour.id||'',play:!!(appMode==='local'?chanPlaying||localPlaying:isPlaying)}));
+  }catch(e){ return; } // nowhere to remember it: they get it next time they open the page
+  if(travelTour) saveSpot(); location.reload();
+}
+function updBack(){ // the page has just reloaded itself: back to where you were
+  const b=updGet('mm_back'); try{ sessionStorage.removeItem('mm_back'); }catch(e){} if(!b||!(Date.now()-b.at<120000)) return;
+  nyAsked=true; const t=typeof b.tour==='string'&&b.tour?updTour(b.tour):null;
+  if(t) startTour(t,t.live?undefined:tourSpot(t)?'on':'new'); else if(b.full==='map'||b.full==='app') setFull(b.full);
+  if(updGet('mm_upd')?.v===MM_VERSION) spotifyShowSnack('MusicMap just updated to version '+MM_VERSION+'.');
+  if(!b.play) return;
+  const ask=updAsk=()=>showLocalAlert('MusicMap just updated',(t?'You’re back on your tour. ':'')+'Your browser needs a tap to start the music again.',[{label:'Keep listening',primary:true,fn:()=>{ updAsk=null; togglePlay(); if(b.fs&&fullKind&&!document.fullscreenElement) document.getElementById('geovibes-app')?.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{}); }},{label:'Not now',fn:()=>{ updAsk=null; }}]);
+  if(!t) return void setTimeout(ask,1200);
+  let n=0, stuck=0; const id=setInterval(()=>{ // on a tour the music starts by itself, if the browser lets it
+    if(++n>120||chanStartedToken===chanPlayToken&&chanPlayToken){ updAsk=null; return clearInterval(id); }
+    stuck=chanIdx>=0&&!travelTrip&&!document.hidden?stuck+1:0;
+    if(document.getElementById('npGame').textContent==='Tap play to start'||stuck>14){ clearInterval(id); ask(); }
+  },1000);
+}
+if(UPD_URL){ setInterval(updCheck,45000); setInterval(()=>{ if(updWant&&updReady(Date.now())) updGo(); },1000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updCheck(); }); }
+
 // The mode tabs show each mode's own vehicles: the pixel car and jet, the tin plane and boat
 function modeRides(){
   document.getElementById('geovibes-app')?.classList.toggle('mm-xmas',xmas());
@@ -13785,6 +13836,7 @@ function watchYtStart(stillWaiting){
         +(other||' Or connect Spotify in Settings to play from there.');
       if(!ytUseSignIn()) actions=[{label:'YouTube settings',fn:go('ytSignInToggle')},...actions];
     }
+    if(updAsk) return void updAsk(); // the page just refreshed itself: it only needs a tap
     showLocalAlert('YouTube isn’t starting', msg+' Otherwise, try again in a little while.', actions);
   },10000);
 }

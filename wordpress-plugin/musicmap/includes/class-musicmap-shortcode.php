@@ -83,6 +83,7 @@ class MusicMap_Shortcode {
 			// (add_query_arg() would drop the "=" for an empty value)
 			'shareApi'    => esc_url_raw( home_url( '/' ) ) . ( false === strpos( home_url( '/' ), '?' ) ? '?' : '&' ) . 'mm_action=',
 			'restBase'    => esc_url_raw( rest_url( 'musicmap/v1/' ) ),
+			'versionUrl'  => MUSICMAP_URL . 'data/version.json', // open pages look here for a new version, and reload themselves
 			'publicPacks' => (bool) MusicMap_Settings::get( 'public_packs' ),
 			'logoUrl'     => MUSICMAP_URL . 'assets/musicmap-logo-512.png', // header uses the 192px copy; lock screens the 512px one
 		);
