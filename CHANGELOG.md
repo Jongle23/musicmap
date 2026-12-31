@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.49.5 — Current
+## v1.49.6 — Current
+
+**Release date:** 2026-12-31
+
+### Fixed
+- The 2026 | 2027 sign on the midnight line no longer hides behind the cards over the map: it slides down the line to the first open spot.
+
+## v1.49.5
 
 **Release date:** 2026-12-31
 

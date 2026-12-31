@@ -659,7 +659,7 @@
 .musicmap-root:not(#mm-scope) .ny-line>.ny-core{position:absolute;top:0;bottom:0;left:-2px;width:4px;background:#ff1a1a}
 .musicmap-root:not(#mm-scope) .ny-line>.ny-glow{position:absolute;top:0;bottom:0;left:-18px;width:36px;background:linear-gradient(90deg,rgba(255,31,31,0),rgba(255,31,31,.16) 22%,rgba(255,31,31,.42) 36%,rgba(255,31,31,.75) 46%,rgba(255,31,31,.75) 54%,rgba(255,31,31,.42) 64%,rgba(255,31,31,.16) 78%,rgba(255,31,31,0))}
 .musicmap-root:not(#mm-scope) .ny-line{pointer-events:none;font:800 24px/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.musicmap-root:not(#mm-scope) .ny-tag{position:absolute;top:13%;left:0;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;width:max-content;border:4px solid #ff1a1a;border-radius:10px;background:linear-gradient(#ff1a1a,#ff1a1a) 50% 0/4px 100% no-repeat,#14231f}
+.musicmap-root:not(#mm-scope) .ny-tag{position:absolute;top:13%;transition:top .45s ease;left:0;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;width:max-content;border:4px solid #ff1a1a;border-radius:10px;background:linear-gradient(#ff1a1a,#ff1a1a) 50% 0/4px 100% no-repeat,#14231f}
 .musicmap-root:not(#mm-scope) .ny-tag::before{content:'';position:absolute;inset:-4px;border-radius:10px;box-shadow:0 0 8px 3px rgba(255,31,31,.75),0 0 22px 9px rgba(255,31,31,.4);animation:nyGlow 2s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .ny-tag :is(b,i){position:relative;padding:6px 13px 4px;text-align:center;font-style:normal;font-weight:800;color:#fff6dc}
 .musicmap-root:not(#mm-scope) .ny-tag .new{color:#ffd166}

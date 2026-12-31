@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.5';
+const MM_VERSION = '1.49.6';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -11892,6 +11892,13 @@ function nyLinePut(){
   const far=Math.abs(x+off.x-size.x/2)>size.x/2+260; nyLine.style.visibility=far?'hidden':''; if(far) return;
   nyLine.style.height=size.y+'px'; nyLine.style.transform='translate3d('+x+'px,'+-off.y+'px,0)';
 }
+// Its 2026 | 2027 sign keeps clear of the cards over the map: down the line to the first open spot
+function nyTagClear(){
+  const box=leafletMap.getContainer().getBoundingClientRect(), tag=nyLine?.lastElementChild, k=box.height/(leafletMap.getSize().y||1), t=tag?.getBoundingClientRect(); if(!t?.width||!k) return;
+  const cards=[...document.querySelectorAll('#geovibes-app :is(.hero-player,.hero-biome-row,.local-row,.map-search,.mapview-bar,#mapBrand,#passportOverlay.docked)')].filter(e=>{ const c=getComputedStyle(e); return c.visibility!=='hidden'&&+c.opacity>.05; }).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.left<t.right+8&&q.right>t.left-8&&q.bottom>box.top&&q.top<box.bottom);
+  const first=box.top+box.height*.13; let y=first; for(let n=0;n<8;n++){ const hit=cards.find(q=>q.top<y+t.height+10&&q.bottom>y-10); if(!hit) break; y=hit.bottom+12; }
+  const top=y===first||y+t.height>box.top+box.height*.8?'':Math.round((y-box.top)/k)+'px'; if(tag.style.top!==top) tag.style.top=top;
+}
 function nyLineDraw(now,on){
   const lon=on?nyLineLon(now):null, map=leafletMap;
   if(lon===null||!map){ const old=nyLine; nyLine=null; if(old){ old.classList.remove('on'); setTimeout(()=>old.remove(),900); } return; }
@@ -11901,6 +11908,7 @@ function nyLineDraw(now,on){
   nyLineAt=lon; nyLinePut();
   const started=now>=liveStart(NY_TOUR,now), y=nyYear(now), [was,is]=nyLine.lastElementChild.children, a=started?'◂ '+y:'◂ '+(y+1), b=started?String(y+1):'in '+nySay(liveStart(NY_TOUR,now)-now);
   was.classList.toggle('new',!started); is.classList.toggle('new',started); if(was.textContent!==a) was.textContent=a; if(is.textContent!==b) is.textContent=b;
+  nyTagClear();
 }
 // Where you are, midnight is an hour away, then half an hour, ten minutes, five, two, one: a silver banner over the pin says so
 const NY_SOON=[60,30,10,5,2,1]; let nySoonKey='';
