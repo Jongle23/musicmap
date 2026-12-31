@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.52.2';
+const MM_VERSION = '1.53.0';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -7538,7 +7538,7 @@ async function initSpotifySdk(){
 function spotifyDisconnect(){
   if(spotifyPlayer){ spotifyPlayer.disconnect(); spotifyPlayer=null; }
   spotifyDeviceId=null; spotifyReady=false; spotifyActive=false;
-  clearSpotifyTokens(); ss('spotifyDevice',null);
+  clearSpotifyTokens(); spCastTo(null);
   updateSpotifySettingsUI(); renderConnectionsUI();
   if(appMode==='local'&&chanItems.length) renderChanList();
   spotifyShowSnack('Spotify disconnected');
@@ -7546,7 +7546,11 @@ function spotifyDisconnect(){
 
 // ── Where Spotify plays: this browser (Web Playback SDK) or one of your Spotify apps (Spotify Connect).
 // Your phone's Spotify app keeps going with the screen off, and works where the browser player can't (iPhone).
-function spRemoteDevice(){ const d=gs('spotifyDevice',null); return d&&/^[A-Za-z0-9_-]{1,64}$/.test(d.id||'')?d:null; }
+// The device lasts for this visit only (this tab, and any refresh of it): a new visit always starts in this browser, so music never turns up on a speaker you'd forgotten
+function spCastTo(d){ try{ d?sessionStorage.setItem('mm_cast',JSON.stringify(d)):sessionStorage.removeItem('mm_cast'); }catch(e){} spCast=d; }
+let spCast; // (kept here too, for browsers that won't store it)
+setTimeout(()=>{ if(gs('spotifyDevice',null)) ss('spotifyDevice',null); },0); // it used to be remembered for good
+function spRemoteDevice(){ if(spCast===undefined) spCast=updGet('mm_cast')||null; const d=spCast; return d&&/^[A-Za-z0-9_-]{1,64}$/.test(d.id||'')?d:null; }
 function spTargetId(){ return spRemoteDevice()?.id||spotifyDeviceId; }
 function spotifyCanPlay(){ return isSpotifyConnected() && (!!spRemoteDevice() || spotifyReady); }
 function spotifyWhyNot(){
@@ -7625,10 +7629,10 @@ function onSpotifyState(s){
   if(!spotifyActive) return;
   if(!s.paused&&s.position>2000) spHeard=s.uris[0]||'';
   setSpotifyArt(s.images, s.album);
-  if(appMode==='local'&&chanVia==='spotify'&&s.name) showArtistSong(s.name);
   // Spotify moved on by itself (screen may be off): follow it instead of starting anything
   if(appMode!=='local' && packsSpQueue && followPacksSpotify(s.uris)) return;
   if(appMode==='local' && chanVia==='spotify' && followChanSpotify(s.uris,s.name)) return;
+  if(appMode==='local'&&chanSpArtist&&chanVia==='spotify'&&s.name) showArtistSong(s.name); // (a song handed over in the list has its name already)
   if(s.paused && s.position===0 && !s.loading){
     // end of what we handed Spotify: move on ourselves (unless Spotify already has the next song lined up)
     if(appMode!=='local' && packsSpQueue && packsSpQueue.length>1) return;
@@ -7878,10 +7882,10 @@ async function setSpotifyDevice(id){
     d=spDeviceList.find(x=>x.id===id)||(spRemoteDevice()?.id===id?spRemoteDevice():null);
     if(!d) return;
   } else if(!spotifyReady){ spotifyShowSnack(spotifyWhyNot()); renderConnectionsUI(); return; }
-  ss('spotifyDevice',d?{id:d.id,name:d.name}:null);
+  spCastTo(d?{id:d.id,name:d.name}:null);
   spRemoteLast=null;
   renderConnectionsUI();
-  if(!spotifyActive){ spotifyShowSnack(d?'Spotify will play on '+d.name+'. Keep the Spotify app open there.':'Spotify will play in this browser.'); return; }
+  if(!spotifyActive){ spotifyShowSnack(d?'Spotify will play on '+d.name+'. Keep the Spotify app open there. Next visit, it’s back to this browser.':'Spotify will play in this browser.'); return; }
   // something is playing: hand it over (same song, same spot), like Spotify's own device picker
   const token=await getValidSpotifyToken(); const target=d?d.id:spotifyDeviceId;
   try{
@@ -7893,12 +7897,31 @@ async function setSpotifyDevice(id){
 // ── Cast button in the player (Spotify connected only) ──
 function renderCastBtn(){
   const wrap=document.getElementById('castWrap'); if(!wrap) return;
-  wrap.hidden=!isSpotifyConnected();
+  wrap.hidden=!isSpotifyConnected()||preferredPlatform()!=='spotify'; if(wrap.hidden&&!document.getElementById('castMenu').hidden) toggleCastMenu(false); renderPlayMode();
   const rd=spRemoteDevice(), btn=document.getElementById('castBtn');
   btn.classList.toggle('remote',!!rd);
   document.getElementById('castName').textContent=rd?rd.name:'';
   btn.title=rd?'Spotify plays on '+rd.name+' (tap to change)':'Play Spotify on another device';
   btn.setAttribute('aria-label',btn.title);
+}
+function renderPlayMode(){
+  const box=document.getElementById('playMode'); if(!box) return; box.hidden=!isSpotifyConnected(); const now=preferredPlatform();
+  box.querySelectorAll('button').forEach(b=>{ const v=b.dataset.via; if(!b.innerHTML) b.innerHTML=SOURCE_ICONS[v]; b.setAttribute('aria-pressed',v===now); b.title=v===now?'Songs play from '+SOURCE_LABELS[v]:'Play songs from '+SOURCE_LABELS[v]; b.setAttribute('aria-label',SOURCE_LABELS[v]); });
+}
+let chanModeNext=''; // switched while paused: the song starts on the other one when you press play
+function pickPlayMode(v){
+  if(!['youtube','spotify'].includes(v)||preferredPlatform()===v||(v==='spotify'&&!isSpotifyConnected())) return;
+  if(v==='spotify') spotifyUnlockAudio();
+  setPreferredPlatform(v);
+  if(v==='spotify'&&!spotifyCanPlay()){ spotifyShowSnack(spotifyWhyNot()); if(spotifyInitFailed) setTimeout(()=>toggleCastMenu(true),0); return; }
+  if(appMode==='local'){
+    const it=chanItems[chanIdx]; if(!it||localPlaying||!chanVia) return spotifyShowSnack('Songs play from '+SOURCE_LABELS[v]+' now.'); // the radio plays on
+    if(it.stream){ if(v==='spotify') spotifyShowSnack('Livestreams only play from YouTube. The songs after it will play from Spotify.'); return; }
+    if(chanVia===v) return; if(chanPlaying) playChanItem(chanIdx,v); else chanModeNext=v; return;
+  }
+  const t=currentPacksTrack()?.t; if(!t) return;
+  if(v==='spotify'?!t.spotifyUri:!t.videoId&&spotifyActive) return spotifyShowSnack('This track only plays from '+SOURCE_LABELS[v==='spotify'?'youtube':'spotify']+'.');
+  if(isPlaying) playCurrentTrack();
 }
 async function toggleCastMenu(force){
   const menu=document.getElementById('castMenu'), btn=document.getElementById('castBtn');
@@ -8199,7 +8222,7 @@ function spotifyShowSnack(msg){
   snack.textContent=msg;
   snack.style.opacity='1';
   clearTimeout(snack._t);
-  snack._t=setTimeout(()=>snack.style.opacity='0',3000);
+  snack._t=setTimeout(()=>snack.style.opacity='0',Math.max(3000,String(msg).length*60));
 }
 
 // ═══════════════════════════════════════════
@@ -9457,6 +9480,7 @@ Los Angeles|United States|us|34.05|-118.24|1320
 Seattle|United States|us|47.61|-122.33|1350
 Anchorage|United States|us|61.22|-149.9|1380
 Honolulu|United States|us|21.31|-157.86|1440`.split('\n').map(l=>l.split('|')),['North Pole','Arctic','',POLE.lat,POLE.lon,1500]];
+let nyLinkAt=-1; // the party a shared link was made at
 let nyPick=null; // {at,lands,till}: the stop you chose to be at for this midnight, until the trip leaves for the next one
 const SANTA_AIR=120000, SANTA_HOME=1560; // how long he's in the air, and when the night is over
 // His songs: where one is from (a country code or a city; blank: it plays anywhere)|artist|title|its YouTube video, so no lookups are needed.
@@ -9688,7 +9712,8 @@ Jakarta|r5A5GsYudTc|2026-12-31T14:30|Kompas TV
 Mumbai|qvYQrJV_cV0|2026-12-31T18:15|Times Now World
 Dubai|1sVZLr4g5NI|2026-12-31T19:25|Times Now World
 Athens|DSEP7q03ZdU|2026-12-31T18:00|City of Athens
-Paris|qGtjCZ2ZDjM|2026-12-31T22:30|Stillparis
+Paris|hfohbHSJtXE|2026-12-31T22:30|Untoz
+Paris|qGtjCZ2ZDjM|2026-12-31T22:50|Stillparis
 London|M-HzzLqE8O0|2027-01-01T00:00|BBC
 London|xTdk07zjml4|2026-12-31T23:00|Sky News
 Edinburgh|mZ7GkPMWHLw|2026-12-31T20:00|Manchester Evening News
@@ -9940,8 +9965,8 @@ async function nyLiveTick(now){
 }
 // Nobody can say what's on (YouTube won't tell our server): between songs, every ten minutes or so, try the stream itself again
 function nyRetry(now=Date.now()){
-  if(!onNye()||!following()||nyKnown(now)) return; const c=tourStop()?.city; let due=false;
-  for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id]=l.split('|'), x=city===c&&nyDead.get(id); if(x&&now-x.at>600000){ nyDead.delete(id); due=true; } }
+  if(!onNye()||!following()||nyKnown(now)) return; const c=tourStop()?.city, left=c?nyMidnight(travelTour.at,now)-now:0, near=left>-300000&&left<1200000; let due=false;
+  for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id]=l.split('|'), x=city===c&&nyDead.get(id); if(x&&now-x.at>(near?150000:600000)){ nyDead.delete(id); due=true; } }
   if(due&&travelTour.mix) travelTour.mix.live='';
 }
 function nySongs(it){ nyGone(it.ytv); if(travelTour?.mix) travelTour.mix.live=''; spotifyShowSnack(it.from?'That recording isn’t playing, so here are the songs.':nyOff(it.ytv)?'The livestream here hasn’t started. Here are the songs until it does.':'That livestream isn’t playing right now, so here are the songs.'); chanStep(1); }
@@ -9981,27 +10006,36 @@ function nyGo(at){ // be there for this midnight instead
   const n=nyNextGroup(at), till=n<0?liveStart(NY_TOUR,now)+NY_END*60000:nySched(n,now)-SANTA_AIR; if(till-now<30000){ spotifyShowSnack('The trip is about to leave for the next midnight.'); return; }
   nyPick={at,lands:now+9000,till}; nyHop();
 }
+// Until when you can be at this party before the trip leaves for the next midnight
+const nyTill=(at,now)=>{ const n=nyNextGroup(at); return n<0?liveStart(NY_TOUR,now)+NY_END*60000:nySched(n,now)-SANTA_AIR; };
+function nyAskAt(at){ // from a link to one party. False: it's over, or the trip hasn't opened
+  const now=Date.now(), s=NY_TOUR.stops[at], live=NY_TOUR.live, left=nyMidnight(at,now)-now; if(live&&(!liveNow(NY_TOUR,now)||nyTill(at,now)-now<60000)) return false;
+  showLocalAlert('Join the party in '+s.city,(live?left>0?'Midnight strikes there in '+nyAbout(left)+'.':'The new year has just begun there.':'Every midnight has passed, but you can start the trip there, until January 31.')+' '+s.text,
+    [{label:'Join the party',primary:true,fn:()=>{ nyPick=null; if(!live) return startTour(NY_TOUR,'new',at); const t=Date.now(), till=nyTill(at,t); if(till-t>30000) nyPick={at,lands:t+9000,till}; startTour(NY_TOUR,'new'); }},{label:'Not now'}]); return true;
+}
 function nyRejoin(){ nyPick=null; if(liveNow(NY_TOUR)?.go===travelTour?.at&&travelOn){ renderTourNote(); travelStatus(); return; } nyHop(); }
 function nyHop(){ if(travelTrip) travelCancelTrip(); if(!travelOn&&!travelStart()) return; travelStatus(); renderTravel(); }
 function nyParties(s,now){ // the other places that share this midnight, those with a livestream first: [stop number, city, what's on]
   const S=NY_TOUR.stops, out=[], rows=(NY_STREAMS[nyYear(now)]||'').split('\n').map(l=>l.split('|'));
-  S.forEach((x,i)=>{ if(x.mid!==s.mid||x===s) return; const mine=rows.filter(([c,id])=>c===x.city&&!nyDead.has(id));
+  S.forEach((x,i)=>{ if(x.mid!==s.mid||x===s) return; const all=rows.filter(([c])=>c===x.city), mine=all.filter(([,id])=>!nyDead.has(id));
     const on=nyKnown(now)&&mine.some(([,id])=>nyLive.has(id)), from=Math.min(...mine.map(([,,f])=>f?Date.parse(f+':00Z'):0));
+    if(all.length&&!mine.length&&nyMidnight(i,now)>now) return out.push([i,x.city,'livestream not on yet']);
     if(!mine.length||(nyKnown(now)&&!on&&from<=now&&nyMidnight(i,now)<=now)) return out.push([i,x.city,'songs']); // no livestream, or it never came on, or it's over
-    out.push([i,x.city,on?'live now':from>now?'live from '+clock(from):nyKnown(now)?'not on yet':'livestream']); });
+    out.push([i,x.city,on?'live now':from>now?'live from '+clock(from):nyKnown(now)?'livestream not on yet':'livestream planned']); });
   return out.sort((a,b)=>(a[2]==='songs')-(b[2]==='songs'));
 }
 // Said plainly when there's little or nothing local to go by at a stop, so party songs from elsewhere fill in
 const NY_NOCHART=['ki','ws','nc','gl','pf','as']; // countries Apple Music has no chart for
 const nyMixed=it=>!!it?.tour&&onNye()&&NY_SONGS.some(x=>!x[0]&&x[3]===it.ytv);
 function nyLocalSay(s){
-  if(!s||chanItems[chanIdx]?.stream) return '';
+  if(!s||appMode!=='local'||localChannel!==NY_TOUR.ch||chanItems[chanIdx]?.stream) return '';
   const own=NY_SONGS.some(x=>x[0]===s.city||x[0]===s.cc), chart=!NY_NOCHART.includes(s.cc), roots=!Array.isArray(nyRootsBy[s.cc])||nyRootsBy[s.cc].length>0;
-  if(!own) return 'No local songs'+(chart?'':' or charts')+' are available for '+s.city+', so you’re hearing party songs from around the world.';
+  if(!own) return 'No local songs'+(chart?'':' or charts')+' are available for '+s.city+', so party songs from around the world are playing.';
   if(roots||!following()) return '';
   return 'There’s no Roots list'+(chart?'':' or chart')+' for '+s.city+' yet, so after a few local songs you’ll hear party songs from around the world.';
 }
 function nyStayDraw(now){
+  const onSay=onNye()&&!travelTrip?nyOnSay(tourStop(),now):''; document.querySelectorAll('.ny-on').forEach(e=>{ if(e.textContent!==onSay) e.textContent=onSay; e.hidden=!onSay; });
   const localSay=onNye()&&!travelTrip?nyLocalSay(tourStop()):''; document.querySelectorAll('.ny-local').forEach(e=>{ if(e.textContent!==localSay) e.textContent=localSay; e.hidden=!localSay; });
   const on=following()&&onNye(), fly=!!travelTrip, S=NY_TOUR.stops, at=on?(fly?travelTrip.dest?.tourAt??-1:travelTour.at):-1, s=S[at], struck=!!s&&nyMidnight(at,now)<=now, left=s&&!fly&&nyLeaves(now), list=s?nyParties(s,now):[];
   const n=struck?nyNextGroup(at):-1, soon=n<0||nySched(n,now)-SANTA_AIR-now<30000?[]:[[n,S[n].city,nyParties({...S[n]},now).find(x=>x[0]===n)?.[2]||''],...nyParties(S[n],now)]; // the next midnight: its biggest party first, then the others with a livestream
@@ -10034,7 +10068,16 @@ function nyWhen(now=Date.now()){
 // Where the clocks are moved for summer on New Year's Eve, or a neighbor's are and theirs aren't: which time midnight goes by there
 const NY_CLOCKS={Waitangi:'Chatham Daylight Time',Auckland:'New Zealand Daylight Time',Sydney:'Australian Eastern Daylight Time',Melbourne:'Australian Eastern Daylight Time',Adelaide:'Australian Central Daylight Time',
   Brisbane:'Australian Eastern Standard Time (no daylight saving)',Darwin:'Australian Central Standard Time (no daylight saving)',Santiago:'Chile Summer Time'};
-function nyStory(i){ const s=NY_TOUR.stops[i]; const on=NY_TOUR.live?nyStream(s):null, rec=on?null:nyReplay(s.city); return s.text+(on?' You’re watching a livestream from '+on[1]+'.':rec&&!NY_TOUR.live?' This is midnight there, as shown by '+rec[1]+'.':''); }
+function nyStory(i){ const s=NY_TOUR.stops[i]; return s.text; }
+// What's on the player here, said from what is really playing: a livestream, a recording, or songs because the livestream isn't on yet
+function nyOnSay(s,now=Date.now()){
+  if(!s||appMode!=='local') return ''; const it=chanItems[chanIdx];
+  if(it?.stream&&localChannel===NY_TOUR.ch) return !chanPlaying||chanStartedToken!==chanPlayToken?'':it.from?'This is midnight there, as shown by '+it.artist+'.':'You’re watching a livestream from '+it.title+'.';
+  if(!following()||nyMusic.has(s.city)||now-nyMidnight(NY_TOUR.stops.indexOf(s),now)>600000) return '';
+  const rows=(NY_STREAMS[nyYear(now)]||'').split('\n').map(l=>l.split('|')).filter(l=>l[0]===s.city); if(!rows.length||localChannel===NY_TOUR.ch&&nyStream(s,now)) return '';
+  const due=rows.map(l=>l[2]?Date.parse(l[2]+':00Z'):0).filter(t=>t>now).sort((a,b)=>a-b)[0];
+  return due?'A livestream from here is planned for '+clock(due)+', your time.':rows.some(l=>nyDead.has(l[1])||nyOff(l[1],now))?'The livestream from here isn’t on right now. If it comes on, it takes over from the songs.':'';
+}
 function joinNewYear(){
   nyPick=null;
   if(!NY_TOUR.live||liveNow(NY_TOUR)) return startTour(NY_TOUR);
@@ -10250,7 +10293,8 @@ function tourNothing(msg){
 const tourKey=()=>travelTour?travelTour.tour.id+':'+travelTour.at:'';
 const tourSongCount=()=>appMode==='local'&&tourSongsOn()?chanItems.filter(x=>x.tour===tourKey()).length:0;
 const tourLastStop=()=>!!travelTour&&travelTour.at>=travelTour.tour.stops.length-1;
-async function startTour(t,how){ // how: 'on' to carry on where you left it, 'new' to start over; asks when it isn't said
+async function startTour(t,how,from){ // from: the stop to begin at, instead of the first
+  // how: 'on' to carry on where you left it, 'new' to start over; asks when it isn't said
   if(t.live&&!liveNow(t)) return liveJoin(t);
   tourCreditsEnd(true);
   closeTours(); closePassport();
@@ -10266,7 +10310,7 @@ async function startTour(t,how){ // how: 'on' to carry on where you left it, 'ne
   if(appMode!=='local') await setAppMode('local');
   switchTab('player'); if(trackingActive){ stopTracking(); spotifyShowSnack('Live location is off while you travel.'); }
   travelReset(); setMapShown(true);
-  travelLent=null; chanGenre=null; travelTour=spot?{tour:spot.trip,at:spot.at-1,back:spot,log:spot.log}:{tour:rollTour(t),at:-1}; tourTune(); if(localChannel==='popular') chanGenre=CHART_TOP; travelOn=travelPanelOpen=true; travelTickAt=Date.now();
+  travelLent=null; chanGenre=null; travelTour=spot?{tour:spot.trip,at:spot.at-1,back:spot,log:spot.log}:{tour:rollTour(t),at:from>0?from-1:-1}; tourTune(); if(localChannel==='popular') chanGenre=CHART_TOP; travelOn=travelPanelOpen=true; travelTickAt=Date.now();
   travelDepart(true); // off to the first stop, or the one you left
 }
 const stopLabel=s=>s.city+(s.country&&s.country!==s.city?', '+s.country:''); // Singapore, not Singapore, Singapore
@@ -10374,7 +10418,7 @@ function renderTourNote(){
     add('b',t.name); add('small',s?(t.live?'':'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city):t.live?(t===NY_TOUR?'Off to the countdown':'Off to meet Santa'):(back?'Back to '+t.stops[back.at].city:'Off to '+t.stops[0].city),'tour-note-at');
     add('p',s?(t===NY_TOUR?nyStory(travelTour.at):t.live?santaStory(travelTour.at):s.text):t.about);
     if(s?.src){ const a=add('a','Read more on Wikipedia'); a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(s.src.replace(/ /g,'_')); a.target='_blank'; a.rel='noopener noreferrer'; }
-    add('p','','tour-song').hidden=true; if(t===NY_TOUR){ add('div','','ny-clock'); const tz=s&&NY_CLOCKS[s.city]; if(tz) add('div','*Following '+tz,'ny-tz'); add('div','','ny-stay').hidden=true; add('div','','ny-local').hidden=true; }
+    add('p','','tour-song').hidden=true; if(t===NY_TOUR){ add('div','','ny-on').hidden=true; add('div','','ny-clock'); const tz=s&&NY_CLOCKS[s.city]; if(tz) add('div','*Following '+tz,'ny-tz'); add('div','','ny-stay').hidden=true; add('div','','ny-local').hidden=true; }
   });
   const it=chanItems[chanIdx]; tourSongNote(it&&travelTour&&it.tour===tourKey()&&localChannel!=='radio'?it:null);
 }
@@ -10656,6 +10700,7 @@ async function shareTour(t){
 }
 function readTourLink(){
   const q=new URLSearchParams(location.search), id=q.get('mm_tour');
+  const stop=q.get('mm_stop'); nyLinkAt=id==='newyear'&&stop?NY_TOUR.stops.findIndex(s=>s.city===stop):-1; q.delete('mm_stop'); // (only a city on the trip counts)
   if(id!==null){ q.delete('mm_tour'); history.replaceState({},'',location.pathname+(q.toString()?'?'+q:'')+location.hash); const t=TOURS.find(t=>t.id===id); if(t) return t; if(RATE_CODE.test(id)) return {code:id}; }
   const m=/(?:^#|&)mm_tour=([A-Za-z0-9_-]{3,12000})(?:&|$)/.exec(location.hash||''); if(!/mm_tour=/.test(location.hash||'')) return null;
   history.replaceState({},'',location.pathname+location.search); if(!m) return null;
@@ -10670,6 +10715,7 @@ async function openTourLink(t){
     try{ t=await loadSharedTour(t.code); }
     catch(e){ showLocalAlert('Tour not found',e.message||'That tour link doesn’t work any more.',[{label:'OK',primary:true}]); return; }
   }
+  if(t===NY_TOUR&&NY_TOUR.stops[nyLinkAt]&&nyAskAt(nyLinkAt)) return;
   if(t===NY_TOUR&&!t.live){ nyAsk(); return; }
   if(t.live){ if(!liveNow(t)) liveJoin(t); else if(t===NY_TOUR) nyAsk(); else santaAsk(); return; }
   showLocalAlert('A tour for you','“'+t.name+'”: '+t.stops.length+(t.stops.length===1?' stop':' stops')+(tourMixed(t)?', shuffled into a different trip each time':', from '+t.stops[0].city+' to '+t.stops[t.stops.length-1].city)+(t.by?', created by '+t.by:'')+'.'+(t.about?' '+t.about:'')+(t.gotPub?' From Public Tours.':'')+(tourTime(t)?' '+tourTime(t)+'.':'')+' Set off?',
@@ -13927,7 +13973,7 @@ async function playChanItem(i,via,opts){
   const token=++chanPlayToken;
   if(!opts?.fallback) travelSongStarted(i);
   spotSong(i);
-  chanLoadVia=via; stopRadio(); stopChanPlayback();
+  chanModeNext=''; chanLoadVia=via; stopRadio(); stopChanPlayback();
   chanIdx=i; chanOn=it; renderChanList();
   const at=chanOrder.indexOf(i); if(at>=0) chanOrderPos=at; // keep the shuffle position in step
   setChanNowPlaying(it,null,'Loading…',via); setPlayerBusy(true);
@@ -13955,16 +14001,17 @@ async function playChanItem(i,via,opts){
     if(e.code==='not_found'&&chanSkips<3&&chanItems.length>1){ chanSkips++; spotifyShowSnack('Couldn’t find '+itemTitle(it)+'. Skipping.'); return chanStep(1); }
     // YouTube lookups used up (or not set up): another service you connected, else the songs whose video is already known
     if(via==='youtube'&&['quota','no_youtube_key','rate_limited'].includes(e.code)){
+      ytDownWhy=e.code; const out=e.code==='quota', sorry=out&&Date.now()-ytSorryAt>600000; if(sorry) ytSorryAt=Date.now(); // the full apology every ten minutes at most, not at every song
       ytLookupsDownUntil=Date.now()+(e.code==='rate_limited'?10:30)*60000;
       const other=!opts?.fallback?(spotifyCanPlay()?'spotify':isAppleConnected()?'apple':''):'';
-      if(other){ spotifyShowSnack('YouTube lookups are used up for now. Playing on '+SOURCE_LABELS[other]+'.'); return playChanItem(i,other,{fallback:true}); }
+      if(other){ spotifyShowSnack((sorry?ytOutSay()+' ':'')+'Playing on '+SOURCE_LABELS[other]+'.'); return playChanItem(i,other,{fallback:true}); }
       it._noYt=true;
       const next=chanNextYtReady(i);
-      if(next>=0){ spotifyShowSnack('YouTube lookups are used up for today, so songs played before come first.'); return playChanItem(next,'youtube',{fallback:true}); }
+      if(next>=0){ spotifyShowSnack(sorry?ytOutSay():'Skipped to a song we’ve already found.'); return playChanItem(next,'youtube',{fallback:true}); }
     }
-    setChanNowPlaying(it,null,msg,via);
+    setChanNowPlaying(it,null,e.code==='quota'?'No new videos until the daily reset':msg,via);
     const other=isSpotifyConnected()?'Spotify':isAppleConnected()?'Apple Music':'';
-    if(e.code==='quota'||e.code==='no_youtube_key'||e.code==='no_server') showLocalAlert('Can’t play right now', msg+(other?' You can still play it on '+other+'.':''), [{label:'OK',primary:true}]);
+    if(e.code==='quota'||e.code==='no_youtube_key'||e.code==='no_server') showLocalAlert(e.code==='quota'?'No new YouTube videos for now':'Can’t play right now', (e.code==='quota'?ytOutSay():msg)+(other?' You can still play it on '+other+'.':''), [{label:'OK',primary:true}]);
   }
 }
 // Somewhere new, or another list, and the song it picks is the one already playing: let it play on instead of starting it again.
@@ -13977,17 +14024,18 @@ function chanCarry(i){
   if(itemKey(it)!==itemKey(on)&&!(vid&&it.kind==='song'&&(it.ytv||knownVideo(it)?.id)===vid)) return false;
   if(!it.stream&&chanLeft<4) return false; // as good as over
   const token=++chanPlayToken, was=chanVia; delete it._again;
-  if(it!==on) for(const k of ['_yt','_ytStart','_ytSkips','_song','_sp','_am']) if(on[k]!==undefined) it[k]=on[k];
+  if(it!==on) for(const k of ['_yt','_ytStart','_ytSkips','_song','_sp','_spOne','_am']) if(on[k]!==undefined) it[k]=on[k];
   chanOn=it; chanIdx=i; const at=chanOrder.indexOf(i); if(at>=0) chanOrderPos=at;
   chanYtList=chanSpList=amQueue=null; chanStartedToken=token; chanKept={token,vid,live:!!it.stream};
   dismissStickyToast(); travelSongStarted(i); spotSong(i); setPlayerBusy(false);
   renderChanList(); setChanNowPlaying(it,null,null,was); setChanMediaSession(it); startChanProgress();
-  if(was==='spotify'){ if(it.kind==='artist'){ if(chanSpArtist) chanSpArtist.token=token; chanKept=null; }
+  if(was==='spotify'){ if(it.kind==='artist'&&chanSpArtist){ chanSpArtist.token=token; chanKept=null; }
     else spotifyGetState().then(st=>{ if(token===chanPlayToken&&chanPlaying&&st&&!st.paused) return chanPlaySpotify(it,token,st.position).then(()=>{ if(token===chanPlayToken) chanKept=null; }); }).catch(()=>{}); } // Spotify can be handed the new list without losing its place
   return true;
 }
 function chanToggle(){
   if(chanIdx<0||!chanItems[chanIdx]){ if(chanItems.length) playChanItem(chanOrder[chanOrderPos]??0); else if(localChannel==='popular'&&chanData?.mixes?.length) openMix(CHART_TOP,true); return; }
+  if(chanModeNext&&!chanPlaying){ const v=chanModeNext; chanModeNext=''; if(v!==chanVia) return playChanItem(chanIdx,v); }
   if(chanVia==='spotify'){ if(chanPlaying){ spotifyPausePlayback(); chanPlaying=false; } else { spotifyResumePlayback(); chanPlaying=true; } setPlayIcon(chanPlaying); renderChanList(); return; }
   if(chanVia==='apple'&&amMusic&&amActive){ try{ chanPlaying?amMusic.pause():amMusic.play(); }catch(e){} return; }
   if(ytPlayer&&chanVia==='youtube'){ chanPlaying?ytPlayer.pauseVideo():ytPlayer.playVideo(); return; }
@@ -14121,6 +14169,11 @@ const YT_NOT_MUSIC=/#shorts?\b|\b(interview|vlog|podcast|trailer|teaser|behind t
 // still play once it's used up: the server sends them with the chart / Homegrown list (ytv, ytt), and this
 // browser remembers the ones it played.
 const YT_KNOWN_KEY='ytKnown';
+let ytDownWhy='', ytSorryAt=0; // why lookups are down ('quota': the day's are all used); when we last said sorry for it
+function ytOutSay(){ // YouTube's count starts again at midnight Pacific: say when that is on your own clock
+  let when=''; try{ const [h,m]=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number); if(h>=0&&m>=0) when=clock(Date.now()+(1440-h*60-m)*60000); }catch(e){}
+  return 'Sorry! We’re getting more visitors than usual, so MusicMap can’t look up new YouTube videos until the daily reset'+(when?', around '+when+' your time':'')+'. Songs we’ve already found still play.';
+}
 let ytLookupsDownUntil=0; // the server said lookups are used up (or unavailable): don't ask again until then
 const ytKnownKey=x=>(x.kind==='artist'?'a:'+(x.name||''):'s:'+(x.artist||'')+'|'+(x.title||'')).toLowerCase().slice(0,300);
 function ytKnownGet(x){ const v=(gs(YT_KNOWN_KEY,{})||{})[ytKnownKey(x)]; return v&&YT_ID.test(v.id||'')?{id:v.id,t:String(v.t||'')}:null; }
@@ -14253,7 +14306,7 @@ async function chanPlayYouTube(it,token){
   const lookup=x=>{
     const k=knownVideo(x);
     if(k) return Promise.resolve({ok:true,videoId:k.id,title:k.t||''});
-    if(Date.now()<ytLookupsDownUntil) return Promise.reject(Object.assign(new Error('Today’s YouTube lookups are used up. Songs played before still work; new ones will be back tomorrow.'),{code:'quota'}));
+    if(Date.now()<ytLookupsDownUntil) return Promise.reject(Object.assign(new Error(ytDownWhy==='quota'?ytOutSay():'YouTube lookups are taking a short break. Songs we’ve already found still play.'),{code:ytDownWhy||'quota'}));
     return mmApi('resolve?artist='+encodeURIComponent(x.kind==='artist'?x.name:x.artist)+(x.kind==='song'?'&title='+encodeURIComponent(x.title):''))
       .then(r=>{ ytKnownPut(x,r.videoId,r.title); return r; });
   };
@@ -14283,19 +14336,21 @@ async function chanPlayYouTube(it,token){
 async function chanPlaySpotify(it,playTok,from){ // from: where it had got to, if it's playing already (ms)
   if(!spotifyCanPlay()) throw Object.assign(new Error(spotifyWhyNot()),{code:'cant_play'});
   const token=await getValidSpotifyToken(); if(!token) throw Object.assign(new Error('Can’t reach Spotify right now. Check your connection.'),{code:'cant_play'});
+  // An artist plays one song, picked ahead of time, so songs and artists all go to Spotify in the same list
+  const trackOf=x=>!x||x.stream?'':x.kind==='song'?spotifyFindTrack(x,token):spotifyArtistTrack(x,token);
   let uri='', ctx='';
-  if(it.kind==='artist'){
+  if(it.kind==='artist'&&!await spotifyArtistTrack(it,token).catch(()=>'')){ // no song found by name: the artist's own page, one song of it
     if(/^[A-Za-z0-9]{22}$/.test(it.spotify||'')) ctx='spotify:artist:'+it.spotify;
     else { const r=await spotifyApiGet('/search?type=artist&limit=1&q='+encodeURIComponent(it.name),token); ctx=r?.artists?.items?.[0]?.uri||''; }
   } else {
     // this song and the next ones in play order, handed to Spotify as one list: Spotify moves through
     // them by itself (screen off too). Its "add to queue" can't be relied on, so it isn't used.
     const order=chanUpcoming(CHAN_SP_AHEAD);
-    const found=await Promise.all(order.map(j=>chanItems[j]?.kind==='song'&&!chanItems[j].stream?spotifyFindTrack(chanItems[j],token).catch(()=>''):Promise.resolve('')));
+    const found=await Promise.all(order.map(async j=>{ try{ return await trackOf(chanItems[j]); }catch(e){ return ''; } }));
     uri=found[0];
     if(uri){
       chanSpList={token:playTok, at:0, old:chanSpUris, items:order.map((j,k)=>({idx:j,uri:found[k]})).filter(x=>x.uri)};
-      chanSpList.items.forEach(x=>{ if(chanItems[x.idx]) chanItems[x.idx]._sp=x.uri; });
+      chanSpList.items.forEach(x=>{ const c=chanItems[x.idx]; if(!c) return; c._sp=x.uri; if(c.kind==='artist') x.name=c._spOne?.name; });
     }
   }
   if(playTok!==chanPlayToken) return;
@@ -14303,6 +14358,7 @@ async function chanPlaySpotify(it,playTok,from){ // from: where it had got to, i
   if(!uri) chanSpList=null;
   const resp=await spotifyPlayBody(uri?{uris:chanSpList.items.map(x=>x.uri),...(from>0?{position_ms:Math.round(from)}:{})}:{context_uri:ctx});
   if(!resp.ok) throw Object.assign(new Error('Spotify couldn’t start playback.'),{code:'cant_play'});
+  if(uri&&it.kind==='artist') it._song=it._spOne?.name||it._song;
   it._sp=uri||ctx; chanSpArtist=uri?null:{token:playTok, old:chanSpUris, uris:null};
   spotifyActive=true; chanPlaying=true;
   setPlayIcon(true); document.getElementById('playingBars').style.display='flex';
@@ -14310,6 +14366,13 @@ async function chanPlaySpotify(it,playTok,from){ // from: where it had got to, i
 }
 
 const CHAN_SP_AHEAD=15; // songs handed to Spotify after the current one (about an hour)
+async function spotifyArtistTrack(it,token){ // one of their songs, a different one each time they come up in a new list
+  if(it._spOne) return it._spOne.uri;
+  const r=await spotifyApiGet('/search?type=track&limit=10&q='+encodeURIComponent('artist:"'+String(it.name||'').replace(/"/g,'')+'"'),token), id=/^[A-Za-z0-9]{22}$/.test(it.spotify||'')?it.spotify:'', key=spTitleKey(it.name), seen=new Set();
+  const theirs=(r?.tracks?.items||[]).filter(t=>/^spotify:track:[A-Za-z0-9]{22}$/.test(t?.uri||'')&&(t.artists||[]).some(a=>id&&a.id===id||key&&spTitleKey(a.name)===key)&&!seen.has(spTitleKey(t.name))&&seen.add(spTitleKey(t.name))).slice(0,5);
+  const t=theirs[Math.floor(Math.random()*theirs.length)]; if(!t) return '';
+  it._spOne={uri:t.uri,name:String(t.name||'').slice(0,160)}; return t.uri;
+}
 async function spotifyFindTrack(it,token){
   if(/^spotify:track:[A-Za-z0-9]{22}$/.test(it._sp||'')) return it._sp;
   const r=await spotifyApiGet('/search?type=track&limit=1&q='+encodeURIComponent('track:'+it.title+' artist:'+it.artist),token);
@@ -14340,7 +14403,7 @@ function chanFollow(list,at,via){
   if(chanMovedOn(i)) return true;
   chanIdx=i; chanOn=chanItems[i]; chanSkips=0; dismissStickyToast();
   const pos=chanOrder.indexOf(i); if(pos>=0) chanOrderPos=pos; // or the next song would be this one again
-  const it=chanItems[i];
+  const it=chanItems[i]; if(it.kind==='artist'&&list.items[at].name) it._song=list.items[at].name;
   renderChanList(); setChanNowPlaying(it,null,null,via); setChanMediaSession(it);
   return false;
 }
@@ -14367,7 +14430,7 @@ function followChanSpotify(uris,name){
   if(!list||list.token!==chanPlayToken||!uris.length) return false;
   let at=handedAt(list,x=>uris.includes(x.uri));
   // Spotify may play another copy of a song (a different release in your country): go by its title
-  const key=spTitleKey(name); if(at<0&&key) at=handedAt(list,x=>spTitleKey(chanItems[x.idx]?.title)===key);
+  const key=spTitleKey(name); if(at<0&&key) at=handedAt(list,x=>spTitleKey(x.name||chanItems[x.idx]?.title)===key);
   if(at<0) return false;
   if(at===list.at){ list.seen=true; return false; } // same song: let the end-of-list check below see it
   if(!list.seen&&list.old?.some(u=>uris.includes(u))) return true; // a late report about the song before this one
@@ -14381,7 +14444,7 @@ function chanSpHasMore(){
   return chanSpList.at<chanSpList.items.length-1;
 }
 
-let chanLocKey=null;
+let chanLocKey=null, chanEndAt='';
 function startChanProgress(){
   clearInterval(chanProgTimer);
   const tick=async()=>{
@@ -14390,6 +14453,11 @@ function startChanProgress(){
     else if(amActive&&amMusic){ pos=amMusic.currentPlaybackTime||0; dur=amMusic.currentPlaybackDuration||0; }
     else if(ytPlayer?.getCurrentTime){ pos=ytPlayer.getCurrentTime()||0; dur=ytPlayer.getDuration()||0; chanYtLeft=dur?dur-pos:0; const on=chanItems[chanIdx]; if(on?.stream&&!on.from){ document.getElementById('progressTime').textContent='Live'; document.getElementById('progressDur').textContent=''; document.getElementById('progressFill').style.width='100%'; return; } }
     chanLeft=dur?dur-pos:0;
+    // Spotify would start its own next song before we could switch: go just before this one ends, when what follows isn't in its list
+    // (an artist's page, or a trip about to land)
+    if(chanVia==='spotify'&&chanPlaying&&dur>10&&pos>1&&dur-pos<1.7&&(chanItems.length>1&&chanSpArtist?.uris&&chanSpArtist.token===chanPlayToken||travelOn&&travelTrip?.state==='moving'&&travelTrip.mode==='local')){
+      if(chanEndAt!==chanPlayToken+':'+chanIdx){ const at=chanEndAt=chanPlayToken+':'+chanIdx; setTimeout(()=>{ if(chanPlayToken+':'+chanIdx===at&&chanVia==='spotify'&&chanPlaying) chanStep(1); },Math.max(0,(dur-pos-.45)*1000)); }
+    }
     if(chanKept?.token===chanPlayToken&&!chanKept.live&&chanPlaying&&dur>10&&pos>0&&dur-pos<1.300){ chanKept=null; chanStep(1); return; }
     // near the end of each song, check where you are now (live tracking) so the next one fits
     const key=chanPlayToken+':'+chanIdx;
@@ -14517,6 +14585,10 @@ function travelSharePack(){ // only packs anyone may have: a private or code-onl
   return o==='default'||o==='public'?{code:originalShare(p)?.code||'',name:p.name}:{code:'',name:''};
 }
 function shareTravel(){
+  if(onNye()&&(nyPick||!travelOn||!following()&&travelTour.at>0)){ // at a party of your own choosing: the link goes to that one
+    const s=NY_TOUR.stops[travelTrip?.dest?.tourAt??travelTour.at];
+    if(s){ const u=cleanAppUrl(); u.searchParams.set('mm_tour','newyear'); u.searchParams.set('mm_stop',s.city); shareUrl('Celebrate New Year’s Eve in '+s.city+' with me on MusicMap',u.toString()); return; }
+  }
   if(travelTour){ shareTour(travelTour.tour.from||travelTour.tour); return; }
   const local=appMode==='local';
   travelShare={local, songs:travelSongs(), range:travelRange(), ch:Object.keys(TRAVEL_CHANNELS).includes(localChannel)?localChannel:'roots', pack:local?{code:'',name:''}:travelSharePack()};

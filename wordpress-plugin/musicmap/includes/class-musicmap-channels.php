@@ -934,7 +934,7 @@ class MusicMap_Channels {
 			return $busy;
 		}
 		if ( ! self::quota_take( 10 ) ) {
-			return self::fail( 'quota', 'Today\'s YouTube lookups are used up. Try again tomorrow.', 503 );
+			return self::fail( 'quota', 'Sorry! We\'re getting more visitors than usual, so new YouTube videos can\'t be looked up until the daily reset at midnight Pacific time.', 503 );
 		}
 		// the playlist's name
 		list( $code, $data ) = self::get_json( add_query_arg( array( 'part' => 'snippet', 'id' => $list, 'key' => $api_key ), 'https://www.googleapis.com/youtube/v3/playlists' ) );
@@ -1068,7 +1068,7 @@ class MusicMap_Channels {
 			return $known ? self::reply( $known, 200, 3600 ) : $busy;
 		}
 		if ( ! self::quota_take( self::YT_SEARCH_COST + self::YT_VIDEOS_COST ) ) {
-			return $known ? self::reply( $known, 200, 3600 ) : self::fail( 'quota', 'Today\'s YouTube lookups are used up. Songs played before still work; new ones will be back tomorrow.', 503 );
+			return $known ? self::reply( $known, 200, 3600 ) : self::fail( 'quota', 'Sorry! We\'re getting more visitors than usual, so new YouTube videos can\'t be looked up until the daily reset at midnight Pacific time. Songs already found still play.', 503 );
 		}
 
 		$url = add_query_arg(
@@ -1089,7 +1089,7 @@ class MusicMap_Channels {
 			if ( $known ) {
 				return self::reply( $known, 200, 3600 );
 			}
-			return self::fail( 'quota', 'Today\'s YouTube lookups are used up. Songs played before still work; new ones will be back tomorrow.', 503 );
+			return self::fail( 'quota', 'Sorry! We\'re getting more visitors than usual, so new YouTube videos can\'t be looked up until the daily reset at midnight Pacific time. Songs already found still play.', 503 );
 		}
 		if ( 200 !== $code ) {
 			return self::fail( 'upstream', 'YouTube lookup failed' . ( 400 === $code || 403 === $code ? ' (check the YouTube API key in Settings)' : '' ) . '.', 502 );

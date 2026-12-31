@@ -76,6 +76,8 @@
     </div>
     <div class="np-sub-row">
       <div class="hero-np-game"><span class="np-source" id="npSource"></span><span class="mq" id="npGame">&nbsp;</span></div>
+      <!-- With Spotify connected: which of the two plays the songs -->
+      <div class="play-mode" id="playMode" role="group" aria-label="Play songs from" hidden><button type="button" data-via="youtube" onclick="pickPlayMode('youtube')"></button><button type="button" data-via="spotify" onclick="pickPlayMode('spotify')"></button></div>
       <!-- Spotify: where it plays (this browser or one of your Spotify apps); small, only while Spotify is connected -->
       <div class="cast-wrap" id="castWrap" hidden>
       <button class="cast-btn" id="castBtn" type="button" aria-haspopup="menu" aria-expanded="false" onclick="toggleCastMenu()" title="Play Spotify on…"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg><span class="cast-name" id="castName"></span></button>
@@ -300,7 +302,7 @@
           <button class="pill-btn" type="button" onclick="loadSpotifyDevices(true)" title="Find my Spotify apps" aria-label="Find my Spotify apps"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
         </span>
       </label>
-      <div class="conn-hint" id="spotifyDeviceHint" hidden>On a phone, pick your Spotify app so music keeps going with the screen off (open Spotify there first, then tap the refresh button).</div>
+      <div class="conn-hint" id="spotifyDeviceHint" hidden>On a phone, pick your Spotify app so music keeps going with the screen off (open Spotify there first, then tap the refresh button). It lasts for this visit; the next one starts in this browser again.</div>
       <!-- Shown before sign-in (warn) or after Spotify refuses the account (denied) — see showSpotifyNotice() -->
       <div class="sp-notice" id="spotifyNotice" role="status" hidden>
         <div class="sp-notice-text" id="spotifyNoticeText"></div>
@@ -990,7 +992,7 @@ Rules:
   </div>
 </div>
 <div class="app-footer" style="width:100%;max-width:520px;padding:24px 16px 40px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
-  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.52.2</div>
+  <div style="font-size:10px;color:var(--muted);font-family:var(--pixel);letter-spacing:.5px" id="footerVersion">Version 1.53.0</div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Built by <a href="https://jongle.me" target="_blank" rel="noopener" style="color:rgba(255,255,255,.75)">Jongle</a> · <a href="#creditsSection" onclick="openCredits(event)" style="color:rgba(255,255,255,.75)">Credits</a><span id="footerReport" hidden> · <a href="#" onclick="openReport(event)" style="color:rgba(255,255,255,.75)">Report a problem</a></span></div>
   <div style="font-size:11px;color:rgba(255,255,255,.55);font-family:var(--sans);line-height:1.6">Traverse: <a href="?traverse=biome-beats" onclick="openTravelLink('packs');return false" style="color:rgba(255,255,255,.75)">Biome Beats road trip</a> · <a href="?traverse=local-listening" onclick="openTravelLink('local');return false" style="color:rgba(255,255,255,.75)">Local Listening world flight</a></div>
 </div>

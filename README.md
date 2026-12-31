@@ -1,4 +1,4 @@
-# 🎵 MusicMap v1.52.2
+# 🎵 MusicMap v1.53.0
 
 **Wander your world in Music. Vibe, Customize and Share.**
 
@@ -96,7 +96,7 @@ To enable 6-character share codes with the snippet:
 1. Copy the contents of `musicmap-api.php` (requires PHP 7.4+)
 2. In WordPress, install the **WPCode** or **PHP Snippets** plugin
 3. Create a new snippet, paste the PHP, set it to run everywhere
-4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.52.2"}`
+4. Test it: visit `https://yoursite.com/?mm_action=ping` — you should see `{"ok":true,"status":"ok","version":"1.53.0"}`
 5. Standalone only: pass the endpoint to the app with `<script>window.MUSICMAP_CONFIG={shareApi:'https://yoursite.com/?mm_action='}</script>` before the app script
 
 Without the API, MusicMap falls back to local `MM-` encoded share codes (longer but functional).
@@ -113,7 +113,8 @@ Spotify tracks play in the browser through Spotify's Web Playback SDK, which nee
 - **Your own Client ID:** anyone else can create a free app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) (Web API + Web Playback SDK), add the Redirect URI shown in Settings, and paste the Client ID under "Use my own Spotify app". No Client Secret is needed.
 - **Add Spotify links:** Packs → Make or Import Pack → paste a Spotify playlist, album or track link (as many as you like, one at a time). Playlists must be ones you own or collaborate on; any album or track works. A pack uses one service, so Spotify links can't be mixed with YouTube or SoundCloud links in the same pack.
 - Spotify-only packs have no YouTube fallback; without Spotify connected, the app explains what's needed instead of playing.
-- **Plays on:** choose *This browser* or one of your Spotify apps (Spotify Connect). On a phone, pick the Spotify app: it keeps playing with the screen off, and it works on iPhone, where the browser player doesn't.
+- **Plays on:** choose *This browser* or one of your Spotify apps (Spotify Connect). On a phone, pick the Spotify app: it keeps playing with the screen off, and it works on iPhone, where the browser player doesn't. The choice lasts for one visit; the next one starts in this browser again.
+- **YouTube or Spotify:** with Spotify connected, the two small logos in the player switch which one plays your songs.
 
 ## ☁️ SoundCloud (Custom Packs)
 

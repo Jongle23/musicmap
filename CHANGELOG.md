@@ -1,6 +1,23 @@
 # MusicMap Changelog
 
-## v1.52.2 — Current
+## v1.53.0 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- With Spotify connected, a YouTube / Spotify switch in the player. The song playing starts again on the one you pick.
+
+### Changed
+- When the day's YouTube lookups run out, the message now apologizes, says it's because of extra visitors, and gives the reset time on your own clock. It shows at most every ten minutes instead of at every song.
+- Playing Spotify on another device now lasts for one visit. The next one starts in this browser again.
+- At a party you picked yourself, Share now links to that party.
+- A livestream that hasn't come on is tried again more often close to midnight. Paris has a second livestream.
+
+### Fixed
+- On Spotify, a second of another song no longer plays between artists or as a trip lands. Songs and artists now go to Spotify in one list.
+- The New Year's card only says you're watching a livestream when one is playing, and says so when one isn't on. The party picker does too.
+
+## v1.52.2
 
 **Release date:** 2026-12-31
 
