@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.1';
+const MM_VERSION = '1.49.2';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -11218,6 +11218,7 @@ function travelTick(){
   listenTick(now);
   if(now-rideLookAt>1500){ rideLookAt=now; rideLook(); passerTick(now); wildTick(now); cloudTick(now); }
   if(rideHop&&rideTrip()===rideHop){ if(rideFrac(rideHop)>=1) rideLanded(); else if(rideHop.vehicle!=='plane'&&travelMarker&&!mapZooming){ travelSurface(rideHop); rideTrail(rideHop,.3); } }
+  if(liveBehind()!==liveWasBehind){ liveWasBehind=!liveWasBehind; travelStatus(); renderTravel(); }
   if(!travelOn&&!travelTrip) return;
   if(following()) travelTour.wasLive=true; else if(travelTour?.wasLive&&!travelTrip) return finishTour(); // the night is over: roll the credits
   if(travelOn&&!travelTrip&&following()&&liveNow(travelTour.tour)?.go!==travelTour.at) travelDepart(true); // Santa (or midnight) is on the move: so are you
@@ -11237,6 +11238,9 @@ function travelTick(){
     if(f>=1&&t.landOnArrive&&t.mode===appMode) travelLandNow(t); // Radio, or Skip: land on arrival
   }
 }
+// Held on a live tour while it carried on without you: 'Hold' becomes 'Catch up', and one tap flies you to where it is now
+const liveBehind=()=>{ if(travelOn||travelTrip||!following()||!travelStops.length) return false; const n=liveNow(travelTour.tour); return !!n&&n.go!==travelTour.at; };
+let liveWasBehind=false;
 function travelStatus(msg){
   let text=msg||'';
   if(!text&&(travelOn||travelTrip)){
@@ -11247,7 +11251,7 @@ function travelStatus(msg){
     else if(following()){ text=!travelTour.at?'Santa is loading the sleigh':tourLastStop()?'Home at the North Pole':'With Santa in '+tourStop().city; }
     else if(appMode==='local'&&localChannel==='radio') text='Next stop in about '+Math.max(1,Math.ceil((travelStay()*60-travelRadioSec)/60))+' min';
     else { const stay=tourSongCount()||travelStay(); text='Song '+Math.min(stay,Math.max(1,travelCount))+' of '+stay+(tourLastStop()?' at the last stop':' here, then onward'); }
-  } else if(!text&&travelStops.length) text='Holding here. Tap Go to carry on.';
+  } else if(!text&&travelStops.length) text=liveBehind()?(onNye()?'Holding here. Midnight has moved on: tap Catch up to join it.':'Holding here. Santa has moved on: tap Catch up to join him.'):following()?'Holding here. The tour carries on, and you can catch up any time.':'Holding here. Tap Go to carry on.';
   document.querySelectorAll('.travel-status').forEach(el=>{ if(el.textContent!==text) el.textContent=text; });
 }
 function renderTravel(f){
@@ -11260,10 +11264,11 @@ function renderTravel(f){
   renderTourNote();
   document.querySelectorAll('.travel-panel').forEach(p=>{ p.hidden=!travelPanelOpen; });
   document.querySelectorAll('.travel-back').forEach(b=>{ b.disabled=!(travelTrip||travelStops.length>=2); });
-  document.querySelectorAll('.travel-hold').forEach(b=>{ b.setAttribute('aria-pressed',travelOn?'false':'true');
-    b.title=travelOn?'Stay at this place':'Carry on traveling';
-    b.querySelector('span').textContent=travelOn?'Hold':'Go';
-    b.querySelector('svg').innerHTML=travelOn?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':'<polygon points="6 4 20 12 6 20 6 4"/>'; });
+  const behind=liveBehind();
+  document.querySelectorAll('.travel-hold').forEach(b=>{ b.classList.toggle('behind',behind); b.setAttribute('aria-pressed',travelOn?'false':'true');
+    b.title=travelOn?'Stay at this place':behind?'Fly to where the tour is now':'Carry on traveling';
+    b.querySelector('span').textContent=travelOn?'Hold':behind?'Catch up':'Go';
+    b.querySelector('svg').innerHTML=travelOn?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':behind?'<polygon points="4 5 12 12 4 19"/><polygon points="13 5 21 12 13 19"/>':'<polygon points="6 4 20 12 6 20 6 4"/>'; });
   drawTravel(f);
 }
 function drawTravel(f){ // the vehicle on the map

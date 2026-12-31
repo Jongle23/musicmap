@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.49.1 — Current
+## v1.49.2 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- On a live tour (New Year's Eve or Santa), tap Hold to stay somewhere as long as you like. Once the tour moves on, the button becomes Catch up, and one tap flies you to where it is now.
+
+## v1.49.1
 
 **Release date:** 2026-12-31
 
