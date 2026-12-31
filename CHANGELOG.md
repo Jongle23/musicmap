@@ -1,6 +1,18 @@
 # MusicMap Changelog
 
-## v1.49.8 — Current
+## v1.50.0 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- New Year's Eve lights up by time zone. As midnight strikes, everywhere that shares it flashes red, then turns gold and twinkles for the rest of the night.
+- A glowing gold line runs around everything that's already in the new year, and carries the 2026 | 2027 sign. Sparks fly wherever it crosses the red midnight line.
+- A note under the countdown where the clocks could be confusing, like "*Following Australian Eastern Daylight Time".
+
+### Changed
+- The red midnight line moves west at one steady pace, wherever you fly.
+
+## v1.49.8
 
 **Release date:** 2026-12-31
 
