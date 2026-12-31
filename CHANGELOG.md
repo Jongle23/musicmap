@@ -1,6 +1,18 @@
 # MusicMap Changelog
 
-## v1.50.0 — Current
+## v1.50.1 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- A straight gold line for each time zone, with its name and countdown. The red line meets it just as that zone's midnight strikes, with a burst of sparks all the way down.
+- At each countdown, the map takes in both the city and the spot where the two lines will meet.
+
+### Fixed
+- The 2026 | 2027 sign is back on the red line and stays on it, instead of following you around.
+- The gold edge is drawn along the date line too.
+
+## v1.50.0
 
 **Release date:** 2026-12-31
 

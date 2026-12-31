@@ -659,10 +659,19 @@
 .musicmap-root:not(#mm-scope) .ny-line>.ny-core{position:absolute;top:0;bottom:0;left:-2px;width:4px;background:#ff1a1a}
 .musicmap-root:not(#mm-scope) .ny-line>.ny-glow{position:absolute;top:0;bottom:0;left:-18px;width:36px;background:linear-gradient(90deg,rgba(255,31,31,0),rgba(255,31,31,.16) 22%,rgba(255,31,31,.42) 36%,rgba(255,31,31,.75) 46%,rgba(255,31,31,.75) 54%,rgba(255,31,31,.42) 64%,rgba(255,31,31,.16) 78%,rgba(255,31,31,0))}
 .musicmap-root:not(#mm-scope) .ny-line{pointer-events:none;font:800 24px/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.musicmap-root:not(#mm-scope) .ny-tag{position:absolute;left:0;top:0;z-index:452;display:grid;grid-template-columns:1fr 1fr;width:max-content;border:4px solid #ffc93c;border-radius:10px;background:linear-gradient(#ffc93c,#ffc93c) 50% 0/4px 100% no-repeat,#14231f;pointer-events:none;font:800 24px/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .5s}
+.musicmap-root:not(#mm-scope) .ny-tag{position:absolute;left:0;top:0;z-index:452;display:grid;grid-template-columns:1fr 1fr;width:max-content;border:4px solid #ff1a1a;border-radius:10px;background:linear-gradient(#ff1a1a,#ff1a1a) 50% 0/4px 100% no-repeat,#14231f;pointer-events:none;font:800 24px/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .5s}
 .musicmap-root:not(#mm-scope) .ny-tag.on{opacity:1}
-.musicmap-root:not(#mm-scope) .ny-tag::before{content:'';position:absolute;inset:-4px;border-radius:10px;box-shadow:0 0 8px 3px rgba(255,201,60,.7),0 0 22px 9px rgba(255,201,60,.35);animation:nyGlow 2s ease-in-out infinite}
+.musicmap-root:not(#mm-scope) .ny-tag::before{content:'';position:absolute;inset:-4px;border-radius:10px;box-shadow:0 0 8px 3px rgba(255,31,31,.75),0 0 22px 9px rgba(255,31,31,.4);animation:nyGlow 2s ease-in-out infinite}
 .musicmap-root:not(#mm-scope) .ny-tag :is(b,i){position:relative;padding:6px 13px 4px;text-align:center;font-style:normal;font-weight:800;color:#fff6dc}
+.musicmap-root:not(#mm-scope) .ny-mark{z-index:451}
+.musicmap-root:not(#mm-scope) .ny-mark>.ny-core{left:-1.5px;width:3px;background:#ffc93c}
+.musicmap-root:not(#mm-scope) .ny-mark>.ny-glow{background:linear-gradient(90deg,rgba(255,201,60,0),rgba(255,201,60,.14) 25%,rgba(255,201,60,.5) 48%,rgba(255,201,60,.5) 52%,rgba(255,201,60,.14) 75%,rgba(255,201,60,0))}
+.musicmap-root:not(#mm-scope) .ny-mark:not(.in)>.ny-core{background:repeating-linear-gradient(#ffc93c 0 14px,transparent 14px 24px)}
+.musicmap-root:not(#mm-scope) .ny-zone{position:absolute;top:20%;left:0;transform:translateX(-50%);padding:6px 12px 5px;border:2px solid #ffc93c;border-radius:9px;background:#14231f;color:#fff6dc;text-align:center;font:800 18px/1.15 'Sofia Sans Extra Condensed','DM Sans',sans-serif;transition:top .45s ease}
+.musicmap-root:not(#mm-scope) .ny-zone :is(b,span){display:block}
+.musicmap-root:not(#mm-scope) .ny-zone span{color:#ffd166;font-size:16px;font-variant-numeric:tabular-nums}
+.musicmap-root:not(#mm-scope) .mode-packs .ny-zone{border-radius:0;font:400 9px/1.7 'Press Start 2P',monospace}
+.musicmap-root:not(#mm-scope) .mode-packs .ny-zone span{font-size:9px}
 .musicmap-root:not(#mm-scope) .ny-field{position:absolute;left:0;top:0;z-index:430;width:0;height:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .8s ease;will-change:transform}
 .musicmap-root:not(#mm-scope) .ny-field.on{opacity:1}
 .musicmap-root:not(#mm-scope) .ny-field.on.zooming{opacity:0;transition-duration:.12s}
