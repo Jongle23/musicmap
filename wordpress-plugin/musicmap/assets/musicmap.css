@@ -878,6 +878,7 @@
 .musicmap-root:not(#mm-scope) .tour-note{width:100%;text-align:left;font-family:var(--sans);font-size:13px;line-height:1.5}
 .musicmap-root:not(#mm-scope) .tour-note b,.musicmap-root:not(#mm-scope) .tour-note small{display:block}
 .musicmap-root:not(#mm-scope) .tour-note b{font-size:15px;line-height:1.25}
+.musicmap-root:not(#mm-scope) .tour-note small:empty{display:none}
 .musicmap-root:not(#mm-scope) .tour-note small{margin-top:2px;font-size:12px;opacity:.85}
 .musicmap-root:not(#mm-scope) .tour-note p{margin:6px 0 4px}
 .musicmap-root:not(#mm-scope) .tour-fold{float:right;min-height:32px;margin:0 0 4px 10px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font:600 12px/1.2 var(--sans);cursor:pointer}

@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.52.0 — Current
+## v1.52.1 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- The New Year's trip says where you are once, instead of on every line, and stamps no longer read "Singapore, Singapore".
+
+## v1.52.0
 
 **Release date:** 2026-12-31
 

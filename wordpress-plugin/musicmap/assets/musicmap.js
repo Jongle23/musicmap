@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.52.0';
+const MM_VERSION = '1.52.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9295,7 +9295,7 @@ function travelStamp(dest){
   if(!leafletMap||typeof L==='undefined') return;
   const old=travelStamps.findIndex(s=>s.label===dest.label); if(old>=0) travelStamps.splice(old,1)[0].m.remove();
   const look=stampLook(dest.cc||'',dest.city), key=(dest.cc||'')+'|'+dest.city, lv=stampLevel(stampMins(key,Object.prototype.hasOwnProperty.call(gs('passport',{})||{},key)?gs('passport',{})[key]:null)), tilt=(Math.random()*16-8).toFixed(1);
-  const m=skyMarker(dest,'','<div class="mm-stamp s'+look.shape+(lv.at?' lv':'')+'" style="'+(lv.at?'--metal:'+lv.color+';':'')+'--tilt:'+tilt+'deg;--ink2:'+look.ink+';--tint:'+look.tint+'">'+look.svg+'<b style="font-size:'+stampFont(dest.city)+'px">'+esc(dest.city)+'</b><small>'+esc(dest.label.split(', ').pop())+'</small>'+(travelTour&&dest.tourAt!==undefined&&(!onNye()||nyHere===dest.city||nySeen(dest))?'<i class="mm-stamp-tour" title="'+esc(travelTour.tour.name)+'">'+esc(tagText(tourTag(travelTour.tour)))+'</i>':'')+'</div>',700), el=m.getElement()?.querySelector('.mm-stamp');
+  const m=skyMarker(dest,'','<div class="mm-stamp s'+look.shape+(lv.at?' lv':'')+'" style="'+(lv.at?'--metal:'+lv.color+';':'')+'--tilt:'+tilt+'deg;--ink2:'+look.ink+';--tint:'+look.tint+'">'+look.svg+'<b style="font-size:'+stampFont(dest.city)+'px">'+esc(dest.city)+'</b>'+(dest.label.split(', ').pop()===dest.city?'':'<small>'+esc(dest.label.split(', ').pop())+'</small>')+(travelTour&&dest.tourAt!==undefined&&(!onNye()||nyHere===dest.city||nySeen(dest))?'<i class="mm-stamp-tour" title="'+esc(travelTour.tour.name)+'">'+esc(tagText(tourTag(travelTour.tour)))+'</i>':'')+'</div>',700), el=m.getElement()?.querySelector('.mm-stamp');
   if(el){ // tap it to go back there
     const again=e=>{ if(el.closest('.leaflet-marker-icon')?.mmGroup&&e.type==='click') return; e.preventDefault(); e.stopPropagation(); returnToStamp(dest); };
     el.tabIndex=0; el.setAttribute('role','button'); el.setAttribute('aria-label','Go back to '+dest.label); el.title='Go back to '+dest.label;
@@ -9883,8 +9883,8 @@ function nyWind(now){
   const own=!!s&&(!!nyPick||!travelOn), key=say&&say+s.city+own; // own: you're here by choice, not with the tour
   if(el.dataset.key===key) return; el.dataset.key=key; el.textContent=''; el.hidden=!say; if(!say) return;
   const city=s.city, btn=(t,fn)=>{ const b=mk('button','ny-btn',t); b.type='button'; b.onclick=fn; el.append(b); };
-  if(say==='live'){ el.append(mk('span','','The party in '+city+' may be winding down.')); btn('Play music',()=>nySwap(city,true)); if(own) btn('Rejoin the tour',nyRejoin); btn('Keep watching',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
-  else if(say==='songs'){ el.append(mk('span','','The party in '+city+' may be winding down.')); btn('Rejoin the tour',nyRejoin); btn('Keep listening',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
+  if(say==='live'){ el.append(mk('span','','The party may be winding down.')); btn('Play music',()=>nySwap(city,true)); if(own) btn('Rejoin the tour',nyRejoin); btn('Keep watching',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
+  else if(say==='songs'){ el.append(mk('span','','The party may be winding down.')); btn('Rejoin the tour',nyRejoin); btn('Keep listening',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
   else { btn('Back to the livestream',()=>nySwap(city,false)); if(own) btn('Rejoin the tour',nyRejoin); }
 }
 function nyStream(s,now=Date.now(),any=false){ // the livestream to show there now: [video, who runs it]
@@ -9926,7 +9926,7 @@ function nyStayDraw(now){
       if(nyPick||!travelOn) btn(row,'Rejoin the tour',nyRejoin);
     }
     if(!s) return; const put=(e,text)=>{ if(e&&e.textContent!==text) e.textContent=text; };
-    put(el.firstChild,fly?'':!travelOn?'Staying in '+s.city+' as long as you like':left?left[0]>now?'Here for '+nySay(left[0]-now)+', then '+left[1].city:'Off to '+left[1].city:'');
+    put(el.firstChild,fly?'':!travelOn?'Staying as long as you like':left?left[0]>now?'Here for '+nySay(left[0]-now)+', then '+left[1].city:'Off to '+left[1].city:'');
   });
   document.querySelectorAll('.travel-status,.mini-at').forEach(el=>{ // the party picker, next to 'Counting down with …'
     let p=el.nextElementSibling; if(!p?.classList.contains('ny-pick')){ if(!s) return; p=mk('select','ny-pick'); p.setAttribute('aria-label','Pick a party to fly to'); p.onchange=()=>{ const i=p.value===''?-1:+p.value; p.value=''; if(i>=0) nyGo(i); }; el.after(p); }
@@ -9974,7 +9974,7 @@ function santaSongs(keep){ // keep: the same songs again, as the channel's own l
   const heard=santaHeard(), from=(x,p=s)=>x[0]===p.city||(p.cc&&x[0]===p.cc), ahead=T.tour.stops.slice(T.at+1);
   const rank=x=>{ const h=heard.indexOf(x[3]), here=from(x); return h<0?here?0:ahead.some(p=>from(x,p))?3:2:here&&h<heard.length-SANTA_STAY?1:4+h; };
   const all=liveSongs(), songs=shuffledIdx(all.length).map(i=>all[i]).sort((a,b)=>rank(a)-rank(b)).slice(0,SANTA_STAY).map(([,a,t,v])=>[a,t,v]);
-  const live=onNye()?nyStream(s):null; if(live) songs.unshift([live[1],'Live from '+s.city,live[0],'','',true]); // the livestream first
+  const live=onNye()?nyStream(s):null; if(live) songs.unshift(['Livestream',live[1],live[0],'','',true]); // the livestream first
   T.mix={at:T.at,songs,live:live?.[0]}; return songs;
 }
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); // in your own time
@@ -10162,9 +10162,10 @@ async function startTour(t,how){ // how: 'on' to carry on where you left it, 'ne
   travelLent=null; chanGenre=null; travelTour=spot?{tour:spot.trip,at:spot.at-1,back:spot,log:spot.log}:{tour:rollTour(t),at:-1}; tourTune(); if(localChannel==='popular') chanGenre=CHART_TOP; travelOn=travelPanelOpen=true; travelTickAt=Date.now();
   travelDepart(true); // off to the first stop, or the one you left
 }
+const stopLabel=s=>s.city+(s.country&&s.country!==s.city?', '+s.country:''); // Singapore, not Singapore, Singapore
 function tourNext(){ // where travelDepart goes next
   const at=following()?liveNow(travelTour.tour)?.go??-1:travelTour.at+1, s=travelTour.tour.stops[at]; if(!s) return null;
-  return {lat:s.lat, lon:s.lon, city:s.city, label:s.city+(s.country?', '+s.country:''), cc:s.cc, tourAt:at};
+  return {lat:s.lat, lon:s.lon, city:s.city, label:stopLabel(s), cc:s.cc, tourAt:at};
 }
 // Anything that would take you off a tour asks first. Returns true when it's fine to carry on right away.
 function tourAllows(go){
@@ -10263,7 +10264,7 @@ function renderTourNote(){
     if(el.dataset.key===key) return; el.dataset.key=key; el.hidden=!travelTour; el.textContent=''; if(!travelTour) return;
     const t=travelTour.tour, add=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; el.append(e); return e; };
     const fold=add('button','Hide story','tour-fold'); fold.type='button'; fold.setAttribute('aria-expanded','true'); fold.onclick=()=>tourFold(!el.classList.contains('folded')); el.classList.remove('folded'); // a new stop opens its story
-    add('b',t.name); add('small',s?(t.live?'':'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · ')+s.city:t.live?(t===NY_TOUR?'Off to the countdown':'Off to meet Santa'):(back?'Back to '+t.stops[back.at].city:'Off to '+t.stops[0].city),'tour-note-at');
+    add('b',t.name); add('small',s?(t.live?'':'Stop '+(travelTour.at+1)+' of '+t.stops.length+' · '+s.city):t.live?(t===NY_TOUR?'Off to the countdown':'Off to meet Santa'):(back?'Back to '+t.stops[back.at].city:'Off to '+t.stops[0].city),'tour-note-at');
     add('p',s?(t===NY_TOUR?nyStory(travelTour.at):t.live?santaStory(travelTour.at):s.text):t.about);
     if(s?.src){ const a=add('a','Read more on Wikipedia'); a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(s.src.replace(/ /g,'_')); a.target='_blank'; a.rel='noopener noreferrer'; }
     add('p','','tour-song').hidden=true; if(t===NY_TOUR){ add('div','','ny-clock'); const tz=s&&NY_CLOCKS[s.city]; if(tz) add('div','*Following '+tz,'ny-tz'); add('div','','ny-stay').hidden=true; }
@@ -10342,7 +10343,7 @@ function renderTourEditor(box){
     if(tourMixed(d)) box.append(mk('p','tours-tip','Each trip deals out the shuffled stops again. Stops that stay put keep their place.'));
   }
   d.stops.forEach((s,i)=>{
-    const el=mk('div','tours-stop'), head=mk('div','tours-stop-head'), ch=s.ch||d.ch; head.append(mk('b','',(i+1)+'. '+s.city+(s.country?', '+s.country:'')));
+    const el=mk('div','tours-stop'), head=mk('div','tours-stop-head'), ch=s.ch||d.ch; head.append(mk('b','',(i+1)+'. '+stopLabel(s)));
     const b=(label,title,off,fn)=>{ const x=mk('button','pill-btn',label); x.title=title; x.setAttribute('aria-label',title+': '+s.city); x.disabled=off; x.onclick=()=>{ fn(); again(); }; head.append(x); };
     b('↑','Move up',!i,()=>d.stops.splice(i-1,0,d.stops.splice(i,1)[0])); b('↓','Move down',i===d.stops.length-1,()=>d.stops.splice(i+1,0,d.stops.splice(i,1)[0])); b('✕','Remove',false,()=>d.stops.splice(i,1));
     const open=tourOpen.has(s), fold=mk('button','pill-btn',open?'Done':'Edit'); fold.setAttribute('aria-label',(open?'Fold away: ':'Edit: ')+s.city); fold.setAttribute('aria-expanded',String(open)); fold.onclick=()=>{ if(open) tourOpen.delete(s); else tourOpen.add(s); again(); }; head.insertBefore(fold,head.children[1]);
@@ -10677,7 +10678,7 @@ function nyWitness(now){ // there before midnight and still there when it strike
   if(!s){ nyWait=''; return; } if(left>0){ nyWait=s.city; return; } if(nyWait!==s.city) return;
   nyWait=''; if(left<-120000) return; nyHere=s.city; ss('nySaw','newyear-'+(nyYear(now)+1));
   const all={...gs('passport',{})}, k=s.cc+'|'+s.city, was=all[k]; if(was&&typeof was==='object'){ const tag=tourTag(NY_TOUR); all[k]={...was,tours:[tag,...(Array.isArray(was.tours)?was.tours.map(savedTag):[])].filter(Boolean).filter((x,i,l)=>l.findIndex(y=>y.n===x.n)===i).slice(0,3)}; ss('passport',all); if(passportShown()) renderPassport(); }
-  travelStamp({lat:s.lat,lon:s.lon,city:s.city,label:s.city+(s.country?', '+s.country:''),cc:s.cc,tourAt:travelTour.at}); // the one on the map gets its 🎆 NYE
+  travelStamp({lat:s.lat,lon:s.lon,city:s.city,label:stopLabel(s),cc:s.cc,tourAt:travelTour.at}); // the one on the map gets its 🎆 NYE
 }
 function eventStamps(){
   const own=gs('eventStamps',{}), all=new Map(), put=(k,at)=>{ if(/^(newyear|santa)-20\d\d$/.test(k)&&Number.isFinite(at)&&at>0&&at<8.64e15&&!all.has(k)) all.set(k,at); };
@@ -10812,7 +10813,7 @@ function renderPassport(){
     for(const [k,v] of [['--ink2',look.ink],['--tint',look.tint],['--third',look.third],['--flag',flagStops(look.bands)],['--tilt',((h>>>3)%11-5)+'deg']]) el.style.setProperty(k,v);
     const add=(tag,text,cls)=>{ const e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; el.append(e); return e; };
     add('div','','pp-mark').innerHTML=look.svg;
-    add('b',x.city); if(x.country) add('small',x.country,'cap');
+    add('b',x.city); if(x.country&&x.country!==x.city) add('small',x.country,'cap');
     const own=x.cc&&localCountryName(x.cc,x.country); if(own){ const e=add('small',own.name); e.lang=own.lang; e.dir='auto'; }
     add('div','','pp-flag');
     const t=add('time',passportDate(x.last)); t.dateTime=new Date(x.last).toISOString(); t.title='Last visit: '+new Date(x.last).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
@@ -10901,7 +10902,7 @@ function drawPassport(list,pics=[]){
     if(art){ const [x0,y0,x1,y1]=shapeBox(art), g=look.down?c.createLinearGradient(x0,0,x1,0):c.createLinearGradient(0,y0,0,y1), n=look.bands.length; look.bands.forEach((b,i)=>{ g.addColorStop(i/n,b); g.addColorStop((i+1)/n,b); }); c.fillStyle=g; }
     c.fill(path); c.stroke(path); c.restore();
     const inside=look.shape===1?170:164; let y=-t/2+118;
-    write(x.city.toUpperCase(),0,y,25,700,inside); y+=20; if(x.country){ write(x.country.toUpperCase(),0,y,15,500,inside); y+=18; } if(own){ write(own.name,0,y,15,500,inside); y+=12; }
+    write(x.city.toUpperCase(),0,y,25,700,inside); y+=20; if(x.country&&x.country!==x.city){ write(x.country.toUpperCase(),0,y,15,500,inside); y+=18; } if(own){ write(own.name,0,y,15,500,inside); y+=12; }
     look.bands.forEach((b,i,l)=>{ c.fillStyle=b; c.fillRect(-36+i*72/l.length,y-1,72/l.length+.3,9); }); c.strokeStyle=look.ink; c.lineWidth=1.500; c.strokeRect(-36,y-1,72,9); c.fillStyle=look.ink;
     write((x.tours.length?x.tours.slice(0,2).map(tagText).join(' ')+' · ':'')+new Date(x.last).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+(lv.at?' · '+lv.name+(lv.stars?' ★'+lv.stars:''):''),0,y+29,17,600,inside); c.restore();
   });
@@ -11389,7 +11390,7 @@ function travelStatus(msg){
     const t=travelTrip;
     if(t?.state==='finding') text=appMode==='local'?'Scanning for the next place…':'Looking for somewhere new…';
     else if(t?.state==='moving') text=({plane:'Flying to ',boat:'Sailing to '}[travelKind(t)]||'Driving to ')+t.dest.label+(following()?' · lands at '+clock(liveLands(travelTour.tour,t.dest.tourAt)):appMode==='local'&&localChannel==='radio'?'':' · after this song');
-    else if(onNye()&&following()){ const s=tourStop(), left=s?nyMidnight(travelTour.at)-Date.now():0; text=!s?'':left>0?'Counting down with '+s.city:'Happy New Year, '+s.city+'!'; }
+    else if(onNye()&&following()){ const s=tourStop(), left=s?nyMidnight(travelTour.at)-Date.now():0; text=!s?'':left>0?'Counting down':'Celebrating'; }
     else if(following()){ text=!travelTour.at?'Santa is loading the sleigh':tourLastStop()?'Home at the North Pole':'With Santa in '+tourStop().city; }
     else if(appMode==='local'&&localChannel==='radio') text='Next stop in about '+Math.max(1,Math.ceil((travelStay()*60-travelRadioSec)/60))+' min';
     else { const stay=tourSongCount()||travelStay(); text='Song '+Math.min(stay,Math.max(1,travelCount))+' of '+stay+(tourLastStop()?' at the last stop':' here, then onward'); }
@@ -12497,7 +12498,7 @@ function renderLocalHeader(){
   else nameEl.textContent=!localPoint?'Choose a spot':placeLabel(pl);
   if(locatingNow) busyText(subEl,'Finding you…');
   else subEl.textContent=!localPoint?'':
-    [pl?.country||'', localPoint.source==='gps'?'Live tracking':'Pinned spot'].filter(Boolean).join(' · ');
+    [pl?.country&&pl.country!==pl.city?pl.country:'', localPoint.source==='gps'?'Live tracking':following()?'':'Pinned spot'].filter(Boolean).join(' · ');
   renderChannelTabs();
 }
 // Channel sub-menu at the top of the Channels tab
@@ -14297,8 +14298,9 @@ function setChanNowPlaying(it,title,sub,via){
   if(it&&travelTour) tourSongNote(it.tour===tourKey()?it:null);
   const pl=localPoint?.place;
   const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):localChannel==='roots'?'Roots of '+theCountry(pl?.country||'this country'):chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
+  const plain=!!it&&onNye()&&following(); // the card above already says where you are
   document.getElementById('npTrack').textContent=title||(it?(it.kind==='song'?it.title:(it._song||it.name)):'');
-  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+' · '+where:(it.genre?it.genre+' · ':'')+where):'');
+  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+(plain?'':' · '+where):(it.genre?it.genre+' · ':'')+where):'');
   const src=document.getElementById('npSource');
   const s2=it?(via==='spotify'||via==='apple'?via:'youtube'):null;
   src.innerHTML=s2?SOURCE_ICONS[s2]:''; src.title=s2?'Playing from '+SOURCE_LABELS[s2]:'';
