@@ -1,6 +1,13 @@
 # MusicMap Changelog
 
-## v1.50.1 — Current
+## v1.50.2 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- A calmer map on New Year's Eve: one time zone line at a time, with a short label at its foot, a thinner gold edge, fewer twinkles, and no speech bubbles on a small map.
+
+## v1.50.1
 
 **Release date:** 2026-12-31
 

@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.50.1';
+const MM_VERSION = '1.50.2';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -11701,6 +11701,7 @@ function santaTalk(now){ // a few seconds after he gets somewhere, then once in 
   if(!m||away){ santaAt=''; return; }
   const p=localPoint?.place, h=travelHere(), key=appMode==='local'?(p?.cc?p.cc+(p.city||''):''):h?h.lat.toFixed(1)+','+h.lon.toFixed(1):''; if(!key) return; // (its name is still being looked up)
   if(appMode+key!==santaAt){ santaAt=appMode+key; santaSayAt=now+3000; return; }
+  if(nyLine&&leafletMap.getSize().y<420) return; // no room for a greeting next to the lines and the sign
   if(now>=santaSayAt) santaSayAt=now+(santaSay(m)?60000+Math.random()*60000:5000);
 }
 function setXmas(on){ ss('christmas',!!on); santaSwap(); }
@@ -11974,7 +11975,7 @@ function nyFieldDraw(m){
   // the edge: borders with the new year on just one side
   const e=set(edge,dpr), line=new Path2D(); f.front=[];
   for(const a of arcs){ if(a.flat||a.of.length<2) continue; const n=a.of.filter(x=>x<=m).length; if(!n||n===a.of.length) continue; for(const k of K) if(hit(a.box,k)){ trace(line,a.p,k,false,true); f.front.push(a.p.map((v,i)=>i%2?v*W-oy:(v+k)*W-ox)); } }
-  [[22,.1],[14,.18],[8,.35],[3.5,1]].forEach(([lw,al])=>{ e.lineWidth=lw; e.strokeStyle='rgba(255,201,60,'+al+')'; e.stroke(line); }); e.lineWidth=1.2; e.strokeStyle='#fff3c4'; e.stroke(line);
+  const thin=size.x<700?.55:.8; [[16,.08],[9,.2],[3,.9]].forEach(([lw,al])=>{ e.lineWidth=lw*thin; e.strokeStyle='rgba(255,201,60,'+al+')'; e.stroke(line); });
   const now=zones.filter(q=>q.mid<=m&&q.mid>m-NY_HOT), g2=set(hot,now.length?.5:.01); if(now.length){ const p=now.map(shape); g2.fillStyle='rgba(255,31,31,.42)'; p.forEach(q=>g2.fill(q,'evenodd')); [[24,.25],[12,.5],[4,1]].forEach(([lw,al])=>{ g2.lineWidth=lw; g2.strokeStyle='rgba(255,31,31,'+al+')'; p.forEach(q=>g2.stroke(q)); }); }
   hot.classList.toggle('flash',now.length>0);
   Object.assign(f,{z,W,ox,oy,w,h,pad,inn:inn.length,hot:now.length,drawn:Date.now(),at:map.unproject([ox,oy],z)}); nyFieldPut();
@@ -12007,7 +12008,7 @@ function nySignPut(now,cards){
 }
 function nySignAt(){ const f=nyField, map=leafletMap; if(!f||nyLineAt===null) return; const x=map.latLngToLayerPoint([0,nyLineAt+360*Math.round((map.getCenter().lng-nyLineAt)/360)]).x, off=L.DomUtil.getPosition(map.getPane('mapPane'))||{x:0,y:0}; f.signX=x+off.x; f.sign.style.transform='translate3d('+x+'px,'+((f.signY??0)-off.y)+'px,0) translateX(-50%)'; }
 // A straight gold line for each time zone, on the meridian its clocks are set by. The red line gets there just as its midnight strikes.
-// There are two at a time: the zone that's next, and the last one to reach the new year. Each says which it is.
+// Just one at a time, so the map stays calm: the next countdown on the trip, or for its first minute, the zone that has just had its midnight.
 const NY_NAMES={840:'Line Islands Time',825:'Chatham Daylight Time',780:'New Zealand Daylight Time',720:'Fiji Time',660:'Australian Eastern Daylight Time',630:'Australian Central Daylight Time',600:'Australian Eastern Standard Time',570:'Australian Central Standard Time',540:'Japan & Korea Standard Time',525:'Eucla Time',480:'China & Singapore Time',420:'Indochina Time',390:'Myanmar Time',360:'Bangladesh Time',345:'Nepal Time',330:'India Standard Time',300:'Pakistan Time',270:'Afghanistan Time',240:'Gulf Standard Time',210:'Iran Standard Time',180:'Moscow & East Africa Time',120:'Eastern European Time',60:'Central European Time',0:'Greenwich Mean Time','-60':'Cape Verde Time','-120':'Greenland Time','-180':'Brasília Time','-210':'Newfoundland Standard Time','-240':'Atlantic Standard Time','-300':'Eastern Standard Time','-360':'Central Standard Time','-420':'Mountain Standard Time','-480':'Pacific Standard Time','-540':'Alaska Standard Time','-570':'Marquesas Time','-600':'Hawaii Standard Time','-660':'Samoa Standard Time'}; // (12 hours behind, nobody lives there)
 const nyUtc=o=>{ const n=Math.abs(o), m=n%60; return 'UTC'+(o<0?'−':'+')+Math.floor(n/60)+(m?':'+String(m).padStart(2,'0'):''); };
 let nyMarks=new Map(); // when it strikes → {el, lon}
@@ -12016,17 +12017,16 @@ function nyMarkAt(q){ // like the red line: as tall as the view, and always righ
   const far=q.x<-220||q.x>size.x+220; q.el.style.visibility=far?'hidden':''; if(far) return; q.el.style.height=size.y+'px'; q.el.style.transform='translate3d('+x+'px,'+-off.y+'px,0)';
 }
 function nyMarksDraw(now,m,cards){
-  const map=leafletMap, mids=Object.keys(NY_NAMES).map(o=>840-o).sort((a,b)=>a-b), next=mids.find(x=>x>m), last=mids.filter(x=>x<=m).pop(), want=[last,last!==undefined&&m-last<.3?undefined:next].filter(x=>x!==undefined); // (the next one waits for the fanfare to finish)
+  const map=leafletMap, mids=NY_TOUR.stops.filter(s=>s.main&&NY_NAMES[840-s.mid]).map(s=>s.mid), want=[mids.find(x=>x>m-1)].filter(x=>x!==undefined);
   nyMarks.forEach((q,k)=>{ if(want.includes(k)&&q.map===map) return; nyMarks.delete(k); q.el.classList.remove('on'); setTimeout(()=>q.el.remove(),900); });
   for(const k of want){
-    let q=nyMarks.get(k); if(!q){ const el=mk('div','ny-line ny-mark'); el.setAttribute('aria-hidden','true'); el.append(mk('div','ny-glow'),mk('div','ny-core')); const t=mk('div','ny-zone'); t.append(mk('b','',NY_NAMES[840-k]),mk('span','','')); el.append(t); map.getPane('mapPane').append(el); q={el,tag:t,lon:(840-k)/4,map}; nyMarks.set(k,q); requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); }
+    let q=nyMarks.get(k); if(!q){ const el=mk('div','ny-line ny-mark'); el.setAttribute('aria-hidden','true'); el.append(mk('div','ny-glow'),mk('div','ny-core')); const t=mk('div','ny-zone'); t.append(mk('b','',NY_NAMES[840-k].replace(/ (Standard |Daylight |Mean )?Time$/,'')+' '+nyUtc(840-k)),mk('span','','')); el.append(t); map.getPane('mapPane').append(el); q={el,tag:t,lon:(840-k)/4,map}; nyMarks.set(k,q); requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on'))); }
     q.el.classList.toggle('in',k<=m); nyMarkAt(q);
-    const text=nyUtc(840-k)+' · '+(k<=m?'It’s '+(nyYear(now)+1)+'!':'midnight in '+nySay((k-m)*60000)), e=q.tag.lastElementChild; if(e.textContent!==text) e.textContent=text;
-    const wide=map.getSize().x, half=q.tag.offsetWidth/2, nudge=q.x>0&&q.x<wide?Math.round(Math.max(half+8,Math.min(wide-half-8,q.x))-q.x):0; if(q.nudge!==nudge){ q.nudge=nudge; q.tag.style.left=nudge+'px'; } // all of its name in view
-    // its name slides down the line to the first open spot; the one that's next keeps below the last one's
-    const size=map.getSize(), W=q.tag.offsetWidth, H=q.tag.offsetHeight; if(!W||q.x<-W||q.x>size.x+W) continue;
-    const f=nyField, sw=f.sign.offsetWidth/2, block=[...cards,[f.signX-sw,f.signY-4,f.signX+sw,f.signY+f.sign.offsetHeight+4]]; if(k===next&&nyMarks.get(last)?.y!==undefined){ const p=nyMarks.get(last); block.push([p.x+p.nudge-p.tag.offsetWidth/2,p.y,p.x+p.nudge+p.tag.offsetWidth/2,p.y+H]); }
-    let y=size.y*.2; for(let n=0;n<10;n++){ const c=block.find(z=>z[0]<q.x+nudge+W/2+8&&z[2]>q.x+nudge-W/2-8&&z[1]<y+H+10&&z[3]>y-10); if(!c) break; y=c[3]+12; } if(y+H>size.y*.86) y=size.y*.2; if(Math.abs((q.y??-99)-y)>1){ q.y=y; q.tag.style.top=Math.round(y)+'px'; }
+    const e=q.tag.lastElementChild, text=k<=m?'It’s '+(nyYear(now)+1)+'!':nySay((k-m)*60000); if(e.textContent!==text) e.textContent=text;
+    const size=map.getSize(), W=q.tag.offsetWidth, H=q.tag.offsetHeight; if(!W) continue; const half=W/2, nudge=q.x>0&&q.x<size.x?Math.round(Math.max(half+8,Math.min(size.x-half-8,q.x))-q.x):0; if(q.nudge!==nudge){ q.nudge=nudge; q.tag.style.left=nudge+'px'; } // all of its name in view
+    if(q.x<-W||q.x>size.x+W) continue; // its name is at the foot of the line, away from the 2026 | 2027 sign, or as low as the cards leave room for
+    const x=q.x+nudge, f=nyField, sw=f.sign.offsetWidth/2, block=[...cards,[f.signX-sw,f.signY-4,f.signX+sw,f.signY+f.sign.offsetHeight+4]], foot=size.y-H-26;
+    let y=foot; for(let n=0;n<10;n++){ const c=block.find(z=>z[0]<x+half+8&&z[2]>x-half-8&&z[1]<y+H+8&&z[3]>y-8); if(!c) break; y=c[1]-H-12; } if(y<6) y=foot; if(Math.abs((q.y??-99)-y)>1){ q.y=y; q.tag.style.top=Math.round(y)+'px'; }
   }
 }
 function nyMarksEnd(){ nyMarks.forEach(q=>{ q.el.classList.remove('on'); setTimeout(()=>q.el.remove(),900); }); nyMarks.clear(); }
@@ -12037,7 +12037,7 @@ function nySparkle(now,m){
   if(f.el.classList.contains('zooming')||pocketOn) return;
   const put=(cls,x,y,html,ms)=>{ const e=mk('i',cls); e.style.left=x+'px'; e.style.top=y+'px'; e.innerHTML=html; f.el.append(e); setTimeout(()=>e.remove(),ms); return e; }; // app-written markup only
   const star=(c,s)=>px?'<svg viewBox="0 0 5 5" width="'+Math.round(s/5)*5+'" height="'+Math.round(s/5)*5+'" shape-rendering="crispEdges"><path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z" fill="'+c+'"/></svg>':'<svg viewBox="-10 -10 20 20" width="'+s+'" height="'+s+'"><path d="M0-10Q1.200-1.200 10 0 1.200 1.200 0 10-1.200 1.200-10 0-1.200-1.200 0-10Z" fill="'+c+'"/></svg>';
-  const n=f.el.querySelectorAll('.ny-twinkle').length, most=few?14:34;
+  const n=f.el.querySelectorAll('.ny-twinkle').length, most=few?8:22;
   for(let i=0;i<(few?2:4)&&n+i<most;i++){ const x=(Math.random()*size.x+b.x-a.x)/f.k, y=(Math.random()*size.y+b.y-a.y)/f.k; if(nyInside(x,y)) put('ny-twinkle',x,y,star(Math.random()<.3?'#fffbe6':'#ffd21f',10+Math.random()*12),1900); }
   const struck=[...nyMarks].find(([k])=>k<=m&&m-k<.25); // the red line has just met this zone's: fanfare all the way down
   if(now-nyFleckAt<(struck?200:420)||!nyLine) return; nyFleckAt=now;

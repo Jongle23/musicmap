@@ -665,13 +665,11 @@
 .musicmap-root:not(#mm-scope) .ny-tag :is(b,i){position:relative;padding:6px 13px 4px;text-align:center;font-style:normal;font-weight:800;color:#fff6dc}
 .musicmap-root:not(#mm-scope) .ny-mark{z-index:451}
 .musicmap-root:not(#mm-scope) .ny-mark>.ny-core{left:-1.5px;width:3px;background:#ffc93c}
-.musicmap-root:not(#mm-scope) .ny-mark>.ny-glow{background:linear-gradient(90deg,rgba(255,201,60,0),rgba(255,201,60,.14) 25%,rgba(255,201,60,.5) 48%,rgba(255,201,60,.5) 52%,rgba(255,201,60,.14) 75%,rgba(255,201,60,0))}
+.musicmap-root:not(#mm-scope) .ny-mark>.ny-glow{background:linear-gradient(90deg,rgba(255,201,60,0),rgba(255,201,60,.05) 25%,rgba(255,201,60,.28) 48%,rgba(255,201,60,.28) 52%,rgba(255,201,60,.05) 75%,rgba(255,201,60,0))}
 .musicmap-root:not(#mm-scope) .ny-mark:not(.in)>.ny-core{background:repeating-linear-gradient(#ffc93c 0 14px,transparent 14px 24px)}
-.musicmap-root:not(#mm-scope) .ny-zone{position:absolute;top:20%;left:0;transform:translateX(-50%);padding:6px 12px 5px;border:2px solid #ffc93c;border-radius:9px;background:#14231f;color:#fff6dc;text-align:center;font:800 18px/1.15 'Sofia Sans Extra Condensed','DM Sans',sans-serif;transition:top .45s ease}
-.musicmap-root:not(#mm-scope) .ny-zone :is(b,span){display:block}
-.musicmap-root:not(#mm-scope) .ny-zone span{color:#ffd166;font-size:16px;font-variant-numeric:tabular-nums}
+.musicmap-root:not(#mm-scope) .ny-zone{position:absolute;top:80%;left:0;transform:translateX(-50%);display:flex;gap:8px;padding:4px 9px 3px;border:1px solid #ffc93c;border-radius:7px;background:rgba(20,35,31,.92);color:#fff6dc;font:800 15px/1.2 'Sofia Sans Extra Condensed','DM Sans',sans-serif;transition:top .45s ease}
+.musicmap-root:not(#mm-scope) .ny-zone span{color:#ffd166;font-variant-numeric:tabular-nums}
 .musicmap-root:not(#mm-scope) .mode-packs .ny-zone{border-radius:0;font:400 9px/1.7 'Press Start 2P',monospace}
-.musicmap-root:not(#mm-scope) .mode-packs .ny-zone span{font-size:9px}
 .musicmap-root:not(#mm-scope) .ny-field{position:absolute;left:0;top:0;z-index:430;width:0;height:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .8s ease;will-change:transform}
 .musicmap-root:not(#mm-scope) .ny-field.on{opacity:1}
 .musicmap-root:not(#mm-scope) .ny-field.on.zooming{opacity:0;transition-duration:.12s}
