@@ -1949,7 +1949,7 @@ function setFull(kind){
   if(kind!=='map'&&fullKind==='map'&&welcomeWaiting&&!travelTour){ welcomeWaiting=false; setTimeout(welcome,600); } // (not in the middle of a tour)
   if(kind!=='map') tourCreditsEnd(true);
   const was=fullKind; fullKind=kind;
-  app.classList.toggle('mm-full',!!kind); app.classList.toggle('mm-mapview',kind==='map'); app.classList.remove('mm-idle'); mapFit();
+  app.classList.toggle('mm-full',!!kind); app.classList.toggle('mm-mapview',kind==='map'); app.classList.remove('mm-idle','mm-more'); mapFit();
   // set here, not in the styles: the plugin's styles only reach inside the app, and this is the page around it
   if(kind) document.documentElement.style.setProperty('overflow','hidden','important'); else document.documentElement.style.removeProperty('overflow');
   const b=document.getElementById('appFullBtn'), label=kind?'Leave full screen':'Full screen';
@@ -1973,7 +1973,7 @@ function fullIdle(){ // something was touched: show the controls, and start coun
   if(fullKind!=='map') return;
   fullIdleTimer=setTimeout(()=>{
     const busy=app.querySelector('.modal-overlay.open,.leaflet-popup,#mapSearchResults:not([hidden]),.dislike-menu,#castMenu:not([hidden])')||document.activeElement?.matches?.('input,select,textarea')||tourAt>=0;
-    if(busy) fullIdle(); else { app.classList.add('mm-idle'); document.getElementById('heroBanner').scrollTop=0; mapMakeRoom(); passportScroll(); }
+    if(busy) fullIdle(); else { app.classList.add('mm-idle'); app.classList.remove('mm-more'); document.getElementById('heroBanner').scrollTop=0; mapMakeRoom(); passportScroll(); }
   },5000);
 }
 async function fullKeepAwake(){ // the screen stays on while the map view is up
@@ -2006,7 +2006,7 @@ function mapViewCenter(){
   let mx=-1,my=-1;
   app.addEventListener('pointermove',e=>{ if(fullKind!=='map'||(e.screenX===mx&&e.screenY===my)) return; if(app.classList.contains('mm-idle')&&mx>=0&&Math.hypot(e.screenX-mx,e.screenY-my)<8) return; mx=e.screenX; my=e.screenY; fullIdle(); },{passive:true});
   // waking the idle view with a tap shouldn't also move your pin
-  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast,.mm-travel,.tour-credits'); fullIdle(); },true);
+  app.addEventListener('pointerdown',e=>{ if(fullKind!=='map') return; fullSwallow=app.classList.contains('mm-idle')&&!e.target.closest?.('.mm-passer,.mm-beast,.mm-travel,.tour-credits,.mm-mini,.ny-wind'); fullIdle(); },true);
   app.addEventListener('click',e=>{ if(fullSwallow){ fullSwallow=false; e.stopPropagation(); e.preventDefault(); } },true);
   app.addEventListener('wheel',()=>{ if(fullKind==='map') fullIdle(); },{passive:true});
   document.addEventListener('keydown',e=>{
@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.51.0';
+const MM_VERSION = '1.52.0';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9295,7 +9295,7 @@ function travelStamp(dest){
   if(!leafletMap||typeof L==='undefined') return;
   const old=travelStamps.findIndex(s=>s.label===dest.label); if(old>=0) travelStamps.splice(old,1)[0].m.remove();
   const look=stampLook(dest.cc||'',dest.city), key=(dest.cc||'')+'|'+dest.city, lv=stampLevel(stampMins(key,Object.prototype.hasOwnProperty.call(gs('passport',{})||{},key)?gs('passport',{})[key]:null)), tilt=(Math.random()*16-8).toFixed(1);
-  const m=skyMarker(dest,'','<div class="mm-stamp s'+look.shape+(lv.at?' lv':'')+'" style="'+(lv.at?'--metal:'+lv.color+';':'')+'--tilt:'+tilt+'deg;--ink2:'+look.ink+';--tint:'+look.tint+'">'+look.svg+'<b style="font-size:'+stampFont(dest.city)+'px">'+esc(dest.city)+'</b><small>'+esc(dest.label.split(', ').pop())+'</small>'+(travelTour&&dest.tourAt!==undefined&&(!onNye()||nyHere===dest.city)?'<i class="mm-stamp-tour" title="'+esc(travelTour.tour.name)+'">'+esc(tagText(tourTag(travelTour.tour)))+'</i>':'')+'</div>',700), el=m.getElement()?.querySelector('.mm-stamp');
+  const m=skyMarker(dest,'','<div class="mm-stamp s'+look.shape+(lv.at?' lv':'')+'" style="'+(lv.at?'--metal:'+lv.color+';':'')+'--tilt:'+tilt+'deg;--ink2:'+look.ink+';--tint:'+look.tint+'">'+look.svg+'<b style="font-size:'+stampFont(dest.city)+'px">'+esc(dest.city)+'</b><small>'+esc(dest.label.split(', ').pop())+'</small>'+(travelTour&&dest.tourAt!==undefined&&(!onNye()||nyHere===dest.city||nySeen(dest))?'<i class="mm-stamp-tour" title="'+esc(travelTour.tour.name)+'">'+esc(tagText(tourTag(travelTour.tour)))+'</i>':'')+'</div>',700), el=m.getElement()?.querySelector('.mm-stamp');
   if(el){ // tap it to go back there
     const again=e=>{ if(el.closest('.leaflet-marker-icon')?.mmGroup&&e.type==='click') return; e.preventDefault(); e.stopPropagation(); returnToStamp(dest); };
     el.tabIndex=0; el.setAttribute('role','button'); el.setAttribute('aria-label','Go back to '+dest.label); el.title='Go back to '+dest.label;
@@ -9868,7 +9868,27 @@ function nyRetry(now=Date.now()){
   if(due&&travelTour.mix) travelTour.mix.live='';
 }
 function nySongs(it){ nyGone(it.ytv); if(travelTour?.mix) travelTour.mix.live=''; spotifyShowSnack(it.from?'That recording isn’t playing, so here are the songs.':nyOff(it.ytv)?'The livestream here hasn’t started. Here are the songs until it does.':'That livestream isn’t playing right now, so here are the songs.'); chanStep(1); }
-function nyStream(s,now=Date.now()){ // the livestream to show there now: [video, who runs it]
+// Ten minutes past midnight there may be little left to see: a line in the player offers the music. What you pick holds for that city.
+const nyMusic=new Set(), nyWatching=new Set();
+function nySwap(city,music){
+  if(music) nyMusic.add(city); else { nyMusic.delete(city); nyWatching.add(city); }
+  if(tourStop()?.city!==city||!travelTour?.tour.live) return; if(travelTour.mix) travelTour.mix.live='';
+  setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); document.querySelectorAll('.tour-note').forEach(e=>{ delete e.dataset.key; }); renderTourNote();
+}
+function nyWind(now){
+  const s=onNye()&&following()&&!travelTrip&&!rideHop&&appMode==='local'&&localChannel===NY_TOUR.ch?tourStop():null, it=chanItems[chanIdx], past=s?now-nyMidnight(travelTour.at,now):0; let say='';
+  if(s&&nyMusic.has(s.city)){ if(nyStream(s,now,true)) say='music'; } else if(s&&it?.stream&&!it.from&&past>=600000&&!nyWatching.has(s.city)&&now-liveLands(NY_TOUR,travelTour.at,now)>45000) say='live';
+  else if(s&&nyPick&&it&&!it.stream&&past>=600000&&!nyWatching.has(s.city)) say='songs'; // a party you picked, already on its songs
+  let el=document.querySelector('.ny-wind'); if(!el){ if(!say) return; el=mk('div','ny-wind'); el.setAttribute('role','status'); document.querySelector('.hero-player .hero-progress').after(el); }
+  const own=!!s&&(!!nyPick||!travelOn), key=say&&say+s.city+own; // own: you're here by choice, not with the tour
+  if(el.dataset.key===key) return; el.dataset.key=key; el.textContent=''; el.hidden=!say; if(!say) return;
+  const city=s.city, btn=(t,fn)=>{ const b=mk('button','ny-btn',t); b.type='button'; b.onclick=fn; el.append(b); };
+  if(say==='live'){ el.append(mk('span','','The party in '+city+' may be winding down.')); btn('Play music',()=>nySwap(city,true)); if(own) btn('Rejoin the tour',nyRejoin); btn('Keep watching',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
+  else if(say==='songs'){ el.append(mk('span','','The party in '+city+' may be winding down.')); btn('Rejoin the tour',nyRejoin); btn('Keep listening',()=>{ nyWatching.add(city); nyWind(Date.now()); }); }
+  else { btn('Back to the livestream',()=>nySwap(city,false)); if(own) btn('Rejoin the tour',nyRejoin); }
+}
+function nyStream(s,now=Date.now(),any=false){ // the livestream to show there now: [video, who runs it]
+  if(!any&&nyMusic.has(s?.city)) return null; // you'd rather hear the songs
   for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id,from,by]=l.split('|'); if(city===s?.city&&!nyDead.has(id)&&!nyOff(id,now)&&(!from||now>=Date.parse(from+':00Z'))) return [id,by]; }
   return null;
 }
@@ -9889,7 +9909,8 @@ function nyHop(){ if(travelTrip) travelCancelTrip(); if(!travelOn&&!travelStart(
 function nyParties(s,now){ // the other places that share this midnight and have a livestream: [stop number, city, when]
   const S=NY_TOUR.stops, out=[], rows=(NY_STREAMS[nyYear(now)]||'').split('\n').map(l=>l.split('|'));
   S.forEach((x,i)=>{ if(x.mid!==s.mid||x===s) return; const mine=rows.filter(([c,id])=>c===x.city&&!nyDead.has(id)); if(!mine.length) return;
-    const on=nyKnown(now)&&mine.some(([,id])=>nyLive.has(id)), from=Math.min(...mine.map(([,,f])=>f?Date.parse(f+':00Z'):0)); out.push([i,x.city,on?'live now':from>now?'from '+clock(from):'']); });
+    const on=nyKnown(now)&&mine.some(([,id])=>nyLive.has(id)), from=Math.min(...mine.map(([,,f])=>f?Date.parse(f+':00Z'):0)); if(nyKnown(now)&&!on&&from<=now&&nyMidnight(i,now)<=now) return; // it never came on, or it's over
+    out.push([i,x.city,on?'live now':from>now?'from '+clock(from):nyKnown(now)?'not on yet':'']); });
   return out;
 }
 function nyStayDraw(now){
@@ -9900,15 +9921,18 @@ function nyStayDraw(now){
     if(el.dataset.key!==key){
       el.dataset.key=key; el.textContent=''; el.hidden=!s; if(!s) return;
       const btn=(box,text,fn,small)=>{ const b=mk('button','ny-btn',text); b.type='button'; if(small) b.append(mk('small','',small)); b.onclick=fn; box.append(b); }, row=mk('div','ny-btns');
-      const places=(title,l,cls)=>{ if(!l.length) return; const also=mk('div','ny-also '+cls), box=mk('div','ny-btns'); also.append(mk('div','ny-also-t',title),box); l.forEach(([i,city,when])=>btn(box,'Fly to '+city,()=>nyGo(i),when)); el.append(also); };
-      el.append(mk('div','ny-stay-time',''),row);
+      el.append(mk('div','ny-stay-time',''),row); if(!fly&&!struck) el.insertBefore(mk('div','ny-hint','Be here when midnight strikes to earn the 🎆 NYE stamp.'),row);
       if(travelOn&&!fly) btn(row,'Stay here',travelHold);
       if(nyPick||!travelOn) btn(row,'Rejoin the tour',nyRejoin);
-      places('',soon,'ny-ahead'); places(struck?'More parties from this midnight:':'Or be here at this midnight:',list,'');
     }
     if(!s) return; const put=(e,text)=>{ if(e&&e.textContent!==text) e.textContent=text; };
     put(el.firstChild,fly?'':!travelOn?'Staying in '+s.city+' as long as you like':left?left[0]>now?'Here for '+nySay(left[0]-now)+', then '+left[1].city:'Off to '+left[1].city:'');
-    if(soon.length) put(el.querySelector('.ny-ahead .ny-also-t'),'Next midnight in '+nySay(nyMidnight(n,now)-now)+'. Go there now:');
+  });
+  document.querySelectorAll('.travel-status,.mini-at').forEach(el=>{ // the party picker, next to 'Counting down with …'
+    let p=el.nextElementSibling; if(!p?.classList.contains('ny-pick')){ if(!s) return; p=mk('select','ny-pick'); p.setAttribute('aria-label','Pick a party to fly to'); p.onchange=()=>{ const i=p.value===''?-1:+p.value; p.value=''; if(i>=0) nyGo(i); }; el.after(p); }
+    if(p.dataset.key===key) return; p.dataset.key=key; p.textContent=''; p.hidden=!s||!list.length&&!soon.length; if(p.hidden) return;
+    const opt=(box,v,text)=>{ const o=mk('option','',text); o.value=v; box.append(o); }, group=(label,l)=>{ if(!l.length) return; const g=mk('optgroup'); g.label=label; l.forEach(([i,city,when])=>opt(g,i,city+(when?' · '+when:''))); p.append(g); };
+    opt(p,'','Pick a party'); if(soon.length) group('Next midnight · '+clock(nyMidnight(n,now)),soon); group((struck?'Already 2027 · ':'This midnight · ').replace('2027',nyYear(now)+1)+clock(nyMidnight(at,now)),list); p.value='';
   });
 }
 function nyWhen(now=Date.now()){
@@ -10647,6 +10671,7 @@ function passportAdd(dest){
 // Limited stamps: be somewhere on the New Year's trip when its midnight strikes, or follow Santa at any point, and that year's stamp is yours. They're never given out again.
 // {"newyear-2027":when} (linked devices share this too, so check it)
 let nyHere='', nyWait=''; // the city whose midnight you've just seen, and the one you're waiting for
+const nySeen=x=>passportStamps().some(p=>p.cc===x.cc&&p.city===x.city&&p.tours.some(t=>t.t==='NYE')); // you've been there for a midnight before
 function nyWitness(now){ // there before midnight and still there when it strikes: that's an NYE stamp
   const s=onNye()&&following()&&!travelTrip&&!rideHop?tourStop():null, left=s?nyMidnight(travelTour.at,now)-now:0;
   if(!s){ nyWait=''; return; } if(left>0){ nyWait=s.city; return; } if(nyWait!==s.city) return;
@@ -11216,6 +11241,13 @@ window.addEventListener('resize',mapFit);
 function mapRect(el){ const q=el.getBoundingClientRect(), k=mapK; return {left:q.left/k,top:q.top/k,right:q.right/k,bottom:q.bottom/k,width:q.width/k,height:q.height/k}; }
 function fullPanels(){ return {player:mapRect(document.querySelector('#geovibes-app .hero-player')), place:mapRect(document.querySelector(appMode==='local'?'#localRow':'#geovibes-app .hero-biome-row'))}; }
 let fullLeft=0, fullTop=0; // how much more of the left than the right, and of the top than the bottom, was covered when the map was last lined up
+const miniOn=()=>{ const el=document.getElementById('mapMini'); return !!el?.offsetParent; };
+function mapMore(on){ const app=document.getElementById('geovibes-app'); app.classList.toggle('mm-more',!!on); if(!on) miniDraw(); requestAnimationFrame(mapMakeRoom); }
+function miniDraw(){ // the slim bar on a phone: where you are, and the countdown or what's next
+  if(fullKind!=='map'||!miniOn()) return; const local=appMode==='local', q=s=>document.querySelector(s)?.textContent.trim()||'', put=(id,t)=>{ const e=document.getElementById(id); if(e.textContent!==t) e.textContent=t; };
+  put('miniName',q(local?'#localPlaceName':'#biomeName')); put('miniSay',!travelTrip&&q('.tour-note .ny-clock')||q('.travel-status')||q(local?'#localPlaceSub':'#biomeNameSub'));
+}
+setInterval(miniDraw,500);
 function mapMakeRoom(){ // something opened or closed there: slide the map so what you were looking at stays in the middle of the clear part
   const gap=mapViewGaps(), left=gap.left-gap.right, top=gap.top-gap.bottom, by=left-fullLeft, down=top-fullTop; fullLeft=left; fullTop=top;
   if(leafletMap&&Math.abs(by)+Math.abs(down)>4) leafletMap.panBy([-by/2,-down/2],{animate:!calm(),duration:.5});
@@ -11242,7 +11274,7 @@ function mapCovered(){
     return left+right<map.width*.75?{left,right}:{left:0,right:0};
   }
   const h=leafletMap.getSize().y, player=document.querySelector('#geovibes-app .hero-player').getBoundingClientRect();
-  const place=document.querySelector(appMode==='local'?'#localRow':'#geovibes-app .hero-biome-row').getBoundingClientRect();
+  const place=(miniOn()?document.getElementById('mapMini'):document.querySelector(appMode==='local'?'#localRow':'#geovibes-app .hero-biome-row')).getBoundingClientRect();
   const top=Math.max(0,place.bottom), bottom=Math.max(0,h-player.top);
   return h-top-bottom>80?{top,bottom}:{top:0,bottom:0};
 }
@@ -12070,7 +12102,7 @@ function nyFieldTick(now){
   /* measuring the cards is slow: once a second will do */ if(!f.cards||now-f.cardsAt>1000||now<f.cardsAt){ f.cards=nyCards(); f.cardsAt=now; } const cards=f.cards; nySignPut(now,cards); nyMarksDraw(now,m,cards); nyKeepView(now,m); if(!calm()) nySparkle(now,m);
 }
 // The 2026 | 2027 sign rides on the red line, wherever that is, and slides up or down it to keep clear of the cards over the map.
-const nyCards=()=>{ const map=leafletMap, size=map.getSize(), box=map.getContainer().getBoundingClientRect(), s=box.width/size.x||1; return [...document.querySelectorAll('#geovibes-app :is(.hero-player,.hero-biome-row,.local-row,.map-search,.mapview-bar,#mapBrand,#passportOverlay.docked,.mm-listen-marker,.ny-big b)')].filter(e=>{ const c=getComputedStyle(e); return c.visibility!=='hidden'&&+c.opacity>.05; }).map(e=>e.getBoundingClientRect()).filter(q=>q.width).map(q=>[(q.left-box.left)/s,(q.top-box.top)/s,(q.right-box.left)/s,(q.bottom-box.top)/s]); };
+const nyCards=()=>{ const map=leafletMap, size=map.getSize(), box=map.getContainer().getBoundingClientRect(), s=box.width/size.x||1; return [...document.querySelectorAll('#geovibes-app :is(.hero-player,.hero-biome-row,.local-row,.map-search,.mapview-bar,#mapMini,#mapBrand,#passportOverlay.docked,.mm-listen-marker,.ny-big b)')].filter(e=>{ const c=getComputedStyle(e); return c.visibility!=='hidden'&&+c.opacity>.05; }).map(e=>e.getBoundingClientRect()).filter(q=>q.width).map(q=>[(q.left-box.left)/s,(q.top-box.top)/s,(q.right-box.left)/s,(q.bottom-box.top)/s]); };
 function nySignPut(now,cards){
   const f=nyField, y=nyYear(now), [was,is]=f.sign.children; if(is.textContent!==String(y+1)){ was.textContent='◂ '+y; is.textContent=String(y+1); }
   const size=leafletMap.getSize(), W=f.sign.offsetWidth, H=f.sign.offsetHeight; if(!W) return; nySignAt(); const x=f.signX;
@@ -12337,7 +12369,7 @@ function nySince(now){ // how long ago the new year began where the tour is (or 
 function nyTick(){
   const now=Date.now(), on=nyOn(), app=document.getElementById('geovibes-app');
   if(on!==nyWas){ nyWas=on; app?.classList.toggle('mm-nye',on); nyTabs(on); if(document.getElementById('toursOverlay')?.classList.contains('open')&&!tourDraft) renderTours(); }
-  nyStayDraw(now); nyDial(on); nyLineDraw(now,on); nyFieldTick(now); if(!on){ if(nyBigN) nyBig(''); return; }
+  nyStayDraw(now); nyWind(now); nyDial(on); nyLineDraw(now,on); nyFieldTick(now); if(!on){ if(nyBigN) nyBig(''); return; }
   if(!document.hidden&&leafletMap&&now>=nyNext){ nyNext=now+nyGap(nyPace(now))*(1+easing*.5); nyFire(); }
   if(!xmas()&&leafletMap&&!document.hidden) santaTalk(now);
   if(!onNye()){
@@ -12392,7 +12424,7 @@ function updGo(){
   const past=updGet('mm_upd'), now=Date.now();
   try{
     sessionStorage.setItem('mm_upd',JSON.stringify({v:updWant,n:past?.v===updWant?(Number(past.n)||0)+1:1,at:now}));
-    sessionStorage.setItem('mm_back',JSON.stringify({at:now,full:fullKind,fs:!!document.fullscreenElement,tour:travelTour?.tour.id||'',pick:onNye()&&nyPick?{at:nyPick.at,till:nyPick.till}:null,play:!!(appMode==='local'?chanPlaying||localPlaying:isPlaying)}));
+    sessionStorage.setItem('mm_back',JSON.stringify({at:now,full:fullKind,fs:!!document.fullscreenElement,tour:travelTour?.tour.id||'',music:[...nyMusic],watching:[...nyWatching],pick:onNye()&&nyPick?{at:nyPick.at,till:nyPick.till}:null,play:!!(appMode==='local'?chanPlaying||localPlaying:isPlaying)}));
   }catch(e){ return; } // nowhere to remember it: they get it next time they open the page
   if(travelTour) saveSpot(); location.reload();
 }
@@ -12402,6 +12434,7 @@ function updSorry(){ // a word from Jongle, for ten seconds
 }
 function updBack(){ // the page has just reloaded itself: back to where you were
   const b=updGet('mm_back'); try{ sessionStorage.removeItem('mm_back'); }catch(e){} if(!b||!(Date.now()-b.at<120000)) return;
+  [[b.music,nyMusic],[b.watching,nyWatching]].forEach(([l,to])=>{ if(Array.isArray(l)) l.slice(0,99).forEach(c=>{ if(NY_TOUR.stops.some(s=>s.city===c)) to.add(c); }); });
   if(b.tour==='newyear'&&Number.isInteger(b.pick?.at)&&NY_TOUR.stops[b.pick.at]&&b.pick.till>Date.now()&&b.pick.till<Date.now()+864e5) nyPick={at:b.pick.at,lands:Date.now()+8000,till:b.pick.till};
   nyAsked=true; const t=typeof b.tour==='string'&&b.tour?updTour(b.tour):null;
   if(t) startTour(t,t.live?undefined:tourSpot(t)?'on':'new'); else if(b.full==='map'||b.full==='app') setFull(b.full);
@@ -13905,8 +13938,10 @@ function syncYtSignInUI(){
 async function ensureYtPlayer(){
   await ytReady();
   if(ytPlayerReady) return ytPlayerReady; // everyone waits for the same player: it can't play anything until it says it's ready
+  // on show at its real size from the start: hidden, it was 0 by 0, so YouTube planned for a tiny picture (and started slowly)
+  const box=document.getElementById('ytContainer'); if(appMode==='local') box.classList.add('local-video'); else if(videoVisible) box.style.display='block';
   return ytPlayerReady=new Promise(resolve=>{
-    ytPlayer=new YT.Player('localYtPlayer',{
+    ytPlayer=new YT.Player('localYtPlayer',{width:'100%',height:'100%',
       host:ytUseSignIn()?'https://www.youtube.com':'https://www.youtube-nocookie.com',
       playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},
       events:{

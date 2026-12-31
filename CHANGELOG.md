@@ -1,6 +1,19 @@
 # MusicMap Changelog
 
-## v1.51.0 — Current
+## v1.52.0 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- "Pick a party", a drop-down next to "Counting down with …", to fly to another livestream at this midnight or the next one. It replaces the fly-to buttons.
+- Ten minutes after midnight, the player offers the music instead of a livestream that may be winding down, and a way back to it. At a party you picked, you can also rejoin the tour there; if you don't, it takes you along to the next midnight, unless you pressed Hold.
+- Compact mode for phones: the full-screen map keeps one slim bar at the top, and "More" opens the search, the tools and the full card.
+- A reminder that a city's NYE stamp comes when midnight strikes.
+
+### Fixed
+- Videos and livestreams start sharper: YouTube now knows the player's real size from the start.
+
+## v1.51.0
 
 **Release date:** 2026-12-31
 
