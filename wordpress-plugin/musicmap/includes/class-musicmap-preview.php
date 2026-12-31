@@ -10,6 +10,7 @@
  * own for search engines. Anything else in that parameter is ignored.
  * A pack link (?mm_pack=CODE) names the pack if it's a public one, and a built-in tour's link (?mm_tour=id) its tour.
  * Christmas packs and the Christmas tour get a banner each, in their mode's style.
+ * The New Year's Eve tour's link is a page of its own for search engines too, with its banner and dates.
  * Everything from the address is untrusted: limited in length, stripped of tags, always placed inside a
  * fixed sentence (so a link can't make the preview say just anything), and escaped on output.
  */
@@ -48,6 +49,7 @@ class MusicMap_Preview {
 	const TOURS = array( // the same ids and names as TOURS in the app
 		'christmas'  => array( 'Christmas around the world', 'Follow Christmas night from east to west: twelve places, and the songs people there sing.' ),
 		'santa'      => array( 'Follow Santa live', 'On Christmas Eve, Santa flies around the world with midnight. Ride along, with Christmas songs all the way.' ),
+		'newyear'    => array( 'New Year’s Eve around the world', 'Follow midnight from the first countdown on Earth to the last, with livestreams and the songs people play.' ),
 		'edm'        => array( 'How the world learned to rave', 'Electronic dance music in thirteen stops: German machines, a Chicago warehouse, an Ibiza summer and a festival field in Belgium.' ),
 		'blues'      => array( 'Blues up the river', 'From the Mississippi Delta to a plugged-in Chicago, and over the ocean.' ),
 		'jazz'       => array( 'Jazz takes the train', 'Five cities, each of which changed how jazz was played.' ),
@@ -94,6 +96,12 @@ class MusicMap_Preview {
 				'keep'  => array( 'mm_tour' => $id ),
 				'xmas'  => in_array( $id, array( 'christmas', 'santa' ), true ),
 			);
+			if ( 'newyear' === $id ) {
+				$year           = (int) gmdate( 'Y', time() - 31 * DAY_IN_SECONDS ); // the year that's ending: still the same one all January, as in the app
+				$found['title'] = 'New Year’s Eve around the world: live countdowns to ' . ( $year + 1 ) . ' | MusicMap';
+				$found['desc']  = 'Follow midnight through 77 cities, from the first countdown on Earth to the last, with livestreams, fireworks and the songs people play. Free, until January 31.';
+				$found['year']  = $year;
+			}
 		} elseif ( preg_match( MusicMap_Store::CODE_RE . 'D', $id ) ) { // one somebody shared: only a public one is named
 			$row   = MusicMap_Store::is_builtin_code( $id ) ? null : MusicMap_Store::get_pack_row( $id );
 			$tour  = $row && ! empty( $row['public'] ) && 'tour' === $row['kind'] ? MusicMap_Tours::clean( json_decode( $row['pack'], true ) ) : null;
@@ -107,6 +115,16 @@ class MusicMap_Preview {
 		return $found;
 	}
 
+	/** A link that's a page of its own for search engines, with its own title and address: Traverse, and New Year's Eve. */
+	private static function own_page() {
+		$t = self::traverse();
+		if ( $t ) {
+			return $t;
+		}
+		$p = self::pack_or_tour();
+		return $p && isset( $p['year'] ) ? $p : null;
+	}
+
 	public static function init() {
 		add_action( 'template_redirect', array( __CLASS__, 'prepare' ) ); // before <head>: other plugins' tags must step aside in time
 		add_action( 'wp_head', array( __CLASS__, 'tags' ), 1 );
@@ -115,7 +133,7 @@ class MusicMap_Preview {
 	public static function prepare() {
 		if ( self::on_app_page() && self::describe()[1] ) {
 			self::quiet_other_tags();
-			$t = self::traverse();
+			$t = self::own_page();
 			if ( $t ) {
 				$title = function () use ( $t ) {
 					return $t['title'];
@@ -148,7 +166,7 @@ class MusicMap_Preview {
 			$ours = $m[0];
 			$drop = '#<meta\s[^>]*?(?:property|name)\s*=\s*["\'](?:og:|twitter:|article:|description["\'])[^>]*>\s*#i';
 			$rest = preg_replace( $drop, '', str_replace( $ours, '', $head ) );
-			if ( null !== $rest && self::traverse() ) {
+			if ( null !== $rest && self::own_page() ) {
 				$rest = preg_replace( '#<link\s[^>]*?rel\s*=\s*["\']canonical["\'][^>]*>\s*#i', '', $rest );
 			}
 			if ( null !== $rest ) {
@@ -249,6 +267,10 @@ class MusicMap_Preview {
 		$alt = $trip ? $trip['alt'] : 'MusicMap: wander your world in music';
 		if ( $p ) {
 			$url = add_query_arg( $p['keep'], get_permalink() ); // both are checked above: letters and digits only
+			if ( isset( $p['year'] ) ) {
+				$image = add_query_arg( 'v', MUSICMAP_VERSION, MUSICMAP_URL . 'assets/musicmap-newyear.png' );
+				$alt   = 'New Year on MusicMap: a vintage plane flies from Sydney to New York among fireworks, over a radio dial tuned almost to the new year';
+			}
 			if ( $p['xmas'] ) {
 				$tour  = isset( $p['keep']['mm_tour'] ); // packs are Biome Beats' pixel art, tours are Local Listening's radio
 				$image = add_query_arg( 'v', MUSICMAP_VERSION, MUSICMAP_URL . 'assets/musicmap-christmas' . ( $tour ? '-local' : '' ) . '.png' );
@@ -280,8 +302,32 @@ class MusicMap_Preview {
 		if ( $is_share ) {
 			printf( "<meta name=\"description\" content=\"%s\">\n", esc_attr( $d['desc'] ) );
 		}
-		if ( $trip ) {
+		if ( self::own_page() ) {
 			printf( "<link rel=\"canonical\" href=\"%s\">\n", esc_url( $url ) );
+		}
+		if ( $p && isset( $p['year'] ) ) { // when it is and that it's online, for search engines
+			$event = array(
+				'@context'            => 'https://schema.org',
+				'@type'               => 'Event',
+				'name'                => self::TOURS['newyear'][0],
+				'description'         => $d['desc'],
+				'startDate'           => $p['year'] . '-12-31T10:00:00Z', // midnight in Kiritimati
+				'endDate'             => ( $p['year'] + 1 ) . '-01-31T23:59:59Z',
+				'eventStatus'         => 'https://schema.org/EventScheduled',
+				'eventAttendanceMode' => 'https://schema.org/OnlineEventAttendanceMode',
+				'location'            => array(
+					'@type' => 'VirtualLocation',
+					'url'   => $url,
+				),
+				'image'               => array( $image ),
+				'isAccessibleForFree' => true,
+				'organizer'           => array(
+					'@type' => 'Organization',
+					'name'  => 'MusicMap',
+					'url'   => get_permalink(),
+				),
+			);
+			echo '<script type="application/ld+json">' . wp_json_encode( $event, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, with < and > encoded
 		}
 		echo "<!-- /MusicMap link preview -->\n";
 	}

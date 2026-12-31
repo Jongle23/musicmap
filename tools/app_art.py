@@ -19,7 +19,7 @@ def cut(start, end):
     return APP[i:APP.index(end, i)]
 
 
-ART = cut('const TRAVEL_PIX={', '// The mode tabs show each') + cut('function cloudSvg(', 'function travelIconHtml(') + cut('const STAMP_LOOKS=', 'function stampLook(')
+ART = cut('const TRAVEL_PIX={', 'let santaPopAt=0') + cut('function cloudSvg(', 'function travelIconHtml(') + cut('const STAMP_LOOKS=', 'function stampLook(')
 
 
 def browser():

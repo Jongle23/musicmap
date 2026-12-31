@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Draws the link-preview banners for Traverse and Christmas links (1200x630), with the app's own car, boat, plane and stickers:
+"""Draws the link-preview banners for Traverse, Christmas and New Year links (1200x630), with the app's own car, boat, plane and stickers:
 
   wordpress-plugin/musicmap/assets/musicmap-traverse-biome-beats.png      ?traverse=biome-beats
   wordpress-plugin/musicmap/assets/musicmap-traverse-local-listening.png  ?traverse=local-listening
   wordpress-plugin/musicmap/assets/musicmap-christmas.png                 Christmas packs
   wordpress-plugin/musicmap/assets/musicmap-christmas-local.png           the Christmas tour
+  wordpress-plugin/musicmap/assets/musicmap-newyear.png                   the New Year's Eve tour (set YEAR)
+
+Names after the command draw only those: python tools/make_traverse_cards.py newyear
 
 Needs Pillow, Chrome or Edge, and the internet (for the app's fonts).
 """
 import json
+import sys
 from PIL import Image
 from app_art import ASSETS, picture
 from make_logo_images import LETTERS
@@ -115,7 +119,37 @@ for a, b in (
     XMAS_LOCAL = XMAS_LOCAL.replace(a, b)
 
 
+# New Year's Eve: the plane crosses a night sky full of fireworks, and the dial tunes from the old year to the new
+YEAR = 2027
+NEWYEAR = LOCAL
+i, j = NEWYEAR.index("[['Rio',60,22]"), NEWYEAR.index("document.getElementById('dial').innerHTML=d;")
+NEWYEAR = NEWYEAR[:i] + '''[['6',330],['7',440],['8',550],['9',660],['10',770],['11',880]].forEach(([n,x])=>d+='<span style="left:'+x+'px;top:52px">'+n+'</span>');
+d+='<span style="left:140px;top:28px;font-size:84px">__OLD__</span><span style="left:1060px;top:28px;font-size:84px;color:#ffd166;text-shadow:0 0 26px rgba(255,209,102,.85)">__NEW__</span><i style="position:absolute;left:950px;top:0;bottom:0;width:5px;background:#ff5a3c;box-shadow:0 0 14px #ff5a3c"></i>'; '''.replace('__OLD__', str(YEAR - 1)).replace('__NEW__', str(YEAR)) + NEWYEAR[j:]
+for a, b in (
+    ('background:#b4d2c8;color:#14231f', 'background:#14283f;color:#fff8e1'),
+    ('font:800 190px/.9', 'font:800 184px/.9'), ('.name b{color:#c8321c}', '.name b{color:#ff6a4d}'),
+    ('stroke="#14231f" stroke-opacity=".13"', 'stroke="#fff8e1" stroke-opacity=".1"'),
+    ('stroke="#c8321c" stroke-width="6"', 'stroke="#ffd166" stroke-width="6"'),
+    ('>Traverse</h1>', '>New Year</h1>'),
+    ('Fly the world by ear:<br>a new city every few songs', 'Live countdowns and music,<br>midnight by midnight'),
+    ("cloud(1010,30,150)+cloud(560,52,110)+plane(", "sky+plane("),
+    ('fill="#14231f"/>\',p[0]+34,p[1]+50,.2)', 'fill="#060d18"/>\',p[0]+34,p[1]+50,.45)'),
+    ("stamp('fr','Paris','France',640,366,-5,'16px')+stamp('jp','Tokyo','Japan',1070,196,5,'999px')",
+     "stamp('au','Sydney','Australia',650,352,-5,'16px')+stamp('us','New York','United States',1060,196,5,'16px')+flags"),
+    ("const cloud=", '''const rays=(n,a,b,w,c)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI,x=Math.cos(t),y=Math.sin(t);return '<path d="M'+x*a+' '+y*a+'L'+x*b+' '+y*b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/><circle cx="'+x*(b+6)+'" cy="'+y*(b+6)+'" r="'+w*.8+'" fill="'+c+'"/>'}).join('');
+let sky='<svg class="abs" style="left:0;top:0" width="1200" height="630">'; let n=23; const R=k=>(n=(n*16807)%2147483647)%k;
+for(let i=0;i<60;i++){const x=R(1200),y=R(440); if(x>640||y<34||y>400) sky+='<circle cx="'+x+'" cy="'+y+'" r="'+(1+R(3)*.7)+'" fill="#fff8e1" opacity="'+(.35+R(5)/10)+'"/>'}
+[[700,96,1.5,'#ff6a4d','#ffd166'],[1010,70,1.15,'#5fd0c5','#fff6dc'],[1120,372,1.35,'#ffd166','#ff6a4d'],[868,350,.95,'#f7edcf','#5fd0c5'],[508,412,.6,'#ffd166','#ff6a4d']].forEach(([x,y,k,a,b])=>sky+='<g transform="translate('+x+' '+y+') scale('+k+')">'+rays(16,20,40,2.6,a)+'<g transform="rotate(11)">'+rays(12,9,22,2,b)+'</g><circle r="4" fill="#fffdf4"/></g>'); sky+='</svg>';
+let flags='<svg class="abs" style="left:0;top:0;z-index:2" width="1200" height="630"><path d="M0 476H1200" stroke="#f3e6b8" stroke-width="3"/>'; for(let x=6,k=0;x<1200;x+=40,k++) flags+='<path d="M'+x+' 477h30l-15 26z" fill="'+['#c8381c','#ffd166','#f7edcf','#2f8f86'][k%4]+'"/>'; flags+='</svg>';
+const cloud='''),
+):
+    assert NEWYEAR.count(a) >= 1, a
+    NEWYEAR = NEWYEAR.replace(a, b)
+
+
 def shoot(name, body, colors):
+    if len(sys.argv) > 1 and name not in sys.argv[1:]:
+        return
     im = picture(FONTS + body).convert('RGB')
     out = ASSETS / f'musicmap-{name}.png'
     im.quantize(colors, dither=Image.Dither.NONE).save(out, optimize=True)
@@ -126,3 +160,4 @@ shoot('traverse-biome-beats', BIOME.replace('__LETTERS__', json.dumps(LETTERS)),
 shoot('traverse-local-listening', LOCAL, 256)
 shoot('christmas', XMAS.replace('__LETTERS__', json.dumps(LETTERS)), 128)
 shoot('christmas-local', XMAS_LOCAL, 256)
+shoot('newyear', NEWYEAR, 256)

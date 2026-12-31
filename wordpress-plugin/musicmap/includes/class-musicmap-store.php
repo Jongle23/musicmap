@@ -30,6 +30,7 @@ class MusicMap_Store {
 		'MMDEFHALO'  => 'Halo Reach',
 		'MMDEFTERRA' => 'Terraria',
 		'MMDEFPACHI' => 'PachiPatch',
+		'MMDEFNYEVE' => 'Happy New Year',
 		'MMTOURXMAS' => 'Christmas around the world',
 		'MMTOURRAVE' => 'How the world learned to rave',
 		'MMTOURBLUE' => 'Blues up the river',

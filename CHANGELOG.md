@@ -1,6 +1,36 @@
 # MusicMap Changelog
 
-## v1.48.1 — Current
+## v1.49.0 — Current
+**Release date:** 2026-12-31
+
+### Added
+- **New Year's Eve around the world**, a limited event under Tours. It follows the new year through 34 midnights in 77 cities, from Kiritimati to Pago Pago, and everyone who joins is in the same place at the same time. Places with a trusted YouTube livestream show it. The others play songs people there put on for New Year. After the night is over, it stays until January 31 to take at your own pace.
+- A countdown at every stop, the last ten seconds in big numbers over the map, and fireworks when the clock strikes. Fireworks also go off around the map in both modes until January 31, with a soft pop and crackle.
+- The last ten seconds and the happy new year at midnight are in the local language too, in its own writing and in Latin letters.
+- The car, boat and plane say happy new year in the local language.
+- Local Listening gets a flag-hung radio dial that tunes from 2026 to 2027 by your own clock.
+- The two mode tabs dress up: pixel fireworks and lights on Biome Beats, flags, starbursts and the new year on Local Listening’s dial.
+- The tour’s link has its own title, banner and event dates for search engines and link previews.
+- A line of midnight sweeps west across the map in both modes, with 2027 behind it and 2026 ahead. It glows and pulses red, with the years on a plate built into the line, and the last ten seconds and the new year itself are a show: a sparkler races around each number, then sparks fly in and build the year, with confetti, while the map’s fireworks go off thick and fast around it.
+- New fireworks in Local Listening: rockets climb and burst as peonies, willows, rings, palms, stars, hearts and more. The sound fades into the background a few seconds after midnight.
+- Limited passport stamps: join the New Year’s trip or follow Santa, at any point, and you get that year’s stamp, drawn from its decorations. If you followed Santa this Christmas, the 2026 one is already there.
+- Day and night follow the sun where you’re listening. After dark the map and Local Listening’s panels go dark, wildlife and speech bubbles darken, and the car, boat and plane turn their lights on. The moon button in Idle view switches it by hand, and Settings can hold it on day or night.
+- Opening MusicMap during the event asks if you’d like to join in, with its own message before the first midnight, while midnight goes around, and after.
+- Biome Beats has a **Happy New Year** pack with 59 songs, one mood per biome. It’s on the list until January 31.
+- Idle view has a button for a bigger video. The map moves to a window in the corner.
+- Local Listening’s wildlife has three newcomers: orcas in cold seas, bald eagles over North America, and macaws in five color mixes over warm land. In both modes, a firework close by can startle wildlife, just like a tap.
+- On large screens the full map view is bigger: the map and its labels, vehicles, wildlife, stamps and panels grow with the window.
+- When the last midnight has passed, the credits roll by themselves with songs from every city you followed.
+- If you travel somewhere and it picks the song that's already playing, the song plays on instead of starting over. This works in both modes.
+- Clouds float by on their own now, in both modes, and turn dark at night. Tap one and it wobbles.
+- Idle view has a button to mute sound effects. The music keeps playing.
+
+### Fixed
+- The plane’s barrel rolls come around again, music or not. Passing planes roll too when you tap them, and a firework close by sets either one rolling.
+- Whale and dolphin tails beat up and down instead of side to side.
+- Local Listening’s birds fly in curves and lean into their turns.
+
+## v1.48.1
 **Release date:** 2026-12-24
 
 ### Changed
