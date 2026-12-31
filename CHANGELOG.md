@@ -1,6 +1,17 @@
 # MusicMap Changelog
 
-## v1.49.2 — Current
+## v1.49.3 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- If a city's livestream isn't on when you arrive, you get the songs, and MusicMap switches to the stream as soon as it starts.
+- As midnight gets close where you are, a silver banner comes up over the pin at 1 hour, 30, 10, 5, 2 and 1 minute, before the ten-second countdown.
+
+### Fixed
+- A livestream still showing its waiting room no longer leaves you in silence.
+
+## v1.49.2
 
 **Release date:** 2026-12-31
 

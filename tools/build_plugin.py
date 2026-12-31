@@ -15,6 +15,7 @@ Usage:
 import re
 import sys
 import zipfile
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +130,12 @@ def build():
 
     ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / 'musicmap.css').write_text(f'/* {BANNER} */\n{css.strip()}\n', encoding='utf-8', newline='\n')
+    # the livestreams the server may ask YouTube about (class-musicmap-channels.php, live())
+    streams = re.search(r'const NY_STREAMS=\{(.*?)\};', js, re.S)
+    ids = list(dict.fromkeys(re.findall(r'\|([A-Za-z0-9_-]{11})\|', streams.group(1)))) if streams else []
+    if not ids:
+        raise SystemExit('No livestreams found in NY_STREAMS')
+    (ASSETS.parent / 'data' / 'streams.json').write_text(json.dumps(ids) + '\n', encoding='utf-8', newline='\n')
     (ASSETS / 'musicmap.js').write_text(f'/* {BANNER} */\n{js.strip()}\n', encoding='utf-8', newline='\n')
     (ASSETS / 'musicmap-markup.html').write_text(
         f'<!-- {BANNER} -->\n<div class="musicmap-root">\n{markup}\n</div>\n', encoding='utf-8', newline='\n')

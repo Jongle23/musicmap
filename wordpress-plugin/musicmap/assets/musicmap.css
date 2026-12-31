@@ -637,6 +637,14 @@
 .musicmap-root:not(#mm-scope) .mm-burst .f1{animation-delay:.25s}
 .musicmap-root:not(#mm-scope) .mm-burst .f2{animation-delay:.5s;animation-duration:.9s}
 @keyframes mmBurstF{0%,99%{opacity:1}100%{opacity:0}}
+.musicmap-root:not(#mm-scope) .ny-soon{position:absolute;left:0;top:0;z-index:641;width:max-content;max-width:100%;pointer-events:none;text-align:center;text-transform:uppercase;color:#eaf3ff;animation:nySoon 6.500s cubic-bezier(.2,.8,.3,1) both}
+.musicmap-root:not(#mm-scope) .ny-soon span{display:block;margin:0 0 2px .22em;font:700 clamp(20px,3vw,32px)/1.1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;letter-spacing:.22em;text-shadow:0 2px 0 #14231f,0 0 14px rgba(20,35,31,.8)}
+.musicmap-root:not(#mm-scope) .ny-soon b{display:block;padding:0 .06em;font:800 clamp(58px,9vw,104px)/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;white-space:nowrap;color:transparent;background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 130% 0/300% 100% no-repeat,linear-gradient(180deg,#fff 8%,#cfe0f2 42%,#7f9cc0 56%,#e9f2fc 88%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #1d2f4d) drop-shadow(0 0 16px rgba(150,190,240,.75));animation:nySheen 2.200s 1s ease-in-out both}
+.musicmap-root:not(#mm-scope) .mode-packs .ny-soon span{font:12px/1.5 var(--pixel);letter-spacing:2px;text-shadow:2px 2px 0 #10142e}
+.musicmap-root:not(#mm-scope) .mode-packs .ny-soon b{font:clamp(24px,4vw,40px)/1.3 var(--pixel);background:linear-gradient(180deg,#fff 0 35%,#cfe0f2 35% 55%,#8fa9c9 55% 75%,#e9f2fc 75%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(3px 3px 0 #10142e);animation:none}
+@keyframes nySoon{0%{opacity:0;translate:0 26px}12%,88%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -14px}}
+@keyframes nySheen{to{background-position:-30% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .ny-soon,.musicmap-root:not(#mm-scope) .ny-soon b{animation:none}}
 .musicmap-root:not(#mm-scope) .ny-big{position:absolute;left:0;right:0;top:44%;z-index:640;transform:translateY(-50%);pointer-events:none;text-align:center;color:#ffd166;text-shadow:0 0 2px #14231f,0 3px 0 #14231f,0 0 26px rgba(20,35,31,.65)}
 .musicmap-root:not(#mm-scope) .ny-big b{display:block;font:800 clamp(84px,20vw,190px)/1 'Sofia Sans Extra Condensed','DM Sans',sans-serif;animation:nyPop .5s ease-out}
 .musicmap-root:not(#mm-scope) .ny-big span{display:block;font:700 clamp(22px,4.4vw,40px)/1.15 'Sofia Sans Extra Condensed','DM Sans',sans-serif;color:#fffdf4}

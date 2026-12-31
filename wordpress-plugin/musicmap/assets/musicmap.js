@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.2';
+const MM_VERSION = '1.49.3';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9821,9 +9821,26 @@ const onNye=()=>!!travelTour&&travelTour.tour===NY_TOUR;
 const nyMidnight=(i,now=Date.now())=>liveStart(NY_TOUR,now)+NY_TOUR.stops[i].mid*60000;
 const nyOn=()=>{ const t=new Date(), m=t.getMonth(), day=t.getDate(); return (m===11&&day===31)||m===0||!!liveNow(NY_TOUR); }; // the party, through January 31: decorations, fireworks and greetings
 const nySay=ms=>{ const n=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(n/3600), m=Math.floor(n%3600/60), two=x=>String(x).padStart(2,'0'); return h?h+':'+two(m)+':'+two(n%60):m+':'+two(n%60); };
-const nyDead=new Set(); // streams that wouldn't play
+const nyDead=new Map(); // streams that wouldn't play → when we gave up, and whether they've had their second chance
+// Which of tonight's streams are really on, asked of our own server once a minute (it asks YouTube, once for everybody). A stream
+// that isn't on yet is passed over for the songs, and takes over from them the moment it starts.
+let nyLive=null, nyLiveAt=0, nyLiveAsk=0;
+const nyKnown=now=>nyLive&&now-nyLiveAt<240000; // no recent answer: go by the times in the list, as before
+const nyOff=(id,now=Date.now())=>nyKnown(now)&&!nyLive.has(id);
+function nyGone(id){ const was=nyDead.get(id); nyDead.set(id,{at:Date.now(),again:!!was}); nyLiveAsk=0; } // (and ask right away)
+async function nyLiveTick(now){
+  if(now<nyLiveAsk||document.hidden||appMode!=='local'||!onNye()||!following()) return;
+  const has=s=>!!s&&(NY_STREAMS[nyYear(now)]||'').split('\n').some(l=>l.startsWith(s.city+'|')); if(!has(tourStop())&&!has(travelTour.tour.stops[travelTrip?.dest?.tourAt])) return;
+  nyLiveAsk=now+60000; let on; try{ on=(await mmApi('live')).live; }catch(e){ return; }
+  if(!Array.isArray(on)) return; on=new Set(on.filter(v=>typeof v==='string'&&YT_ID.test(v)));
+  const before=nyLive, fresh=id=>before&&!before.has(id); nyLive=on; nyLiveAt=now=Date.now();
+  nyDead.forEach((x,id)=>{ if(on.has(id)?(x.off||!x.again&&now-x.at>300000):false) nyDead.delete(id); else if(!on.has(id)) x.off=true; }); // it came on, or it's worth one more try
+  const m=travelTour?.mix; if(m?.live&&(!on.has(m.live)||fresh(m.live))) m.live=''; // so it's picked up when it starts
+  const it=chanItems[chanIdx]; if(it?.stream&&!it.from&&!on.has(it.ytv)&&chanPlaying!==true&&chanStartedToken!==chanPlayToken&&chanVia==='youtube') nySongs(it); // you got here before it did
+}
+function nySongs(it){ nyGone(it.ytv); if(travelTour?.mix) travelTour.mix.live=''; spotifyShowSnack(it.from?'That recording isn’t playing, so here are the songs.':nyOff(it.ytv)?'The livestream here hasn’t started. Here are the songs until it does.':'That livestream isn’t playing right now, so here are the songs.'); chanStep(1); }
 function nyStream(s,now=Date.now()){ // the livestream to show there now: [video, who runs it]
-  for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id,from,by]=l.split('|'); if(city===s?.city&&!nyDead.has(id)&&(!from||now>=Date.parse(from+':00Z'))) return [id,by]; }
+  for(const l of (NY_STREAMS[nyYear(now)]||'').split('\n')){ const [city,id,from,by]=l.split('|'); if(city===s?.city&&!nyDead.has(id)&&!nyOff(id,now)&&(!from||now>=Date.parse(from+':00Z'))) return [id,by]; }
   return null;
 }
 function nyWhen(now=Date.now()){
@@ -11743,8 +11760,8 @@ function nyWatch(it,token){
   setTimeout(()=>{
     if(token!==chanPlayToken||appMode!=='local'||chanStartedToken===token) return;
     if(document.hidden) return nyWatch(it,token);
-    const st=ytPlayer?.getPlayerState?.(); if(st!==3&&st!==0) return nyWatch(it,token); // waiting for you to press play
-    nyDead.add(it.ytv); spotifyShowSnack(it.from?'That recording isn’t playing, so here are the songs.':'That livestream isn’t playing right now, so here are the songs.'); chanStep(1);
+    const st=ytPlayer?.getPlayerState?.(); if(st!==3&&st!==0&&!(!it.from&&nyOff(it.ytv))) return nyWatch(it,token); // waiting for you to press play
+    nySongs(it);
   },25000);
 }
 const NY_INKS=['#ffd21f','#ff3b30','#ff4fb8','#19c9ff','#ff8a00'];
@@ -11871,6 +11888,17 @@ function nyLineDraw(now,on){
   nyLineAt=lon; nyLinePut();
   const started=now>=liveStart(NY_TOUR,now), y=nyYear(now), [was,is]=nyLine.lastElementChild.children, a=started?'◂ '+y:'◂ '+(y+1), b=started?String(y+1):'in '+nySay(liveStart(NY_TOUR,now)-now);
   was.classList.toggle('new',!started); is.classList.toggle('new',started); if(was.textContent!==a) was.textContent=a; if(is.textContent!==b) is.textContent=b;
+}
+// Where you are, midnight is an hour away, then half an hour, ten minutes, five, two, one: a silver banner over the pin says so
+const NY_SOON=[60,30,10,5,2,1]; let nySoonKey='';
+function nySoon(s,left){
+  const m=NY_SOON.find(m=>left<=m*60000&&left>m*60000-4000), key=m?s.city+m:''; if(!m||key===nySoonKey||document.hidden) return; nySoonKey=key;
+  const box=leafletMap?.getContainer(); if(!box) return; box.querySelector('.ny-soon')?.remove();
+  const e=mk('div','ny-soon'), size=leafletMap.getSize(), pin=localPoint?leafletMap.latLngToContainerPoint([localPoint.lat,localPoint.lon]):{x:size.x/2,y:size.y/2};
+  e.setAttribute('role','status'); e.append(mk('span','','Midnight in'),mk('b','',m===60?'1 hour':m===1?'1 minute':m+' minutes')); box.append(e);
+  const w=e.offsetWidth, h=e.offsetHeight, in_=(v,a,b)=>Math.round(Math.max(a,Math.min(Math.max(a,b),v)));
+  e.style.left=in_(pin.x-w/2,8,size.x-w-8)+'px'; e.style.top=in_(pin.y-h-62,8,size.y-h-8)+'px'; // clear of the pin
+  setTimeout(()=>e.remove(),6500);
 }
 let nyAsked=false, nyStruckAt=0, nyPopAt=0, nyNext=0, nyWas=false, nyStruck='', nyBigN='';
 function nySpark(x,y,c,size,px){ // one twinkle: a star in Local Listening, a pixel plus in Biome Beats
@@ -12092,11 +12120,13 @@ function nyTick(){
   if(!following()){ const at=!travelTrip&&tourStop()?.city; if(at&&nyStruck!==at){ nyStruck=at; nyStruckAt=nyNext=now; nyVolley(6); nyBig(String(nyYear(now)+1),'Happy New Year, '+at+'!',nyHello(tourStop())); setTimeout(()=>{ if(nyStruck===at) nyBig(''); },10000); } document.querySelectorAll('.ny-clock').forEach(e=>{ if(e.textContent) e.textContent=''; }); return; }
   const s=!travelTrip&&tourStop(), left=s?nyMidnight(travelTour.at,now)-now:0;
   document.querySelectorAll('.ny-clock').forEach(e=>{ const text=s?left>0?nySay(left)+' to midnight':'Happy New Year!':''; if(e.textContent!==text) e.textContent=text; });
+  if(s&&left>10000) nySoon(s,left);
   if(s&&left>0&&left<=10000) { const n=Math.ceil(left/1000); nyBig(String(n),'',nyWord(n,s)); }
   else if(s&&left<=0&&left>-13000){ nyBig(String(nyYear(now)+1),'Happy New Year, '+s.city+'!',nyHello(s)); if(nyStruck!==s.city){ nyStruck=s.city; nyNext=now; santaSayAt=now+800; nyVolley(9); renderTravel(); travelStatus(); } }
   else if(nyBigN) nyBig('');
+  nyLiveTick(now);
   // a livestream that has just come on, or a better one
-  if(s&&chanPlaying&&localChannel===NY_TOUR.ch&&travelTour.mix?.at===travelTour.at){ const live=nyStream(s,now)?.[0]; if(live&&live!==travelTour.mix.live) setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); }
+  if(s&&chanPlaying&&localChannel===NY_TOUR.ch&&travelTour.mix?.at===travelTour.at){ const st=nyStream(s,now), live=st?.[0]; if(live&&live!==travelTour.mix.live&&!(chanItems[chanIdx]?.ytv===live)){ setChanList(chanItems.filter(x=>!x.tour),chanData,{switchNow:true},true); spotifyShowSnack('The livestream from '+st[1]+' is on now.'); renderTourNote(); } }
 }
 setInterval(nyTick,250); setTimeout(nyTick,0);
 // The mode tabs show each mode's own vehicles: the pixel car and jet, the tin plane and boat

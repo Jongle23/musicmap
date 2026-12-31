@@ -165,6 +165,15 @@ class MusicMap_Channels {
 		);
 		register_rest_route(
 			self::NS,
+			'/live',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => $public,
+				'callback'            => array( __CLASS__, 'live' ),
+			)
+		);
+		register_rest_route(
+			self::NS,
 			'/musickit',
 			array(
 				'methods'             => 'GET',
@@ -172,6 +181,51 @@ class MusicMap_Channels {
 				'callback'            => array( __CLASS__, 'musickit' ),
 			)
 		);
+	}
+
+	/**
+	 * Which of MusicMap's own New Year livestreams are on right now. Takes nothing from the visitor: the list
+	 * is the app's (data/streams.json, written by the build). One question to YouTube a minute, for everybody.
+	 */
+	public static function live() {
+		$hit = MusicMap_Store::cache_get( 'live:streams' );
+		if ( is_array( $hit ) ) {
+			return self::reply( $hit, $hit['ok'] ? 200 : 503 );
+		}
+		$ids = json_decode( (string) file_get_contents( MUSICMAP_DIR . 'data/streams.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$ids = array_slice( array_values( array_filter( (array) $ids, function ( $v ) {
+			return is_string( $v ) && preg_match( '/^[A-Za-z0-9_-]{11}$/D', $v );
+		} ) ), 0, 50 );
+		$api_key = (string) MusicMap_Settings::get( 'youtube_key' );
+		if ( '' === $api_key || ! $ids ) {
+			return self::fail( 'no_youtube_key', 'Checking livestreams needs a YouTube API key in MusicMap > Settings.', 503 );
+		}
+		if ( ! self::allowed( 'live', 120 ) ) {
+			return self::fail( 'rate_limited', 'Too many checks. Try again later.', 429 );
+		}
+		$busy = self::busy( 'live', 1 );
+		if ( $busy ) {
+			return $busy;
+		}
+		$bad = array( 'ok' => false, 'code' => 'upstream', 'error' => 'YouTube didn’t answer.' );
+		if ( ! self::quota_take( self::YT_VIDEOS_COST ) ) {
+			MusicMap_Store::cache_set( 'live:streams', 'live', $bad, 300 );
+			return self::reply( $bad, 503 );
+		}
+		list( $code, $data ) = self::get_json( add_query_arg( array( 'part' => 'snippet', 'id' => implode( ',', $ids ), 'key' => $api_key ), 'https://www.googleapis.com/youtube/v3/videos' ), 8 );
+		if ( 200 !== $code || ! is_array( $data['items'] ?? null ) ) {
+			MusicMap_Store::cache_set( 'live:streams', 'live', $bad, 60 );
+			return self::reply( $bad, 503 );
+		}
+		$on = array();
+		foreach ( $data['items'] as $v ) {
+			if ( 'live' === ( $v['snippet']['liveBroadcastContent'] ?? '' ) && in_array( $v['id'] ?? '', $ids, true ) ) {
+				$on[] = $v['id'];
+			}
+		}
+		$out = array( 'ok' => true, 'live' => $on );
+		MusicMap_Store::cache_set( 'live:streams', 'live', $out, 55 );
+		return self::reply( $out );
 	}
 
 	// ── Apple Music: a MusicKit developer token, signed here ─────────────
