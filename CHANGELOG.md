@@ -1,6 +1,20 @@
 # MusicMap Changelog
 
-## v1.50.2 — Current
+## v1.51.0 — Current
+
+**Release date:** 2026-12-31
+
+### Added
+- On the live New Year's trip, a timer shows how much longer you're in each place, with buttons to stay there or rejoin the tour.
+- Be where you want at midnight: fly to any other city with a livestream that shares it. Once midnight has passed, you can go straight to the next one.
+- When the map can't keep up, it eases off by itself: the clouds, critters, passing planes and sparkles go first, then the fireworks get lighter. Your settings stay as they are, and everything comes back once it runs smoothly.
+- A short note from Jongle after the page updates itself.
+
+### Changed
+- New Year's Eve stamps are for being there: you earn the limited stamp, and a city's NYE mark, when you see its midnight strike. Stamps you already have stay yours.
+- Fewer sparkles over the places already in the new year, and less work behind the scenes, for a smoother map.
+
+## v1.50.2
 
 **Release date:** 2026-12-31
 
