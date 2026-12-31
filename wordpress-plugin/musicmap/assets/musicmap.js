@@ -3443,7 +3443,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.49.6';
+const MM_VERSION = '1.49.7';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -9570,51 +9570,51 @@ Chicago|Nat King Cole Trio|The Christmas Song|g8UmqvOqB1A
 const SANTA_TOUR=TOURS[0], santaStart=y=>Date.UTC(y,11,24,10), santaLands=(i,now=Date.now())=>liveLands(SANTA_TOUR,i,now);
 // ── NEW YEAR'S EVE ── a limited event: on December 31 the countdown tour follows midnight through every time zone with a big
 // party, by the clock like Santa's. minutes after 10:00 UTC, when it's midnight there (* where you are when the clock strikes;
-// the others share that midnight, and each time zone runs from east to west)|city|country|code|lat|lon|its story
+// that comes first, at the biggest party; then the others who share that midnight, from east to west, once it's the new year there too)|city|country|code|lat|lon|its story
 const NY_ROUTE=`*0|Kiritimati|Kiribati|ki|1.98|-157.4|No place on Earth starts the new year sooner. In 1995 Kiribati moved the date line around its eastern islands, so they went from last to first.
 *15|Waitangi|New Zealand|nz|-43.95|-176.56|The Chatham Islands keep their own time, 45 minutes ahead of the rest of New Zealand.
-60|Apia|Samoa|ws|-13.83|-171.77|Samoa used to be among the last to see the new year. At the end of 2011 it skipped a day to jump across the date line, and now it’s among the first.
 *60|Auckland|New Zealand|nz|-36.85|174.76|Fireworks burst from the Sky Tower, high over the city. It’s one of the first big countdowns in the world.
+60|Apia|Samoa|ws|-13.83|-171.77|Samoa used to be among the last to see the new year. At the end of 2011 it skipped a day to jump across the date line, and now it’s among the first.
 *120|Suva|Fiji|fj|-18.14|178.44|It’s the middle of summer in Fiji, and the celebrations can go on for days.
-180|Nouméa|New Caledonia|nc|-22.27|166.45|A French-speaking new year in the South Pacific, in the warm middle of summer.
 *180|Sydney|Australia|au|-33.87|151.21|More than a million people come to the harbor to see fireworks pour off the Harbour Bridge.
+180|Nouméa|New Caledonia|nc|-22.27|166.45|A French-speaking new year in the South Pacific, in the warm middle of summer.
 180|Melbourne|Australia|au|-37.81|144.96|Melbourne lights up its city center, with crowds along the Yarra River.
 *210|Adelaide|Australia|au|-34.93|138.6|South Australia’s clocks run half an hour behind Sydney’s, so Adelaide gets a midnight of its own.
 *240|Brisbane|Australia|au|-27.47|153.03|Queensland doesn’t use daylight saving time, so Brisbane’s midnight comes an hour after Sydney’s.
 240|Port Moresby|Papua New Guinea|pg|-9.44|147.18|Papua New Guinea has more than 800 languages. This greeting is in Tok Pisin, one that people share.
 *270|Darwin|Australia|au|-12.46|130.84|Up in the tropical north, the new year comes in the rainy season.
-300|Tokyo|Japan|jp|35.68|139.77|Temple bells ring 108 times around midnight, one for each worldly desire. It’s called Joya no Kane.
 *300|Seoul|South Korea|kr|37.57|126.98|At midnight the great bell at Bosingak is struck 33 times, and crowds fill the streets to hear it.
-360|Manila|Philippines|ph|14.6|120.98|People wear polka dots and set out round fruit, because circles look like coins and coins mean luck.
+300|Tokyo|Japan|jp|35.68|139.77|Temple bells ring 108 times around midnight, one for each worldly desire. It’s called Joya no Kane.
 *360|Taipei|Taiwan|tw|25.03|121.57|Taipei 101 becomes the firework itself, with the show shooting out from the sides of the tower.
+360|Manila|Philippines|ph|14.6|120.98|People wear polka dots and set out round fruit, because circles look like coins and coins mean luck.
 360|Perth|Australia|au|-31.95|115.86|Western Australia is three hours behind Sydney, so it’s the last big Australian city to celebrate.
 360|Hong Kong|Hong Kong|hk|22.3|114.17|The countdown fills Victoria Harbour, between two walls of skyscrapers.
 360|Singapore|Singapore|sg|1.35|103.82|Fireworks light up Marina Bay, and wishes for the year float on the water in glowing spheres.
 360|Kuala Lumpur|Malaysia|my|3.15|101.71|Crowds gather below the Petronas Towers, once the tallest buildings in the world.
+*420|Bangkok|Thailand|th|13.75|100.5|Many Thais spend the night at a temple, praying into the new year. Others watch the fireworks over the Chao Phraya river.
 420|Jakarta|Indonesia|id|-6.2|106.85|Paper trumpets are the sound of new year here. Sellers line the streets with them in the last days of December.
 420|Ho Chi Minh City|Vietnam|vn|10.78|106.7|The biggest new year here is Tết, a few weeks from now. January 1 is the warm-up, with crowds along the river.
-*420|Bangkok|Thailand|th|13.75|100.5|Many Thais spend the night at a temple, praying into the new year. Others watch the fireworks over the Chao Phraya river.
 *450|Yangon|Myanmar|mm|16.84|96.17|Myanmar’s own new year is in April, with days of water throwing. Its clocks are half an hour off from its neighbors’.
 *480|Dhaka|Bangladesh|bd|23.81|90.41|Bengalis have their own new year in April, Pohela Boishakh. Tonight, the city joins the world’s.
 *495|Kathmandu|Nepal|np|27.72|85.32|Nepal is 45 minutes off the hour, and its own calendar is more than 50 years ahead.
-510|Colombo|Sri Lanka|lk|6.93|79.86|Crowds meet on Galle Face Green, the long lawn beside the ocean.
 *510|Mumbai|India|in|18.94|72.82|People gather by the sea along Marine Drive. Ships in the harbor have a custom of sounding their horns at midnight.
-540|Tashkent|Uzbekistan|uz|41.3|69.24|New Year is a big family holiday here, with a decorated tree and Qorbobo, who brings the presents.
+510|Colombo|Sri Lanka|lk|6.93|79.86|Crowds meet on Galle Face Green, the long lawn beside the ocean.
 *540|Karachi|Pakistan|pk|24.86|67|Karachi celebrates by the Arabian Sea, on the shore at Clifton.
+540|Tashkent|Uzbekistan|uz|41.3|69.24|New Year is a big family holiday here, with a decorated tree and Qorbobo, who brings the presents.
 *600|Dubai|United Arab Emirates|ae|25.2|55.27|The Burj Khalifa, the tallest building in the world, is wrapped in light and fireworks.
 600|Tbilisi|Georgia|ge|41.72|44.78|The first person through the door sets your luck for the year. They’re called the mekvle, and they bring sweets.
+*660|Istanbul|Türkiye|tr|41.01|28.98|A city on two continents, so the new year arrives in Asia and Europe at once.
 660|Moscow|Russia|ru|55.75|37.62|The Kremlin’s clock chimes midnight. Some people write a wish, burn the paper and drink the ashes in champagne before the last chime.
 660|Nairobi|Kenya|ke|-1.29|36.82|Many Kenyans see the new year in at church, and others at parties across the city.
-*660|Istanbul|Türkiye|tr|41.01|28.98|A city on two continents, so the new year arrives in Asia and Europe at once.
+*720|Athens|Greece|gr|37.98|23.73|Families cut the vasilopita, a cake with a coin baked inside. Whoever finds it has luck all year.
 720|Nicosia|Cyprus|cy|35.17|33.36|An old New Year’s Eve custom: throw olive leaves in the fire and think of someone you love. If the leaves crackle and jump, they love you back.
 720|Cairo|Egypt|eg|30.04|31.24|Boats on the Nile carry parties with music and dinner past midnight.
 720|Kyiv|Ukraine|ua|50.45|30.52|New Year’s Eve is a night for family and a full table.
-*720|Athens|Greece|gr|37.98|23.73|Families cut the vasilopita, a cake with a coin baked inside. Whoever finds it has luck all year.
 720|Cape Town|South Africa|za|-33.92|18.42|The big street party comes on January 2, when minstrel troupes parade in bright satin. It’s called Tweede Nuwe Jaar.
+*780|Paris|France|fr|48.86|2.35|The crowd is on the Champs-Élysées, looking up at the Arc de Triomphe.
 780|Vienna|Austria|at|48.21|16.37|The year begins with a waltz: “The Blue Danube” plays on the radio just after midnight, and people dance in the streets.
 780|Berlin|Germany|de|52.52|13.4|At home, half the country watches “Dinner for One”, a short British comedy sketch that few people in Britain know.
 780|Rome|Italy|it|41.9|12.5|Italians eat lentils for wealth, because they look like little coins, and wear something red for luck.
-*780|Paris|France|fr|48.86|2.35|The crowd is on the Champs-Élysées, looking up at the Arc de Triomphe.
 780|Lagos|Nigeria|ng|6.52|3.38|Millions spend “crossover night” at church, singing the old year out. Then the parties start.
 780|Madrid|Spain|es|40.42|-3.7|Eat twelve grapes, one for each stroke of the clock at Puerta del Sol. Finish in time and you’ll have good luck.
 *840|London|United Kingdom|gb|51.51|-0.13|Big Ben strikes twelve and fireworks rise by the London Eye. Then everyone crosses arms and sings “Auld Lang Syne”.
@@ -9635,8 +9635,8 @@ const NY_ROUTE=`*0|Kiritimati|Kiribati|ki|1.98|-157.4|No place on Earth starts t
 1140|Quito|Ecuador|ec|-0.18|-78.47|People burn dolls of the old year, the “años viejos”, some of them made to look like politicians.
 1140|Toronto|Canada|ca|43.65|-79.38|The city celebrates along its waterfront on Lake Ontario, in the cold.
 1140|Havana|Cuba|cu|23.13|-82.38|Cubans throw water out the door to send off the old year’s troubles.
-1200|Nashville|United States|us|36.17|-86.78|Music City drops a giant music note at midnight.
 *1200|Chicago|United States|us|41.88|-87.63|Fireworks go up along the Chicago River and over Lake Michigan.
+1200|Nashville|United States|us|36.17|-86.78|Music City drops a giant music note at midnight.
 1200|New Orleans|United States|us|29.96|-90.07|A giant fleur-de-lis drops at midnight by the Mississippi River.
 1200|Mexico City|Mexico|mx|19.43|-99.13|Twelve grapes, twelve wishes. The crowds gather on Paseo de la Reforma.
 *1260|Denver|United States|us|39.74|-104.99|A mile above the sea, with the Rocky Mountains behind.
@@ -9645,8 +9645,8 @@ const NY_ROUTE=`*0|Kiritimati|Kiribati|ki|1.98|-157.4|No place on Earth starts t
 1320|Seattle|United States|us|47.61|-122.33|The Space Needle is the star of the show at midnight.
 *1380|Anchorage|United States|us|61.22|-149.9|Alaska’s largest city celebrates in the snow.
 *1410|Taiohae|French Polynesia|pf|-8.91|-140.1|The Marquesas Islands have a half-hour time zone almost to themselves.
-1440|Papeete|French Polynesia|pf|-17.54|-149.57|Tahiti is in the same time zone as Hawaii, on the other side of the equator.
 *1440|Honolulu|United States|us|21.28|-157.83|Fireworks go up off Waikīkī beach. In Hawaiian it’s “Hauʻoli Makahiki Hou”.
+1440|Papeete|French Polynesia|pf|-17.54|-149.57|Tahiti is in the same time zone as Hawaii, on the other side of the equator.
 *1500|Pago Pago|American Samoa|as|-14.28|-170.7|The last party on Earth. Samoa is right next door, and it had this midnight a whole day ago.`.split('\n').map(l=>l.split('|'));
 // Tonight's livestreams, on YouTube only: the year that's ending → city|video|when it starts (UTC; blank: already on)|who runs it.
 // Only cities, broadcasters and fixed cameras. When one isn't on, the songs play instead.
@@ -9803,11 +9803,11 @@ co|Guillermo Buitrago|Víspera de Año Nuevo|d3ZfwY21suM
 mx|Tony Camargo|El Año Viejo|m-A47WCwtT8
 co|Tony Camargo|El Año Viejo|ahZGYQGbbnU
 cv|Luis Morais|Boas Festas|db5TAtXvUJI`.split('\n').map(l=>l.split('|'));
-{ // when you get to each place: a while before midnight where you'll see it in, then the others who share it, then on to the next
+{ // when you get to each place: a while before midnight for the biggest party, a few minutes to enjoy it, then the others whose new year has just begun too, and on to the next countdown
   const S=NY_ROUTE.map(([m,city,country,cc,lat,lon,text])=>({mid:+m.replace('*',''),main:m[0]==='*',city,country,cc,lat:+lat,lon:+lon,text,songs:[['ABBA','Happy New Year','3Uo0JAUWijM']]}));
   const mains=S.filter(s=>s.main); let from=-240;
-  mains.forEach((s,k)=>{ const gap=k?s.mid-mains[k-1].mid:0; s.at=k?s.mid-(gap<20&&S.indexOf(s)-S.indexOf(mains[k-1])>1?4:Math.min(12,gap*.4)):from; }); // (in a hurry: time for one more on the way)
-  mains.forEach((s,k)=>{ const next=mains[k+1]; if(!next) return; const a=S.indexOf(s), b=S.indexOf(next), n=b-a-1, gap=next.mid-s.mid, stay=s.mid+(gap<20?4:n>1&&gap<=30?6:Math.min(n>4?10:17,gap*.4)); for(let j=1;j<=n;j++) S[a+j].at=stay+(next.at-stay)*(j-1)/n; });
+  mains.forEach((s,k)=>{ const gap=k?s.mid-mains[k-1].mid:0; s.at=k?s.mid-Math.min(12,gap*.4):from; });
+  mains.forEach((s,k)=>{ const next=mains[k+1]; if(!next) return; const a=S.indexOf(s), b=S.indexOf(next), n=b-a-1, gap=next.mid-s.mid, stay=s.mid+(gap<=30||n>3?8:12); for(let j=1;j<=n;j++) S[a+j].at=stay+(next.at-stay)*(j-1)/n; });
   // At your own pace afterward: midnight from the broadcast, if there's a recording, then up to three songs from there, or two from the mix
   const mix=NY_SONGS.filter(x=>!x[0]); let m=0;
   S.forEach(s=>{ const own=NY_SONGS.filter(x=>x[0]===s.city||x[0]===s.cc).slice(0,3), rec=nyReplay(s.city); s.songs=[...(rec?[[rec[1],'Midnight in '+s.city,rec[0],'','',true,rec[2]]]:[]),...(own.length?own:[mix[m++%mix.length],mix[m++%mix.length]]).map(([,a,t,v])=>[a,t,v])]; });
@@ -12121,9 +12121,9 @@ function nyPace(now){
   const since=nySince(now); // before midnight just one now and then, so midnight is the show
   return since<0?18000:since<18e4?380:since<48e4?750:following()?1300:4200;
 }
-function nySince(now){ // how long ago the new year began where the tour is, or -1
+function nySince(now){ // how long ago the new year began where the tour is (or you came to join in, if it already had), or -1
   if(!onNye()||travelTrip||!tourStop()) return -1;
-  return following()?now-nyMidnight(travelTour.at,now):nyStruck===tourStop().city?now-nyStruckAt:-1; // (at your own pace, it strikes as you arrive)
+  return following()?now-Math.max(nyMidnight(travelTour.at,now),tourStop().main?0:liveLands(NY_TOUR,travelTour.at,now)):nyStruck===tourStop().city?now-nyStruckAt:-1; // (at your own pace, it strikes as you arrive)
 }
 function nyTick(){
   const now=Date.now(), on=nyOn(), app=document.getElementById('geovibes-app');
@@ -12144,6 +12144,10 @@ function nyTick(){
   if(s&&left>10000) nySoon(s,left);
   if(s&&left>0&&left<=10000) { const n=Math.ceil(left/1000); nyBig(String(n),'',nyWord(n,s)); }
   else if(s&&left<=0&&left>-13000){ nyBig(String(nyYear(now)+1),'Happy New Year, '+s.city+'!',nyHello(s)); if(nyStruck!==s.city){ nyStruck=s.city; nyNext=now; santaSayAt=now+800; nyVolley(9); renderTravel(); travelStatus(); } }
+  else if(s&&!s.main&&left<=0&&(nyStruck!==s.city||now-nyStruckAt<9000)){ // it's already the new year here: no countdown, straight to the celebrating
+    if(nyStruck!==s.city){ nyStruck=s.city; nyStruckAt=nyNext=now; santaSayAt=now+800; nyVolley(9); renderTravel(); travelStatus(); }
+    nyBig(String(nyYear(now)+1),'Happy New Year, '+s.city+'!',nyHello(s));
+  }
   else if(nyBigN) nyBig('');
   nyLiveTick(now);
   // a livestream that has just come on, or a better one

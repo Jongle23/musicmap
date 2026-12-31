@@ -1,6 +1,16 @@
 # MusicMap Changelog
 
-## v1.49.6 — Current
+## v1.49.7 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- The live New Year's trip now counts down at the biggest celebration in each time zone, stays for a few minutes, then flies on to the other places that share that midnight. They've already reached the new year, so they get fireworks and a greeting on arrival instead of a countdown.
+
+### Fixed
+- The trip no longer leaves some places, like Tokyo, Berlin and Rome, before their midnight.
+
+## v1.49.6
 
 **Release date:** 2026-12-31
 
