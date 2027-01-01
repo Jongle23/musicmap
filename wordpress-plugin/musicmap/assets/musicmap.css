@@ -1327,6 +1327,9 @@
 @media (prefers-reduced-motion:reduce){.musicmap-root:not(#mm-scope) .mm-spinner,.musicmap-root:not(#mm-scope) #geovibes-app.player-busy #playBtn::after,.musicmap-root:not(#mm-scope) button[aria-busy="true"] svg{animation-duration:2.4s}
 .musicmap-root:not(#mm-scope) #geovibes-app.player-busy .hero-progress-bg::after,.musicmap-root:not(#mm-scope) .skel-row{animation:none}}
 .musicmap-root:not(#mm-scope) .hero-player{position:relative}
+.musicmap-root:not(#mm-scope) .np-mix{display:flex;justify-content:center;margin:4px 0 2px}
+.musicmap-root:not(#mm-scope) .np-mix span{padding:3px 9px;border-radius:6px;text-align:center;background:#ffc93c;color:#14231f;font-size:12px;font-weight:700;line-height:1.3}
+.musicmap-root:not(#mm-scope) .np-mix[hidden],.musicmap-root:not(#mm-scope) .mode-packs .np-mix{display:none}
 .musicmap-root:not(#mm-scope) .np-sub-row{display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;margin-top:2px;min-width:0}
 .musicmap-root:not(#mm-scope) .np-sub-row .hero-np-game{margin-top:0;min-width:0;flex:0 1 auto;display:flex;align-items:center;justify-content:center}
 .musicmap-root:not(#mm-scope) .np-sub-row #npGame.mq{max-width:none;min-width:0;flex:0 1 auto}
@@ -1895,7 +1898,7 @@
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mm-more:not(.mm-bigvid) .mapview-bar{flex-direction:row;left:6px;right:6px;top:56px;gap:4px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mm-more:not(.mm-bigvid) .mapview-bar button{flex:1 1 0;min-width:0}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview.mm-more:not(.mm-bigvid) :is(.hero-biome-row,.local-row){left:6px;right:6px;top:102px;width:auto!important;max-width:none!important;max-height:calc(100% - var(--player-h,230px) - 128px)}
-.musicmap-root:not(#mm-scope) #geovibes-app .mm-mini .ny-pick{padding:5px 25px 5px 9px;background-position:right 8px center}
+.musicmap-root:not(#mm-scope) #geovibes-app .mm-mini .ny-pick{width:136px;padding:5px 25px 5px 9px;background-position:right 8px center}
 .musicmap-root:not(#mm-scope) .mm-mini .mini-more{padding:0 9px}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:not(.mm-more,.mm-bigvid) #biomeToast:not(.sticky){display:none}
 .musicmap-root:not(#mm-scope) #geovibes-app.mm-mapview:not(.mm-bigvid) .hero-player{left:6px;right:6px;bottom:18px;padding:6px}

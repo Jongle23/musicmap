@@ -1,6 +1,16 @@
 # MusicMap Changelog
 
-## v1.53.1 — Current
+## v1.53.2 — Current
+
+**Release date:** 2026-12-31
+
+### Changed
+- New Year's trip: songs that aren't from the city you're in now carry a clear "General Mix / Not Local" label in the player.
+
+### Fixed
+- The city's name and countdown are readable again beside the party picker at the top of a phone's map.
+
+## v1.53.1
 
 **Release date:** 2026-12-31
 

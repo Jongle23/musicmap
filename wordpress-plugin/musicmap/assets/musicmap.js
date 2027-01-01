@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.53.1';
+const MM_VERSION = '1.53.2';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -10034,11 +10034,12 @@ const nyMixed=it=>!!it?.tour&&onNye()&&NY_SONGS.some(x=>!x[0]&&x[3]===it.ytv);
 function nyLocalSay(s){
   if(!s||appMode!=='local'||localChannel!==NY_TOUR.ch||chanItems[chanIdx]?.stream) return '';
   const own=NY_SONGS.some(x=>x[0]===s.city||x[0]===s.cc), chart=!NY_NOCHART.includes(s.cc), roots=!Array.isArray(nyRootsBy[s.cc])||nyRootsBy[s.cc].length>0;
-  if(!own) return 'No local songs'+(chart?'':' or charts')+' are available for '+s.city+', so party songs from around the world are playing.';
+  if(!own) return 'No local songs'+(chart?'':' or charts')+' are available for '+s.city+', so a general mix from around the world is playing.';
   if(roots||!following()) return '';
-  return 'There’s no Roots list'+(chart?'':' or chart')+' for '+s.city+' yet, so after a few local songs you’ll hear party songs from around the world.';
+  return 'There’s no Roots list'+(chart?'':' or chart')+' for '+s.city+' yet, so after a few local songs you’ll hear a general mix from around the world.';
 }
 function nyStayDraw(now){
+  const mixed=document.getElementById('npMix'), notHere=appMode==='local'&&localChannel!=='radio'&&nyMixed(chanItems[chanIdx]); if(mixed&&mixed.hidden===notHere) mixed.hidden=!notHere; // a song that isn't from this stop says so
   const onSay=onNye()&&!travelTrip?nyOnSay(tourStop(),now):''; document.querySelectorAll('.ny-on').forEach(e=>{ if(e.textContent!==onSay) e.textContent=onSay; e.hidden=!onSay; });
   const localSay=onNye()&&!travelTrip?nyLocalSay(tourStop()):''; document.querySelectorAll('.ny-local').forEach(e=>{ if(e.textContent!==localSay) e.textContent=localSay; e.hidden=!localSay; });
   const on=following()&&onNye(), fly=!!travelTrip, S=NY_TOUR.stops, at=on?(fly?travelTrip.dest?.tourAt??-1:travelTour.at):-1, s=S[at], struck=!!s&&nyMidnight(at,now)<=now, left=s&&!fly&&nyLeaves(now), list=s?nyParties(s,now):[];
@@ -14487,7 +14488,7 @@ function setChanNowPlaying(it,title,sub,via){
   const where=isSongList(localChannel)?SONG_LIST_LABEL[localChannel]:localChannel==='made'?'Homegrown around '+(pl?.city||'the pin'):localChannel==='roots'?'Roots of '+theCountry(pl?.country||'this country'):chanGenre===CHART_LOVED?'Popular on MusicMap':chanGenre&&chanGenre!==CHART_TOP?chanGenre+' mix · '+(pl?.country||''):'Popular in '+(pl?.country||'this country');
   const plain=!!it&&onNye()&&following(); // the card above already says where you are
   document.getElementById('npTrack').textContent=title||(it?(it.kind==='song'?it.title:(it._song||it.name)):'');
-  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+(nyMixed(it)?' · Party mix':plain?'':' · '+where):(it.genre?it.genre+' · ':'')+where):'');
+  document.getElementById('npGame').textContent=sub||(it?(it.kind==='song'||it._song?(it.artist||it.name)+(plain||nyMixed(it)?'':' · '+where):(it.genre?it.genre+' · ':'')+where):'');
   const src=document.getElementById('npSource');
   const s2=it?(via==='spotify'||via==='apple'?via:'youtube'):null;
   src.innerHTML=s2?SOURCE_ICONS[s2]:''; src.title=s2?'Playing from '+SOURCE_LABELS[s2]:'';
