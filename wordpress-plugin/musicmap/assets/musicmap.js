@@ -1664,7 +1664,7 @@ const GUIDES=[
  {id:'passport',icon:'🛂',name:'Passport',what:'Stamps, levels and tickets',steps:[
   {title:'Your passport', target:'#heroPassportBtn', text:'Every city you pick or travel to in Local Listening gets a stamp in its flag’s colors, marked with the emoji and letters of the tour that took you there. A red number on the button counts what’s new inside.',enter:gLocal},
   {title:'Stamps grow', target:'#heroPassportBtn', text:'Keep listening in a city and its stamp turns bronze after 15 minutes, then silver, gold, platinum and diamond. After that it earns a star for every 8 hours more.'},
-  {title:'Limited stamps', target:'#heroPassportBtn', text:'Be there when midnight strikes on the New Year’s trip, or follow Santa at any point, and you get that year’s stamp, made from that year’s decorations. They aren’t given out again.'},
+  {title:'Limited stamps', target:'#heroPassportBtn', text:'Be there when midnight strikes on the live New Year’s trip, or follow Santa live at Christmas, and you get that year’s stamp, made from that year’s decorations. They’re only given out on the eve and the day, and never again after.'},
   {title:'Go back', target:'#mapSection', text:'Stamps also land on the map as you go. Tap one to return to that city.'},
   {title:'Share it', target:'#heroPassportBtn', text:'Save as picture makes an image of your passport to share. Finished tours add a ticket to it.'}]},
  {id:'saved',icon:'💾',name:'Saved, sharing and settings',what:'Favorites, devices and full screen',steps:[
@@ -3444,7 +3444,7 @@ function renderPackEmojiPicker(){
 // ═══════════════════════════════════════════
 // VERSION + SHARE BACKEND
 // ═══════════════════════════════════════════
-const MM_VERSION = '1.54.0';
+const MM_VERSION = '1.54.1';
 // Settings injected by the WordPress plugin's [musicmap] shortcode (absent when this file runs standalone)
 const MM_CONFIG = (typeof window!=='undefined' && window.MUSICMAP_CONFIG && typeof window.MUSICMAP_CONFIG==='object') ? window.MUSICMAP_CONFIG : {};
 // Share-code API endpoint. The plugin sets it automatically; standalone, set your own (see README "API Setup")
@@ -10153,7 +10153,7 @@ const following=()=>!!travelTour?.tour.live;
 // (Which you've heard tonight stays on this device.)
 const liveSongs=()=>onNye()?NY_SONGS:SANTA_SONGS, heardKey=()=>onNye()?'nyHeard':'santaHeard', heardYear=()=>onNye()?nyYear():new Date().getUTCFullYear();
 function santaHeard(){ const h=gs(heardKey(),null); return h&&h.y===heardYear()&&Array.isArray(h.v)?h.v.filter(v=>YT_ID.test(v)).slice(-liveSongs().length):[]; }
-function santaHears(it){ if(!following()||!liveSongs().some(x=>x[3]===it.ytv)) return; ss(heardKey(),{y:heardYear(),v:[...santaHeard().filter(v=>v!==it.ytv),it.ytv]}); }
+function santaHears(it){ if(!following()||!liveNow(travelTour.tour)||!liveSongs().some(x=>x[3]===it.ytv)) return; ss(heardKey(),{y:heardYear(),v:[...santaHeard().filter(v=>v!==it.ytv),it.ytv]}); }
 // The Roots of where the New Year's trip has landed, to follow its own few songs. Asked for ahead of time, so they're usually here already
 const nyRootsBy={};
 function nyRootsAsk(cc,then){
@@ -10877,7 +10877,9 @@ function passportAdd(dest){
   ss('passport',all); passportCount();
   if(!was){ sfx('stamp',.6); passportCityEarned(dest); } // after the sound of arriving
 }
-// Limited stamps: be somewhere on the New Year's trip when its midnight strikes, or follow Santa at any point, and that year's stamp is yours. They're never given out again.
+// Limited stamps: be somewhere on the New Year's trip when its midnight strikes, or follow Santa live, and that year's stamp is yours.
+// Only on the eve and the day themselves, and never again after.
+let eventNew=''; // earned, and not shown yet
 // {"newyear-2027":when} (linked devices share this too, so check it)
 let nyWait=''; // the city whose midnight you're waiting for
 // Every city on the trip gets the 🎆 NYE tag. Those visited earlier in the night, when it took a midnight to earn one, get theirs now (once)
@@ -10890,13 +10892,18 @@ setTimeout(nyTagAll,0);
 function nyWitness(now){ // there before midnight and still there when it strikes: that earns the year's limited stamp
   const s=onNye()&&following()&&!travelTrip&&!rideHop?tourStop():null, left=s?nyMidnight(travelTour.at,now)-now:0;
   if(!s){ nyWait=''; return; } if(left>0){ nyWait=s.city; return; } if(nyWait!==s.city) return;
-  nyWait=''; if(left<-120000) return; ss('nySaw','newyear-'+(nyYear(now)+1)); // the limited stamp in the passport is still for seeing a midnight strike
+  nyWait=''; if(left<-120000) return; const k='newyear-'+(nyYear(now)+1), had=eventStamps().some(x=>x.k===k); ss('nySaw',k); // the limited stamp in the passport is still for seeing a midnight strike
+  if(!had&&eventOpen(k,now)){ ss('eventStamps',{...gs('eventStamps',{}),[k]:now}); eventNew=k; } // yours at once. It's shown when the fireworks have cleared
 }
+// The eve and the day, from the first place on Earth to begin them to the last to finish
+const eventEve=k=>k[0]==='s'?Date.UTC(+k.slice(6),11,24):Date.UTC(+k.slice(8)-1,11,31);
+const eventOpen=(k,at)=>at>=eventEve(k)-14*36e5&&at<eventEve(k)+60*36e5;
 function eventStamps(){
-  const own=gs('eventStamps',{}), all=new Map(), put=(k,at)=>{ if(/^(newyear|santa)-20\d\d$/.test(k)&&Number.isFinite(at)&&at>0&&at<8.64e15&&!all.has(k)&&!(k[0]==='s'&&at<Date.UTC(+k.slice(6),11,23))) all.set(k,at); }; // (that year's Santa isn't out before its Christmas Eve)
+  const own=gs('eventStamps',{}), all=new Map(), put=(k,at)=>{ if(/^(newyear|santa)-20\d\d$/.test(k)&&Number.isFinite(at)&&at>0&&at<8.64e15&&!all.has(k)&&eventOpen(k,at)) all.set(k,at); };
   if(own&&typeof own==='object') Object.entries(own).slice(0,60).forEach(([k,at])=>put(k,at));
+  const saw=gs('nySaw',''); if(typeof saw==='string'&&/^newyear-20\d\d$/.test(saw)) put(saw,Date.UTC(+saw.slice(8),0,1)); // saw the midnight, but left before the stamp came
   const h=gs('santaHeard',null); if(Number.isInteger(h?.y)) put('santa-'+h.y,Date.UTC(h.y,11,24,12)); // you were out with him before there was a stamp for it
-  if(!all.has('santa-2026')&&passportStamps().some(x=>x.tours.some(t=>t.t==='SANTA'))) put('santa-2026',Date.UTC(2026,11,24,12)); // met him on his first trip, before there was a stamp. The date on a city is your last visit, which can be long after him
+  if(!all.has('santa-2026')&&passportStamps().some(x=>x.tours.some(t=>t.t==='SANTA'&&t.n===SANTA_TOUR.name))) put('santa-2026',Date.UTC(2026,11,24,12)); // met him on his first trip, before there was a stamp. The date on a city is your last visit, which can be long after him
   return [...all].map(([k,at])=>({k,kind:k.split('-')[0],year:+k.split('-')[1],at})).sort((a,b)=>b.at-a.at);
 }
 // Each is drawn from that year's decorations. App-written markup only: the year is a number and the date is ours
@@ -10932,7 +10939,10 @@ function eventArt(x,date){
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 206" width="320" height="206" font-family="\'Sofia Sans Extra Condensed\',\'Arial Narrow\',sans-serif" aria-hidden="true">'+frame+art+edge+'</g></svg>';
 }
 const eventName=x=>x.kind==='newyear'?'New Year’s Eve '+x.year:'Followed Santa '+x.year;
-const eventDay=x=>new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const eventDay=x=>{ // in your own time, but always the eve or the day: at the very end it's already the day after in New Zealand
+  const e=new Date(eventEve(x.k)), eve=new Date(e.getUTCFullYear(),e.getUTCMonth(),e.getUTCDate()), day=new Date(e.getUTCFullYear(),e.getUTCMonth(),e.getUTCDate()+1), at=new Date(x.at);
+  return (at<eve?eve:at<day?at:day).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+};
 function eventEl(x){ const el=mk('div','pp-event'); el.innerHTML=eventArt(x,eventDay(x)); el.setAttribute('role','img'); el.setAttribute('aria-label','Limited stamp: '+eventName(x)+', '+eventDay(x)); el.title='Limited stamp: '+eventName(x); return el; }
 // Something new in your passport: it flies to the passport button, which rings and wears a red count until you open it
 const passportNew=()=>{ const n=gs('passportNew',0); return Number.isInteger(n)&&n>0?Math.min(n,999):0; };
@@ -10967,10 +10977,10 @@ function passportCityEarned(dest,tries=60){ // the stamp goes down on the map on
 setTimeout(passportBubble,0);
 let eventSince=0;
 function eventTick(){ // seen a midnight, or with Santa a few seconds: the stamp is yours
-  nyWitness(Date.now()); const t=travelTour?.tour, saw=gs('nySaw',''), k=typeof saw==='string'&&/^newyear-20\d\d$/.test(saw)&&!eventStamps().some(x=>x.k===saw)?saw:t===SANTA_TOUR&&following()&&santaNow()?'santa-'+new Date().getUTCFullYear():'';
+  nyWitness(Date.now()); const k=eventNew||(travelTour?.tour===SANTA_TOUR&&following()&&santaNow()?'santa-'+new Date().getUTCFullYear():'');
   if(!k){ eventSince=0; return; } if(!eventSince){ eventSince=Date.now(); return; }
-  const own=gs('eventStamps',{})||{}; if(Object.prototype.hasOwnProperty.call(own,k)&&!(k[0]==='s'&&own[k]<Date.UTC(+k.slice(6),11,23))||Date.now()-eventSince<7000||document.hidden||nyBigN||rideHop||!mapShown()) return;
-  const at=Date.now(); ss('eventStamps',{...own,[k]:at}); if(passportShown()) renderPassport();
+  const own=gs('eventStamps',{})||{}, have=Object.prototype.hasOwnProperty.call(own,k)&&eventOpen(k,own[k]); if(have&&k!==eventNew||Date.now()-eventSince<7000||document.hidden||nyBigN||rideHop||!mapShown()) return;
+  const at=have?own[k]:Date.now(); eventNew=''; if(!have) ss('eventStamps',{...own,[k]:at}); if(passportShown()) renderPassport();
   const x={k,kind:k.split('-')[0],year:+k.split('-')[1],at}, gap=mapViewGaps(), size=leafletMap.getSize(), el=mk('div','event-pop'); sfx('stamp');
   el.style.left=(size.x+gap.left-gap.right)/2+'px'; el.style.top=(size.y+gap.top-gap.bottom)/2+'px'; el.append(eventEl(x),mk('b','','Limited stamp earned')); leafletMap.getContainer().append(el);
   spotifyShowSnack(eventName(x)+': this limited stamp is in your passport.'); setTimeout(()=>{ passportEarned(el.querySelector('.pp-event')); el.remove(); },4600);

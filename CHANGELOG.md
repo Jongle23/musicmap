@@ -1,6 +1,11 @@
 # MusicMap Changelog
 
-## v1.54.0 — Current
+## v1.54.1 — Current
+
+- **Limited stamps are only given out on the eve and the day**: Christmas Eve and Christmas Day for Santa, New Year's Eve and New Year's Day for the countdown. A stamp saved with any other date doesn't count, and a homemade tour tagged "SANTA" no longer earns Santa's stamp
+- If you see midnight strike, the New Year's stamp is saved right then, even if you leave straight away. Its date is always the eve or the day, never a later visit
+
+## v1.54.0
 
 - **Watch the countdowns again.** The New Year's Eve tour now opens 48 of its 77 stops with a recording of how that city welcomed 2027, starting just before midnight, or at the fireworks where a video starts later. London, New York, Dubai, Sydney, Seoul, Istanbul, Nairobi, Santiago and many more. The card names who shows each one, and the songs follow. The other stops play songs, as before
 - **The Santa stamp has the right year.** Visiting one of Santa's cities again after Christmas made a second "Followed Santa 2027" stamp. The stamp now keeps the Christmas Eve you followed him, and a wrong one goes away by itself
