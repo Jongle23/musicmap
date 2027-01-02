@@ -1,6 +1,15 @@
 # MusicMap Changelog
 
-## v1.53.2 — Current
+## v1.54.0 — Current
+
+- **Watch the countdowns again.** The New Year's Eve tour now opens 48 of its 77 stops with a recording of how that city welcomed 2027, starting just before midnight, or at the fireworks where a video starts later. London, New York, Dubai, Sydney, Seoul, Istanbul, Nairobi, Santiago and many more. The card names who shows each one, and the songs follow. The other stops play songs, as before
+- **The Santa stamp has the right year.** Visiting one of Santa's cities again after Christmas made a second "Followed Santa 2027" stamp. The stamp now keeps the Christmas Eve you followed him, and a wrong one goes away by itself
+- **A full passport opens much faster**, most of all on phones: the first stamps are there right away and the rest fill in behind them
+- The passport's totals break neatly onto two lines on phones, and its title no longer runs under the close button in Biome Beats
+- The small planes' propellers no longer make the page work all the time in the background
+- The player no longer says "Popular in" a country under a recording or livestream
+
+## v1.53.2
 
 **Release date:** 2026-12-31
 
